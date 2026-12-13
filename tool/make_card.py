@@ -1,45 +1,27 @@
-"""Builds the printable Raritio business card (55 x 85 mm, portrait).
+"""Builds the printable Raritio business cards.
+
+Outputs (docs/):
+  karticka.html        one 55 x 85 mm card, no bleed
+  karticka-sheet.html  A4 sheet with 9 cards, 2 mm bleed and crop marks
 
 Run: python tool/make_card.py
-Writes docs/karticka.html with an inline QR code so the file is self-contained.
+Both files embed the QR code inline, so they are self-contained.
 """
 
-from pathlib import Path
-
 import re
+from pathlib import Path
 
 import segno
 
 DOWNLOAD_URL = 'https://github.com/zdenoiva/raritio/releases/latest'
-OUT = Path('docs/karticka.html')
+CARD_W = 55.0
+CARD_H = 85.0
+BLEED = 2.0
+GUTTER = 4.0
+COLS = 3
+ROWS = 3
 
-qr = segno.make(DOWNLOAD_URL, error='m')
-qr_svg = qr.svg_inline(scale=1, dark='#0b0f19', light=None, border=0)
-# segno omits the viewBox, which would keep the QR at its 33 px size inside the
-# card. Make it scale to the white panel instead.
-qr_svg = re.sub(
-    r'<svg width="(\d+)" height="(\d+)"',
-    r'<svg viewBox="0 0 \1 \2" width="100%" height="100%"',
-    qr_svg,
-    count=1,
-)
-
-TEMPLATE = """<!DOCTYPE html>
-<html lang="sk">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Raritio – vizitka</title>
-<style>
-  @page { size: 55mm 85mm; margin: 0; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 55mm; height: 85mm; }
-  body {
-    background: #07080d;
-    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+CARD_STYLE = """
   .card {
     position: relative;
     width: 55mm;
@@ -56,6 +38,11 @@ TEMPLATE = """<!DOCTYPE html>
       radial-gradient(42mm 36mm at 108% 108%, rgba(139, 92, 246, 0.38), rgba(139, 92, 246, 0) 70%),
       linear-gradient(160deg, #0b1220 0%, #07080d 55%, #0a0713 100%);
   }
+  .card.bleed {
+    width: 59mm;
+    height: 89mm;
+    padding: 5.4mm 6.2mm 5.2mm;
+  }
   .card::before {
     content: '';
     position: absolute;
@@ -64,6 +51,7 @@ TEMPLATE = """<!DOCTYPE html>
     border-radius: 2.2mm;
     pointer-events: none;
   }
+  .card.bleed::before { inset: 4.2mm; }
   .card::after {
     content: '';
     position: absolute;
@@ -73,6 +61,7 @@ TEMPLATE = """<!DOCTYPE html>
     height: 0.4mm;
     background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.9), rgba(167, 139, 250, 0.9), transparent);
   }
+  .card.bleed::after { top: 2mm; }
   .icon {
     width: 14.6mm;
     height: 14.6mm;
@@ -142,11 +131,9 @@ TEMPLATE = """<!DOCTYPE html>
     color: #cbd5e1;
   }
   .place svg { width: 2.2mm; height: 2.2mm; color: #f5d67b; }
-</style>
-</head>
-<body>
-  <div class="card">
-    <img class="icon" src="icon.png" alt="Raritio">
+"""
+
+CARD_BODY = """    <img class="icon" src="icon.png" alt="Raritio">
     <div class="name">RARITIO</div>
     <div class="tagline-main">Zbierka Pokémon a MTG kariet</div>
     <div class="tagline-sub">skenovanie, ceny a zdieľanie s kamošmi</div>
@@ -163,12 +150,165 @@ __QR__
         <circle cx="12" cy="11" r="2.2"/>
       </svg>
       <span>Vyvinuté v Prievidzi</span>
-    </div>
+    </div>"""
+
+
+def qr_markup() -> str:
+    qr = segno.make(DOWNLOAD_URL, error='m')
+    svg = qr.svg_inline(scale=1, dark='#0b0f19', light=None, border=0)
+    # segno omits the viewBox, which would keep the QR at its 33 px size inside
+    # the white panel. Make it scale to the panel instead.
+    return re.sub(
+        r'<svg width="(\d+)" height="(\d+)"',
+        r'<svg viewBox="0 0 \1 \2" width="100%" height="100%"',
+        svg,
+        count=1,
+    )
+
+
+def card(bleed: bool, qr: str) -> str:
+    css = 'card bleed' if bleed else 'card'
+    return f'<div class="{css}">\n{CARD_BODY.replace("__QR__", qr)}\n</div>'
+
+
+def single_page(qr: str) -> str:
+    return f"""<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raritio – vizitka</title>
+<style>
+  @page {{ size: 55mm 85mm; margin: 0; }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{ width: 55mm; height: 85mm; }}
+  body {{
+    background: #07080d;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }}
+{CARD_STYLE}
+</style>
+</head>
+<body>
+{card(False, qr)}
+</body>
+</html>
+"""
+
+
+def crop_marks() -> str:
+    """Crop marks around the sheet edges for every trim line."""
+    width = CARD_W + 2 * BLEED
+    height = CARD_H + 2 * BLEED
+    grid_w = COLS * width + (COLS - 1) * GUTTER
+    grid_h = ROWS * height + (ROWS - 1) * GUTTER
+    left = (210 - grid_w) / 2
+    top = (297 - grid_h) / 2
+
+    xs = []
+    ys = []
+    for col in range(COLS):
+        slot_x = left + col * (width + GUTTER)
+        xs.extend([slot_x + BLEED, slot_x + BLEED + CARD_W])
+    for row in range(ROWS):
+        slot_y = top + row * (height + GUTTER)
+        ys.extend([slot_y + BLEED, slot_y + BLEED + CARD_H])
+
+    trim_top = top + BLEED
+    trim_bottom = top + grid_h - BLEED
+    trim_left = left + BLEED
+    trim_right = left + grid_w - BLEED
+
+    marks = []
+    for x in xs:
+        marks.append((x, trim_top - 6, x, trim_top - 3))
+        marks.append((x, trim_bottom + 3, x, trim_bottom + 6))
+    for y in ys:
+        marks.append((trim_left - 6, y, trim_left - 3, y))
+        marks.append((trim_right + 3, y, trim_right + 6, y))
+    return '\n'.join(
+        f'      <line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>'
+        for x1, y1, x2, y2 in marks
+    )
+
+
+def sheet_page(qr: str) -> str:
+    width = CARD_W + 2 * BLEED
+    height = CARD_H + 2 * BLEED
+    grid_w = COLS * width + (COLS - 1) * GUTTER
+    grid_h = ROWS * height + (ROWS - 1) * GUTTER
+    left = (210 - grid_w) / 2
+    top = (297 - grid_h) / 2
+
+    slots = []
+    for row in range(ROWS):
+        for col in range(COLS):
+            x = left + col * (width + GUTTER)
+            y = top + row * (height + GUTTER)
+            slots.append(
+                f'    <div class="slot" style="left:{x:.3f}mm;top:{y:.3f}mm">\n'
+                f'{card(True, qr)}\n'
+                f'    </div>'
+            )
+
+    return f"""<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raritio – vizitky A4</title>
+<style>
+  @page {{ size: A4; margin: 0; }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{ width: 210mm; height: 297mm; }}
+  body {{
+    background: #ffffff;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }}
+  .sheet {{ position: relative; width: 210mm; height: 297mm; background: #ffffff; }}
+  .slot {{ position: absolute; width: {width}mm; height: {height}mm; }}
+  .slot .card {{ position: absolute; inset: 0; box-shadow: none; }}
+  .marks {{ position: absolute; inset: 0; width: 210mm; height: 297mm; overflow: visible; }}
+  .marks line {{ stroke: #111111; stroke-width: 0.15mm; }}
+  .slug {{
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2.4mm;
+    text-align: center;
+    font-size: 2.1mm;
+    letter-spacing: 0.05mm;
+    color: #8a94a6;
+  }}
+{CARD_STYLE}
+</style>
+</head>
+<body>
+  <div class="sheet">
+{chr(10).join(slots)}
+    <svg class="marks" viewBox="0 0 210 297" aria-hidden="true">
+{crop_marks()}
+    </svg>
+    <div class="slug">Raritio · vizitky 55 × 85 mm · 9 ks · orez 2 mm</div>
   </div>
 </body>
 </html>
 """
 
-html = TEMPLATE.replace('__QR__', qr_svg)
-OUT.write_text(html, encoding='utf-8', newline='\n')
-print(f'wrote {OUT} ({len(html)} bytes)')
+
+def main() -> None:
+    qr = qr_markup()
+    single = Path('docs/karticka.html')
+    sheet = Path('docs/karticka-sheet.html')
+    single.write_text(single_page(qr), encoding='utf-8', newline='\n')
+    sheet.write_text(sheet_page(qr), encoding='utf-8', newline='\n')
+    print(f'wrote {single} ({single.stat().st_size} bytes)')
+    print(f'wrote {sheet} ({sheet.stat().st_size} bytes)')
+
+
+if __name__ == '__main__':
+    main()

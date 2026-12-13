@@ -14,6 +14,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
   .card {
     position: relative;
     width: 55mm;
@@ -30,6 +31,11 @@
       radial-gradient(42mm 36mm at 108% 108%, rgba(139, 92, 246, 0.38), rgba(139, 92, 246, 0) 70%),
       linear-gradient(160deg, #0b1220 0%, #07080d 55%, #0a0713 100%);
   }
+  .card.bleed {
+    width: 59mm;
+    height: 89mm;
+    padding: 5.4mm 6.2mm 5.2mm;
+  }
   .card::before {
     content: '';
     position: absolute;
@@ -38,6 +44,7 @@
     border-radius: 2.2mm;
     pointer-events: none;
   }
+  .card.bleed::before { inset: 4.2mm; }
   .card::after {
     content: '';
     position: absolute;
@@ -47,6 +54,7 @@
     height: 0.4mm;
     background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.9), rgba(167, 139, 250, 0.9), transparent);
   }
+  .card.bleed::after { top: 2mm; }
   .icon {
     width: 14.6mm;
     height: 14.6mm;
@@ -116,10 +124,11 @@
     color: #cbd5e1;
   }
   .place svg { width: 2.2mm; height: 2.2mm; color: #f5d67b; }
+
 </style>
 </head>
 <body>
-  <div class="card">
+<div class="card">
     <img class="icon" src="icon.png" alt="Raritio">
     <div class="name">RARITIO</div>
     <div class="tagline-main">Zbierka Pokémon a MTG kariet</div>
@@ -138,6 +147,6 @@
       </svg>
       <span>Vyvinuté v Prievidzi</span>
     </div>
-  </div>
+</div>
 </body>
 </html>
