@@ -149,6 +149,41 @@
     .footer { text-align: center; color: #64748b; font-size: 0.72rem; margin-top: 20px; }
     .footer a { color: #93c5fd; text-decoration: none; }
     .hidden { display: none !important; }
+    .card + .card { margin-top: 16px; }
+    #pomoc { scroll-margin-top: 16px; }
+    .faq {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(30, 30, 36, 0.55);
+      padding: 0 12px;
+      margin-top: 8px;
+    }
+    .faq[open] { background: rgba(30, 30, 36, 0.85); }
+    .faq summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: '+'; color: var(--muted); font-size: 1.1rem; line-height: 1; }
+    .faq[open] summary::after { content: '–'; }
+    .faq .answer { color: var(--muted); font-size: 0.8rem; line-height: 1.55; padding-bottom: 12px; }
+    .faq .answer p { margin: 0 0 8px; }
+    .faq .answer p:last-child { margin-bottom: 0; }
+    .faq .answer strong { color: var(--text); }
+    .faq .answer code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      word-break: break-all;
+      color: #cbd5e1;
+    }
     @media (max-width: 420px) {
       body { padding: 20px 14px 30px; }
       .icon { width: 78px; height: 78px; border-radius: 22px; }
@@ -201,6 +236,46 @@
       </div>
     </section>
 
+    <section class="card" id="pomoc">
+      <span class="badge">Pomoc</span>
+      <h2>Inštalácia a problémy</h2>
+      <p class="muted">Najčastejšie dôvody, prečo sa Raritio nedá nainštalovať, a čo s nimi.</p>
+
+      <details class="faq">
+        <summary>Telefón inštaláciu nepovolí</summary>
+        <div class="answer">
+          <p>Otvor <strong>Nastavenia → Aplikácie → Raritio</strong> (alebo prehliadač, z ktorého si sťahoval) → <strong>Inštalácia neznámych aplikácií</strong> → Povoliť.</p>
+          <p>Na Samsungu: Nastavenia → Zabezpečenie a ochrana osobných údajov → Inštalovať neznáme aplikácie.</p>
+        </div>
+      </details>
+
+      <details class="faq" open>
+        <summary>Pri analýze balíka sa vyskytol problém</summary>
+        <div class="answer">
+          <p>Táto hláška znamená, že APK je poškodené alebo nedokončené. <strong>Odinštalovať netreba.</strong></p>
+          <p>Skontroluj veľkosť súboru: má mať <strong id="apk-size">približne 114 MB</strong> (<span id="apk-bytes">119 973 040</span> B). Ak má menej, sťahovanie sa prerušilo.</p>
+          <p>Zmaž súbor, uvoľni aspoň ~250 MB miesta a stiahni znova v Chrome — nie z chat aplikácie a nie cez „Uložiť odkaz“.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>Aplikácia sa nedá nainštalovať (konflikt / iný podpis)</summary>
+        <div class="answer">
+          <p>Stáva sa, keď je Raritio z iného zdroja alebo s iným podpisom. Riešenie: <strong>záloha → odinštalovať → nainštalovať</strong>.</p>
+          <p>Pred odinštalovaním: appka → Nastavenia → Zálohy → <strong>Vytvoriť zálohu</strong>. Súbor sa uloží do <strong>Stiahnuté/Raritio</strong> a odinštalovanie ho nezmaže (denná záloha sa ukladá tam tiež).</p>
+          <p>Po inštalácii: Nastavenia → Zálohy → Obnoviť.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary>Overenie stiahnutého súboru (SHA256)</summary>
+        <div class="answer">
+          <p>Ak chceš mať istotu, že sa APK stiahlo celé, porovnaj jeho SHA256 s touto hodnotou (napr. v aplikácii na výpočet hashov):</p>
+          <p><code id="apk-sha">—</code></p>
+        </div>
+      </details>
+    </section>
+
     <p class="footer">
       <a href="https://github.com/zdenoiva/raritio">GitHub</a>
       ·
@@ -232,6 +307,9 @@
     const copyCode = document.getElementById('copy-code');
     const download = document.getElementById('download');
     const version = document.getElementById('version');
+    const apkSize = document.getElementById('apk-size');
+    const apkBytes = document.getElementById('apk-bytes');
+    const apkSha = document.getElementById('apk-sha');
 
     if (code) {
       invite.classList.remove('hidden');
@@ -270,6 +348,16 @@
         }
         if (data.apkUrl) {
           download.href = data.apkUrl;
+        }
+        const size = Number(data.size || 0);
+        if (apkSize && size > 0) {
+          apkSize.textContent = `${Math.round(size / (1024 * 1024))} MB`;
+        }
+        if (apkBytes && size > 0) {
+          apkBytes.textContent = size.toLocaleString('sk-SK');
+        }
+        if (apkSha && data.sha256) {
+          apkSha.textContent = String(data.sha256).toLowerCase();
         }
       })
       .catch(() => {
