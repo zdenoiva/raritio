@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.6.3",
+    "date": "2026-12-13",
+    "changes": [
+      "Aktualizácia už nezlyhá, keď Android medzitým zmaže súbor v cache.",
+      "Pri zlyhaní aktualizácie pribudlo tlačidlo „Stiahnuť ručne“ s odkazom na GitHub."
+    ]
+  },
+  {
     "version": "0.6.2",
     "date": "2026-12-13",
     "changes": [

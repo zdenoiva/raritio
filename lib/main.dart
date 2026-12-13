@@ -574,8 +574,34 @@ class _RaritioTCGState extends State<RaritioTCG> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Aktualizáciu sa nepodarilo stiahnuť'),
-          content: Text('$e'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$e'),
+              const SizedBox(height: 10),
+              const Text(
+                'Skús to znova. Ak to nepomôže, stiahni si APK ručne z GitHubu.',
+                style: TextStyle(
+                  color: Color(0xFF94A3B8),
+                  fontSize: 12,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
           actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                unawaited(
+                  _openExternal(
+                    'https://github.com/zdenoiva/raritio/releases/tag/v${info.version}',
+                  ),
+                );
+              },
+              child: const Text('Stiahnuť ručne'),
+            ),
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Zavrieť'),

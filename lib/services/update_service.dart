@@ -111,9 +111,9 @@ class UpdateService {
     final dir = await getTemporaryDirectory();
     final file = File(p.join(dir.path, 'raritio-update-${info.version}.apk'));
 
-    if (await file.exists()) {
-      await file.delete();
-    }
+    // Android may clear the cache (or a second attempt may already have
+    // removed the file), so a missing file must never stop the update.
+    await _deleteQuietly(file);
 
     try {
       final request = http.Request('GET', Uri.parse(info.apkUrl));
@@ -142,18 +142,28 @@ class UpdateService {
 
       final actual = digestSink.value?.toString().toLowerCase() ?? '';
       if (actual != info.sha256) {
-        await file.delete();
+        await _deleteQuietly(file);
         throw const FormatException('SHA256 sa nezhoduje.');
       }
       try {
         await _securityService.verifyApkSignature(file.path);
       } catch (_) {
-        await file.delete();
+        await _deleteQuietly(file);
         rethrow;
       }
       return file;
     } finally {
       client.close();
+    }
+  }
+
+  /// Best-effort removal of a downloaded file. A missing or locked cache file
+  /// must never hide the real error or block a new download.
+  Future<void> _deleteQuietly(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } on FileSystemException {
+      // Ignore: the next openWrite creates or truncates the file anyway.
     }
   }
 

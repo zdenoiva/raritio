@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.3] - 2026-12-13
+
+- Aktualizácia už nezlyhá, keď Android medzitým zmaže súbor v cache.
+- Pri zlyhaní aktualizácie pribudlo tlačidlo „Stiahnuť ručne“ s odkazom na GitHub.
+
 ## [0.6.2] - 2026-12-13
 
 - Opravené Zdieľané: obrazovka ostala prázdna a záložky nereagovali.
