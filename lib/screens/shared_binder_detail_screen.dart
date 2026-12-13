@@ -966,6 +966,10 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Neutral pills sit on the page background, so their text must use the
+    // regular foreground colour. Using onAccent made them unreadable on every
+    // theme whose accent is light (glass, poke, magic, stone).
+    final foreground = accent ? palette.onAccent : palette.text;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: small ? 6 : 8,
@@ -973,22 +977,24 @@ class _Pill extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: accent
-            ? palette.accent.withValues(alpha: 0.85)
-            : palette.background.withValues(alpha: 0.78),
+            ? palette.accent.withValues(alpha: 0.88)
+            : palette.background.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x33FFFFFF)),
+        border: Border.all(
+          color: accent ? const Color(0x44FFFFFF) : palette.border,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: palette.onAccent),
+            Icon(icon, size: 12, color: foreground),
             const SizedBox(width: 4),
           ],
           Text(
             text,
             style: TextStyle(
-              color: palette.onAccent,
+              color: foreground,
               fontSize: small ? 9 : 11,
               fontWeight: FontWeight.w700,
             ),

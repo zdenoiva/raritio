@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.6] - 2026-12-13
+
+- Opravené nečitateľné štítky (rarita, počet kariet) v zdieľanom balíku pri svetlých témach (Glass, Poke, Magic, Stone).
+
 ## [0.6.5] - 2026-12-13
 
 - V konverzácii záujmu sa dá ťuknúť na kartu a otvorí sa jej detail.

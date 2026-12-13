@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.6.6",
+    "date": "2026-12-13",
+    "changes": [
+      "Opravené nečitateľné štítky (rarita, počet kariet) v zdieľanom balíku pri svetlých témach (Glass, Poke, Magic, Stone)."
+    ]
+  },
+  {
     "version": "0.6.5",
     "date": "2026-12-13",
     "changes": [
