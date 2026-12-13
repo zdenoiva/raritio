@@ -1043,6 +1043,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
                   onRetry: () => _load(),
                 )
               : TabBarView(
+                  controller: _tabController,
                   children: [
                     _buildSharedTab(),
                     _buildMineTab(),

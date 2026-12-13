@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.2] - 2026-12-13
+
+- Opravené Zdieľané: obrazovka ostala prázdna a záložky nereagovali.
+- Výzva na doplnenie krajiny už netvrdí, že treba zapnúť objavenie.
+
 ## [0.6.1] - 2026-12-13
 
 - Pribudlo označenie „Mám záujem“ pri kartách v zdieľanom balíku.

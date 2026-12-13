@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.6.2",
+    "date": "2026-12-13",
+    "changes": [
+      "Opravené Zdieľané: obrazovka ostala prázdna a záložky nereagovali.",
+      "Výzva na doplnenie krajiny už netvrdí, že treba zapnúť objavenie."
+    ]
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-13",
     "changes": [
