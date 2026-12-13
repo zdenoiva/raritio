@@ -45,6 +45,7 @@
     nav a:hover { color: var(--text); }
 
     .hero { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 40px; align-items: center; padding: 38px 0 16px; }
+    .hero > div { min-width: 0; }
     .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a5b4fc; }
     .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
     h1 { font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.04; letter-spacing: -0.035em; margin: 13px 0 11px; }
@@ -82,24 +83,68 @@
     .invite .open { margin-left: auto; color: #93c5fd; font-weight: 700; text-decoration: none; white-space: nowrap; }
     .invite-note { margin: 8px 0 0; color: var(--muted); font-size: 0.76rem; }
 
-    .phone-shot { position: relative; justify-self: center; width: 300px; }
-    .phone-shot::before {
+    .hero-visual { position: relative; justify-self: center; min-width: 0; width: min(100%, 360px); padding: 40px 0; }
+    .hero-visual::before {
       content: "";
       position: absolute;
-      inset: -26px;
-      background: radial-gradient(circle at 50% 25%, rgba(99, 102, 241, 0.3), transparent 65%);
-      filter: blur(10px);
+      inset: 0 -14%;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+      background-size: 16px 16px;
+      mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 72%);
+      opacity: 0.55;
     }
-    .phone-shot img {
+    .shot-glow {
+      position: absolute;
+      inset: 10px -34px;
+      background:
+        radial-gradient(circle at 45% 28%, rgba(99, 102, 241, 0.38), transparent 62%),
+        radial-gradient(circle at 85% 92%, rgba(245, 214, 123, 0.2), transparent 58%);
+      filter: blur(14px);
+    }
+    .shot-wrap { position: relative; }
+    .shot {
       position: relative;
       z-index: 1;
-      display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 28px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 40px 80px -32px rgba(0, 0, 0, 0.95);
+      padding: 1px;
+      border-radius: 25px;
+      background: linear-gradient(150deg, rgba(96, 165, 250, 0.75), rgba(139, 92, 246, 0.5) 45%, rgba(245, 214, 123, 0.7));
+      box-shadow: 0 34px 80px -30px rgba(0, 0, 0, 0.95);
     }
+    .shot-inner { position: relative; border-radius: 24px; overflow: hidden; background: #07080d; }
+    .shot-inner img { display: block; width: 100%; max-width: 100%; height: auto; }
+    .shot-fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: linear-gradient(to bottom, transparent, #07080d);
+      pointer-events: none;
+    }
+    .chip {
+      position: absolute;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px 7px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #e8edff;
+      white-space: nowrap;
+      background: rgba(10, 14, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .chip svg { width: 14px; height: 14px; }
+    .chip .ico { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 7px; background: rgba(99, 102, 241, 0.26); color: #c7d2fe; }
+    .chip-a { top: -34px; left: 0; }
+    .chip-b { bottom: -34px; right: 0; border-color: rgba(245, 214, 123, 0.38); }
+    .chip-b .ico { background: rgba(245, 214, 123, 0.16); color: var(--gold); }
 
     section { padding: 46px 0; }
     h2 { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 7px; }
@@ -138,8 +183,11 @@
     .hidden { display: none !important; }
 
     @media (max-width: 820px) {
-      .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 24px; }
-      .phone-shot { order: -1; width: 264px; }
+      .hero { display: block; padding-top: 18px; }
+      .hero-visual { width: min(280px, 100%); margin: 0 auto 22px; padding: 34px 0; }
+      .chip { font-size: 0.66rem; padding: 6px 9px 6px 7px; }
+      .chip-a { left: 0; top: -32px; }
+      .chip-b { right: 0; bottom: -32px; }
       nav { display: none; }
       section { padding: 36px 0; }
     }
@@ -188,8 +236,28 @@
     </div>
 
     <!-- HERO VISUAL: reálny screenshot z appky -->
-    <div class="phone-shot">
-      <img src="app-screenshot.jpg" alt="Raritio – balík s kartami, cenami a upozorneniami" width="760" height="1647">
+    <div class="hero-visual">
+      <div class="shot-glow"></div>
+      <div class="shot-wrap">
+        <div class="shot">
+          <div class="shot-inner">
+            <img src="app-screenshot.jpg" alt="Raritio – balík s kartami a cenami" width="760" height="1076">
+            <div class="shot-fade"></div>
+          </div>
+        </div>
+        <div class="chip chip-a">
+          <span class="ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15V9m4 6V7m4 8v-4"/></svg>
+          </span>
+          Ceny z Cardmarket
+        </div>
+        <div class="chip chip-b">
+          <span class="ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11 3 15l4 4 3-3M17 11l4 4-4 4-3-3"/><path d="M9 7l3-3 3 3M12 4v10"/></svg>
+          </span>
+          Záujem o kartu
+        </div>
+      </div>
     </div>
   </section>
 
