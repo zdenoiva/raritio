@@ -21,7 +21,8 @@ const DEFAULT_SETTINGS = {
     priceCharting: true,
     autoBackup: true,
     glowThreshold: 20,
-    theme: 'classic'
+    theme: 'classic',
+    onboardingCompleted: true
 };
 
 const THEMES = [
@@ -87,6 +88,15 @@ let lastBinderLikesSignature = {};
 let finishOptionsCardId = null;
 let gradingConfigured = false;
 let pendingGradingSetupCardId = '';
+let onboardingActive = false;
+let onboardingStep = 1;
+let onboardingBusy = false;
+let onboardingError = '';
+let onboardingNickname = '';
+let onboardingCountry = 'SK';
+let onboardingDiscoverable = true;
+let onboardingProfile = null;
+let onboardingBinderFlow = false;
 
 // --- Helpers ---
 function getCurrentBinder() {
@@ -859,8 +869,13 @@ function normalizeState(raw) {
     };
 }
 
-function hydrateState(raw, restored = false) {
+function hydrateState(raw, restored = false, firstRun = false) {
     state = normalizeState(raw);
+    if (firstRun) {
+        state.settings.theme = 'glass';
+        state.settings.onboardingCompleted = false;
+    }
+    if (restored) state.settings.onboardingCompleted = true;
     state.searchResults = [];
     state.sharedBinders = [];
     state.binderLikes = {};
@@ -884,6 +899,9 @@ function hydrateState(raw, restored = false) {
 
     refreshAllPrices({ silent: true, force: restored });
     if (restored) showToast('Dáta boli obnovené.');
+    if (!restored && (firstRun || state.settings.onboardingCompleted === false)) {
+        setTimeout(startOnboarding, 80);
+    }
 }
 
 function requestAutomaticBackup() {
@@ -1466,17 +1484,20 @@ function selectBinder(binderId) {
     updateNav('nav-binder');
 }
 
-function openCreateBinder() {
-    editingBinderId = null;
+function openCreateBinder({ reuseEmpty = false } = {}) {
+    const current = getCurrentBinder();
+    const canReuse = reuseEmpty && current && state.binders.length === 1 && current.cards.length === 0;
+    editingBinderId = canReuse ? current.id : null;
 
     const title = document.getElementById('binder-name-title');
     const hint = document.getElementById('binder-name-hint');
     const input = document.getElementById('binder-name-input');
 
-    if (title) title.innerText = 'Nový balík';
-    if (hint) hint.innerText = 'Zadaj názov nového balíka.';
-    if (input) input.value = '';
-
+    if (title) title.innerText = canReuse ? 'Prvý balík' : 'Nový balík';
+    if (hint) hint.innerText = canReuse
+        ? 'Pomenuj svoj prvý balík. Predvolený prázdny balík premenujeme.'
+        : 'Zadaj názov nového balíka.';
+    if (input) input.value = canReuse ? 'Moja zbierka' : '';
     document.getElementById('binder-name-modal').classList.add('active');
     setTimeout(() => {
         if (input) {
@@ -1543,7 +1564,13 @@ function saveBinderName() {
         saveState();
         renderBinderSelector();
         renderBinder();
-        if (wasPickerOpen) renderBinderPicker();
+        if (wasPickerOpen) {
+            renderBinderPicker();
+            if (onboardingBinderFlow) {
+                closeBinderPicker();
+                onboardingBinderFlow = false;
+            }
+        }
         if (document.getElementById('binder-actions-modal').classList.contains('active')) {
             binderActionsId = binderId;
             renderBinderActions();
@@ -1564,6 +1591,7 @@ function saveBinderName() {
 
     closeBinderNameModal();
     if (wasPickerOpen) closeBinderPicker();
+    onboardingBinderFlow = false;
     saveState();
     renderBinderSelector();
     renderBinder();
@@ -4480,6 +4508,14 @@ function onRestoreResult(success, message) {
     dataBusy = false;
     setDataStatus(message);
     showToast(message);
+    if (success && onboardingActive) {
+        onboardingActive = false;
+        document.body.classList.remove('onboarding-open');
+        const overlay = document.getElementById('onboarding-overlay');
+        if (overlay) overlay.classList.add('hidden');
+        state.settings.onboardingCompleted = true;
+        saveState();
+    }
 }
 
 // --- UI Helpers ---
@@ -4587,6 +4623,296 @@ function arrangeHeader() {
     }
     metaRow.appendChild(heading);
     metaRow.appendChild(total);
+}
+
+// --- First-run onboarding ---
+const ONBOARDING_COUNTRY_CODES = [
+    'SK', 'CZ', 'PL', 'HU', 'AT', 'DE', 'UA', 'HR', 'SI', 'RO',
+    'BG', 'RS', 'IT', 'FR', 'ES', 'PT', 'NL', 'BE', 'CH', 'GB',
+    'IE', 'SE', 'NO', 'FI', 'DK', 'GR', 'TR', 'US', 'CA', 'BR',
+    'MX', 'AR', 'CL', 'JP', 'KR', 'CN', 'TW', 'AU', 'NZ', 'IN', 'ZA'
+];
+
+function onboardingCountryName(code) {
+    const value = String(code || '').toUpperCase();
+    try {
+        const names = new Intl.DisplayNames(['sk'], { type: 'region' });
+        return names.of(value) || value;
+    } catch (_) {
+        return value || 'Neuvedené';
+    }
+}
+
+function onboardingFlag(code) {
+    const value = String(code || '').toUpperCase();
+    if (!/^[A-Z]{2}$/.test(value)) return '🌍';
+    return String.fromCodePoint(...Array.from(value).map(char => 127397 + char.charCodeAt(0)));
+}
+
+function onboardingCountryOptionsHtml() {
+    return ONBOARDING_COUNTRY_CODES.map(code =>
+        `<option value="${code}" ${code === onboardingCountry ? 'selected' : ''}>${onboardingFlag(code)} ${escapeHtml(onboardingCountryName(code))}</option>`
+    ).join('');
+}
+
+function onboardingDetectedCountry() {
+    const language = String(navigator.language || 'sk').toLowerCase();
+    if (language.startsWith('sk')) return 'SK';
+    if (language.startsWith('cs')) return 'CZ';
+    if (language.startsWith('pl')) return 'PL';
+    if (language.startsWith('hu')) return 'HU';
+    if (language.startsWith('de')) return 'DE';
+    if (language.startsWith('uk')) return 'UA';
+    if (language.startsWith('hr')) return 'HR';
+    if (language.startsWith('sl')) return 'SI';
+    if (language.startsWith('ro')) return 'RO';
+    if (language.startsWith('bg')) return 'BG';
+    if (language.startsWith('sr')) return 'RS';
+    if (language.startsWith('it')) return 'IT';
+    if (language.startsWith('fr')) return 'FR';
+    if (language.startsWith('es')) return 'ES';
+    if (language.startsWith('pt')) return 'PT';
+    if (language.startsWith('nl')) return 'NL';
+    if (language.startsWith('sv')) return 'SE';
+    if (language.startsWith('no')) return 'NO';
+    if (language.startsWith('fi')) return 'FI';
+    if (language.startsWith('da')) return 'DK';
+    if (language.startsWith('el')) return 'GR';
+    if (language.startsWith('tr')) return 'TR';
+    if (language.startsWith('ja')) return 'JP';
+    if (language.startsWith('ko')) return 'KR';
+    if (language.startsWith('zh')) return 'CN';
+    return 'SK';
+}
+
+function startOnboarding(force = false) {
+    const overlay = document.getElementById('onboarding-overlay');
+    if (!overlay) return;
+    if (force) {
+        closeDataModal();
+        state.settings.onboardingCompleted = false;
+    }
+    onboardingActive = true;
+    onboardingStep = 1;
+    onboardingBusy = false;
+    onboardingError = '';
+    onboardingNickname = '';
+    onboardingCountry = onboardingDetectedCountry();
+    onboardingDiscoverable = true;
+    onboardingProfile = null;
+    document.body.classList.add('onboarding-open');
+    overlay.classList.remove('hidden');
+    renderOnboarding();
+}
+
+function renderOnboarding() {
+    const overlay = document.getElementById('onboarding-overlay');
+    if (!overlay || !onboardingActive) return;
+    const dots = [1, 2, 3, 4].map(step =>
+        `<span class="onboarding-dot ${step <= onboardingStep ? 'on' : ''}"></span>`
+    ).join('');
+    let body = '';
+    if (onboardingStep === 1) {
+        body = `
+            <div class="onboarding-welcome">
+                <div class="onboarding-logo">R</div>
+                <h1>Vitaj v Raritio</h1>
+                <p>Tvoja zbierka, ceny a AI grading na jednom mieste.</p>
+                <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(2)">Začať</button>
+                <button class="btn-secondary onboarding-main-btn" onclick="onboardingRestoreBackup()">Mám zálohu</button>
+                <button class="onboarding-skip" onclick="onboardingSkip()">Preskočiť sprievodcu</button>
+            </div>
+        `;
+    } else if (onboardingStep === 2) {
+        body = `
+            <div class="onboarding-heading">
+                <h1>Ako ťa majú volať?</h1>
+                <p>Prezývku a krajinu uvidia iba hráči, ktorým sa rozhodneš ukázať.</p>
+            </div>
+            <label class="onboarding-field-label" for="onboarding-nickname">Prezývka</label>
+            <input id="onboarding-nickname" class="onboarding-input" maxlength="20"
+                   autocomplete="nickname" placeholder="napr. Zdeno"
+                   value="${escapeHtml(onboardingNickname)}"
+                   oninput="onboardingNickname=this.value">
+            <label class="onboarding-field-label" for="onboarding-country">Krajina</label>
+            <select id="onboarding-country" class="onboarding-input" onchange="onboardingCountry=this.value">
+                ${onboardingCountryOptionsHtml()}
+            </select>
+            <div class="onboarding-toggle-row">
+                <div>
+                    <strong>Nechaj ma nájsť</strong>
+                    <small>V zozname hráčov bude iba prezývka a krajina. Friend kód sa nezobrazuje.</small>
+                </div>
+                <input type="checkbox" class="onboarding-switch" ${onboardingDiscoverable ? 'checked' : ''}
+                       onchange="onboardingDiscoverable=this.checked">
+            </div>
+            ${onboardingError ? `<div class="onboarding-error">${escapeHtml(onboardingError)}</div>` : ''}
+            ${onboardingError ? `<button class="onboarding-skip" onclick="onboardingUseLocalProfile()">Pokračovať bez profilu</button>` : ''}
+            <button class="btn-primary onboarding-main-btn" onclick="onboardingSaveProfile()" ${onboardingBusy ? 'disabled' : ''}>
+                ${onboardingBusy ? 'Ukladám...' : 'Pokračovať'}
+            </button>
+            <button class="onboarding-back" onclick="onboardingGo(1)">Späť</button>
+        `;
+    } else if (onboardingStep === 3) {
+        const themeCards = THEMES.map(theme => `
+            <button class="onboarding-theme ${theme.id === (state.settings.theme || 'glass') ? 'active' : ''}"
+                    onclick="onboardingSetTheme('${theme.id}')">
+                <span class="onboarding-theme-preview" style="background:linear-gradient(135deg,${theme.colors[0]},${theme.colors[1]} 55%,${theme.colors[2]})"></span>
+                <span class="onboarding-theme-name">${escapeHtml(theme.label)}</span>
+            </button>
+        `).join('');
+        body = `
+            <div class="onboarding-heading">
+                <h1>Vyber si vzhľad</h1>
+                <p>Predvolená je Glass. Neskôr ju môžeš zmeniť v Nastaveniach.</p>
+            </div>
+            <div class="onboarding-theme-grid">${themeCards}</div>
+            <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(4)">Pokračovať</button>
+            <button class="onboarding-back" onclick="onboardingGo(2)">Späť</button>
+        `;
+    } else {
+        const theme = THEMES.find(item => item.id === (state.settings.theme || 'glass')) || THEMES[4];
+        const code = onboardingProfile && onboardingProfile.friendCode
+            ? onboardingProfile.friendCode
+            : '—';
+        const nickname = onboardingProfile && onboardingProfile.nickname
+            ? onboardingProfile.nickname
+            : (onboardingNickname || 'Raritio hráč');
+        body = `
+            <div class="onboarding-done-icon">✓</div>
+            <div class="onboarding-heading onboarding-center">
+                <h1>Všetko je pripravené</h1>
+                <p>Môžeš začať svojou zbierkou.</p>
+            </div>
+            <div class="onboarding-summary">
+                <div><span>Prezývka</span><strong>${escapeHtml(nickname)}</strong></div>
+                <div><span>Krajina</span><strong>${onboardingFlag(onboardingCountry)} ${escapeHtml(onboardingCountryName(onboardingCountry))}</strong></div>
+                <div><span>Téma</span><strong>${escapeHtml(theme.label)}</strong></div>
+                <div><span>Friend kód</span><strong>${escapeHtml(code)}</strong></div>
+            </div>
+            <div class="onboarding-info-card">
+                <strong>Denná záloha je ${state.settings.autoBackup ? 'zapnutá' : 'vypnutá'}</strong>
+                <small>Bez hesla. Zálohu vie otvoriť iba Raritio, aj na inom zariadení.</small>
+            </div>
+            <div class="onboarding-info-card">
+                <strong>Aktualizácie</strong>
+                <small>Raritio skontroluje novú verziu pri štarte, maximálne raz za 24 hodín.</small>
+            </div>
+            <button class="btn-primary onboarding-main-btn" onclick="onboardingFinish(true)">Vytvoriť prvý balík</button>
+            <button class="btn-secondary onboarding-main-btn" onclick="onboardingFinish(false)">Prejsť do zbierky</button>
+        `;
+    }
+    overlay.innerHTML = `
+        <div class="onboarding-shell">
+            <div class="onboarding-top">
+                <div class="onboarding-brand"><span class="onboarding-logo small">R</span> RARITIO</div>
+                ${onboardingStep > 1 ? '<button class="onboarding-skip" onclick="onboardingSkip()">Preskočiť</button>' : ''}
+            </div>
+            <div class="onboarding-progress">${dots}</div>
+            ${body}
+        </div>
+    `;
+}
+
+function onboardingGo(step) {
+    if (step < 1 || step > 4) return;
+    onboardingError = '';
+    onboardingStep = step;
+    renderOnboarding();
+}
+
+function onboardingSetTheme(theme) {
+    if (!THEMES.some(item => item.id === theme)) return;
+    setTheme(theme);
+    renderOnboarding();
+}
+
+function onboardingSaveProfile() {
+    if (onboardingBusy) return;
+    const nickname = String(onboardingNickname || '').trim();
+    if (nickname.length < 2) {
+        onboardingError = 'Zadaj prezývku aspoň s 2 znakmi.';
+        renderOnboarding();
+        return;
+    }
+    onboardingNickname = nickname;
+    onboardingError = '';
+    onboardingBusy = true;
+    renderOnboarding();
+    if (!window.flutterBridge) {
+        onboardingBusy = false;
+        onboardingProfile = { nickname, countryCode: onboardingCountry, friendCode: '' };
+        onboardingGo(3);
+        return;
+    }
+    window.flutterBridge.postMessage('onboardingProfile:' + JSON.stringify({
+        nickname,
+        countryCode: onboardingCountry,
+        discoverable: onboardingDiscoverable
+    }));
+}
+
+function onboardingUseLocalProfile() {
+    onboardingProfile = {
+        nickname: onboardingNickname || 'Raritio hráč',
+        countryCode: onboardingCountry,
+        friendCode: ''
+    };
+    onboardingBusy = false;
+    onboardingError = '';
+    onboardingGo(3);
+}
+
+function handleOnboardingProfile(data) {
+    onboardingBusy = false;
+    onboardingError = '';
+    onboardingProfile = data && typeof data === 'object' ? data : null;
+    if (onboardingProfile && onboardingProfile.nickname) {
+        onboardingNickname = onboardingProfile.nickname;
+    }
+    onboardingGo(3);
+}
+
+function handleOnboardingProfileError(message) {
+    onboardingBusy = false;
+    onboardingError = String(message || 'Profil sa nepodarilo uložiť. Skontroluj pripojenie.');
+    renderOnboarding();
+}
+
+function onboardingRestoreBackup() {
+    if (window.flutterBridge) restoreData();
+}
+
+function onboardingSkip() {
+    onboardingActive = false;
+    document.body.classList.remove('onboarding-open');
+    const overlay = document.getElementById('onboarding-overlay');
+    if (overlay) overlay.classList.add('hidden');
+    state.settings.onboardingCompleted = true;
+    saveState();
+    showBinder();
+}
+
+function onboardingFinish(createBinder) {
+    onboardingActive = false;
+    document.body.classList.remove('onboarding-open');
+    const overlay = document.getElementById('onboarding-overlay');
+    if (overlay) overlay.classList.add('hidden');
+    state.settings.onboardingCompleted = true;
+    saveState();
+    if (createBinder) {
+        setTimeout(openFirstBinderFromOnboarding, 120);
+    } else {
+        showBinder();
+    }
+}
+
+function openFirstBinderFromOnboarding() {
+    const current = getCurrentBinder();
+    const reuseEmpty = !!(current && state.binders.length === 1 && current.cards.length === 0);
+    onboardingBinderFlow = true;
+    showBinderPicker();
+    setTimeout(() => openCreateBinder({ reuseEmpty }), 120);
 }
 
 // --- Initialization ---

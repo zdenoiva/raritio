@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0] - 2026-12-13
+
+- Pribudol prvotný sprievodca nastavením: profil, krajina, objavenie, výber témy a vytvorenie prvého balíka.
+- Predvolená téma pre nových používateľov je Glass; v ponuke je aj Stone.
+- Po dokončení sprievodcu sa otvorí vytvorenie prvého balíka.
+- Zdieľané obsahuje vyhľadávanie hráčov podľa prezývky alebo friend kódu.
+- Odporúčania najprv ponúknu hráčov z rovnakej krajiny; chýbajúcich doplní z ostatných krajín.
+- Pribudli friend requesty, prijímanie/odmietanie žiadostí a blokovanie hráčov.
+- Existujúce profily sú predvolene skryté z odporúčaní, kým si objavenie nezapnú.
+- Vyžaduje sa SQL migrácia `2026-12-13_player_discovery.sql`.
+
 ## [0.5.7] - 2026-11-05
 
 - Opravená cena holo kariet z TCGdex/Cardmarket, ktoré majú zároveň reverse-holo variant. Gengar 11/110 z Legendary Collection už neukazuje reverse-holo cenu 3 809,80 €, ale holo cenu približne 212,50 €.

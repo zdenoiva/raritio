@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **0.5.7** (beta)
+- **0.6.0** (beta)
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -23,6 +23,8 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 - Zdieľané balíky cez Supabase (read-only pre kamošov)
 - Zdieľanie konkrétnym kamošom bez skenovania
 - Likes kariet v zdieľaných balíkoch (jeden like na kamoša)
+- Vyhľadávanie hráčov, odporúčania z krajiny a friend requesty
+- Prvotný sprievodca nastavením s predvolenou Glass témou
 - QR kódy a Android share menu
 - AI pre-grading kariet cez Ximilar (predná + zadná strana)
 - Kontrola aktualizácií z GitHub Releases

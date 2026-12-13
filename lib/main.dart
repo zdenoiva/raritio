@@ -169,6 +169,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _handleReloadCardImage(message);
     } else if (message.startsWith('captureCardPhoto:')) {
       _handleCaptureCardPhoto(message);
+    } else if (message.startsWith('onboardingProfile:')) {
+      unawaited(_handleOnboardingProfile(message));
     } else if (message.startsWith('startCardGrading:')) {
       unawaited(_handleStartCardGrading(message));
     } else if (message.startsWith('gradingConfig:')) {
@@ -237,10 +239,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
       // restores an older snapshot.
       await _stateWriteChain;
       final state = await _stateService.loadState();
-      await _controller.runJavaScript('hydrateState(${jsonEncode(state)})');
+      final firstRun = state == null;
+      await _controller.runJavaScript(
+        'hydrateState(${jsonEncode(state)}, false, $firstRun)',
+      );
     } catch (e) {
       print('State load error: $e');
-      await _controller.runJavaScript('hydrateState(null)');
+      await _controller.runJavaScript('hydrateState(null, false, true)');
     }
     unawaited(_refreshSharedBinderSummaries());
     unawaited(_maybeCheckForUpdates());
@@ -1138,6 +1143,37 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
+  Future<void> _handleOnboardingProfile(String message) async {
+    try {
+      final payload = message.substring('onboardingProfile:'.length).trim();
+      final data = jsonDecode(payload);
+      if (data is! Map) return;
+      final nickname = (data['nickname'] ?? '').toString().trim();
+      final countryCode = (data['countryCode'] ?? '').toString().trim();
+      final discoverable = data['discoverable'] == true;
+      if (nickname.length < 2) {
+        _controller.runJavaScript(
+          'handleOnboardingProfileError(${jsonEncode('Prezývka musí mať aspoň 2 znaky.')})',
+        );
+        return;
+      }
+      final profile = await _sharedBinderService.ensureProfile(
+        nickname: nickname,
+        countryCode: countryCode,
+        discoverable: discoverable,
+      );
+      if (!mounted) return;
+      _controller.runJavaScript(
+        'handleOnboardingProfile(${jsonEncode(profile.toJson())})',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _controller.runJavaScript(
+        'handleOnboardingProfileError(${jsonEncode(e.toString().replaceFirst('Exception: ', ''))})',
+      );
+    }
+  }
+
   Future<void> _sendGradingConfig() async {
     final configured = await _gradingTokens.isConfigured();
     if (!mounted) return;
@@ -1775,7 +1811,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
       });
       await _stateWriteChain;
 
-      _controller.runJavaScript('hydrateState(${jsonEncode(state)}, true)');
+      _controller.runJavaScript(
+        'hydrateState(${jsonEncode(state)}, true, false)',
+      );
       unawaited(_refreshSharedBinderSummaries());
       if (sessionRestored) {
         _controller.runJavaScript(

@@ -28,7 +28,23 @@ Workflow potrebuje repository secrets:
 
 Anon key je verejný, ale držíme ho v secrets, aby nebol v kóde.
 
-## 4. Migracia 0.4.6
+## 4. Migracia 0.6.0
+
+Pre onboarding, vyhľadávanie hráčov, odporúčania a friend requesty spusti v SQL Editore:
+
+```text
+supabase/2026-12-13_player_discovery.sql
+```
+
+Migrácia pridá:
+
+- `profiles.country_code`, `profiles.discoverable`, `profiles.last_active_at`
+- `friend_requests` a `blocked_users`
+- RPC pre vyhľadávanie, odporúčania, žiadosti a blokovanie
+
+Existujúce profily ostanú predvolene skryté (`discoverable = false`), kým si ich používateľ nezapne.
+
+## 5. Migracia 0.4.6
 
 Pre skryte statistiky a počítanie tém spusti v SQL Editore aj (rovnaký súbor aktualizuje aj stĺpec `profiles.theme`):
 
@@ -36,7 +52,7 @@ Pre skryte statistiky a počítanie tém spusti v SQL Editore aj (rovnaký súbo
 supabase/2026-10-31_public_stats.sql
 ```
 
-## 5. Migracia 0.3.16
+## 6. Migracia 0.3.16
 
 Pred inštaláciou verzie 0.3.16 spusti v SQL Editore:
 
@@ -52,7 +68,7 @@ Migrácia:
 - opraví odobratie kamoša tak, aby mu zrušilo aj prístup k zdieľaným balíkom,
 - opraví hromadné nastavenie kamošov.
 
-## 5. Overenie
+## 7. Overenie
 
 V SQL Editore môžeš spustiť:
 

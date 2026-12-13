@@ -1,6 +1,20 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.6.0",
+    "date": "2026-12-13",
+    "changes": [
+      "Pribudol prvotný sprievodca nastavením: profil, krajina, objavenie, výber témy a vytvorenie prvého balíka.",
+      "Predvolená téma pre nových používateľov je Glass; v ponuke je aj Stone.",
+      "Po dokončení sprievodcu sa otvorí vytvorenie prvého balíka.",
+      "Zdieľané obsahuje vyhľadávanie hráčov podľa prezývky alebo friend kódu.",
+      "Odporúčania najprv ponúknu hráčov z rovnakej krajiny; chýbajúcich doplní z ostatných krajín.",
+      "Pribudli friend requesty, prijímanie/odmietanie žiadostí a blokovanie hráčov.",
+      "Existujúce profily sú predvolene skryté z odporúčaní, kým si objavenie nezapnú.",
+      "Vyžaduje sa SQL migrácia 2026-12-13_player_discovery.sql."
+    ]
+  },
+  {
     "version": "0.5.7",
     "date": "2026-11-05",
     "changes": [

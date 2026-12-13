@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:raritio/data/countries.dart';
 import 'package:raritio/screens/qr_scan_screen.dart';
 import 'package:raritio/screens/shared_binder_detail_screen.dart';
 import 'package:raritio/services/shared_binder_service.dart';
@@ -32,8 +33,15 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
   AppThemePalette get palette => _palette;
   RaritioProfile? _profile;
   List<FriendProfile> _friends = const [];
+  List<FriendRequest> _requests = const [];
+  List<PlayerSuggestion> _suggestions = const [];
+  List<PlayerSuggestion> _searchResults = const [];
   List<SharedBinderSummary> _shared = const [];
   List<SharedBinderSummary> _mine = const [];
+  final TextEditingController _searchController = TextEditingController();
+  bool _searching = false;
+  bool _searchPerformed = false;
+  String? _searchError;
   bool _loading = true;
   String? _error;
   bool _profilePromptShown = false;
@@ -54,6 +62,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -257,6 +266,8 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
     );
     String? localError;
     var saving = false;
+    var countryCode = profile?.countryCode ?? 'SK';
+    var discoverable = profile?.discoverable ?? false;
 
     final result = await showDialog<RaritioProfile>(
       context: context,
@@ -287,8 +298,76 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: countryCode,
+                  dropdownColor: palette.surface,
+                  decoration: InputDecoration(
+                    labelText: 'Krajina',
+                    labelStyle: TextStyle(color: palette.muted),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: palette.border),
+                    ),
+                    focusedBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: palette.accent),
+                    ),
+                  ),
+                  items: countryOptions
+                      .map(
+                        (country) => DropdownMenuItem<String>(
+                          value: country.code,
+                          child: Text(
+                            '${countryFlag(country.code)} ${country.name}',
+                            style: TextStyle(color: palette.text),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: saving
+                      ? null
+                      : (value) {
+                          if (value != null) countryCode = value;
+                        },
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Nechaj ma n�jsť',
+                            style: TextStyle(
+                              color: palette.text,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Iba prez�vka a krajina. Friend k�d sa nezobrazuje.',
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 11,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: discoverable,
+                      activeThumbColor: palette.accent,
+                      onChanged: saving
+                          ? null
+                          : (value) {
+                              setDialogState(() => discoverable = value);
+                            },
+                    ),
+                  ],
+                ),
                 Text(
-                  'Friend kód: ${profile?.friendCode ?? '—'}',
+                  'Friend k�d: ${profile?.friendCode ?? '-'}',
                   style: TextStyle(color: palette.muted, fontSize: 12),
                 ),
                 if (localError != null) ...[
@@ -341,6 +420,8 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                       try {
                         final saved = await widget.service.saveProfile(
                           nickname: nickname,
+                          countryCode: countryCode,
+                          discoverable: discoverable,
                         );
                         if (!context.mounted) return;
                         Navigator.pop(context, saved);
@@ -660,6 +741,110 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _searchPlayers([String? submitted]) async {
+    final query = (submitted ?? _searchController.text).trim();
+    if (query.length < 2) {
+      setState(() {
+        _searchResults = const [];
+        _searchError = null;
+        _searchPerformed = false;
+      });
+      return;
+    }
+    setState(() {
+      _searching = true;
+      _searchPerformed = true;
+      _searchError = null;
+    });
+    try {
+      final results = await widget.service.searchPlayers(query);
+      if (!mounted) return;
+      setState(() {
+        _searchResults = results;
+        _searching = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _searchError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() {
+      _searchResults = const [];
+      _searchError = null;
+      _searchPerformed = false;
+    });
+  }
+
+  Future<void> _sendFriendRequest(PlayerSuggestion player) async {
+    try {
+      final status = await widget.service.sendFriendRequest(player.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            status == 'accepted'
+                ? 'Kamo� ${player.nickname} je pridan�.'
+                : '�iados� pre ${player.nickname} je odoslan�.',
+          ),
+        ),
+      );
+      await _load(quiet: true);
+    } catch (e) {
+      if (!mounted) return;
+      _showError(e);
+    }
+  }
+
+  Future<void> _respondRequest(FriendRequest request, bool accept) async {
+    try {
+      await widget.service.respondFriendRequest(request.id, accept);
+      await _load(quiet: true);
+    } catch (e) {
+      if (!mounted) return;
+      _showError(e);
+    }
+  }
+
+  Future<void> _blockPlayer(PlayerSuggestion player) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: palette.surface,
+        title: Text('Zablokova� ${player.nickname}?'),
+        content: Text(
+          'Zmizne z vyh�ad�vania a odpor��an�. Zru�� sa aj existuj�ce priate�stvo.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Zru�i�'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+            ),
+            child: const Text('Zablokova�'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.service.blockPlayer(player.id);
+      await _load(quiet: true);
+    } catch (e) {
+      if (!mounted) return;
+      _showError(e);
+    }
+  }
+
   List<_OwnerGroup> _ownerGroups() {
     final groups = <String, _OwnerGroup>{};
     for (final binder in _shared) {
@@ -714,7 +899,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
         ),
       ),
       child: DefaultTabController(
-        length: 3,
+        length: 4,
         child: Scaffold(
           backgroundColor: palette.background,
           appBar: AppBar(
@@ -762,6 +947,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                     _buildSharedTab(),
                     _buildMineTab(),
                     _buildFriendsTab(),
+                    _buildDiscoverTab(),
                   ],
                 ),
         ),
@@ -963,6 +1149,335 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
       ),
     );
   }
+
+  Widget _buildDiscoverTab() {
+    final country = _profile?.countryCode ?? '';
+    final local = _suggestions
+        .where((player) => player.source == 'country')
+        .toList();
+    final global = _suggestions
+        .where((player) => player.source != 'country')
+        .toList();
+    final query = _searchController.text.trim();
+
+    return RefreshIndicator(
+      onRefresh: () => _load(quiet: true),
+      color: palette.accent,
+      backgroundColor: palette.surface,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          Text(
+            'N�js� hráčov',
+            style: TextStyle(
+              color: palette.text,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Prezývka alebo presn� friend k�d. Friend k�d sa v zozname neukazuje.',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.35),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (value) => _searchPlayers(value),
+            onChanged: (_) {
+              if (_searchController.text.trim().length < 2) {
+                _clearSearch();
+              } else {
+                setState(() => _searchPerformed = false);
+              }
+            },
+            decoration: InputDecoration(
+              hintText: 'Prezývka alebo friend k�d',
+              hintStyle: TextStyle(color: palette.muted),
+              prefixIcon: Icon(Icons.search_rounded, color: palette.muted),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: _clearSearch,
+                      icon: Icon(Icons.close_rounded, color: palette.muted),
+                    ),
+              filled: true,
+              fillColor: palette.surface,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: palette.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: palette.accent),
+              ),
+            ),
+            style: TextStyle(color: palette.text),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ActionChip(
+              avatar: Text(countryFlag(country)),
+              label: Text(countryName(country)),
+              backgroundColor: palette.surface,
+              side: BorderSide(color: palette.border),
+              labelStyle: TextStyle(color: palette.text, fontSize: 11),
+              onPressed: _editProfile,
+            ),
+          ),
+          if (_requests.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _sectionTitle('�iadosti o kamo�stvo'),
+            ..._requests.map(
+              (request) => _RequestTile(
+                palette: _palette,
+                request: request,
+                onAccept: () => _respondRequest(request, true),
+                onDecline: () => _respondRequest(request, false),
+              ),
+            ),
+          ],
+          if (_searching)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: CircularProgressIndicator(color: palette.accent),
+              ),
+            )
+          else if (_searchError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text(
+                _searchError!,
+                style: TextStyle(color: Color(0xFFFCA5A5), fontSize: 12),
+              ),
+            )
+          else if (query.length >= 2 && _searchPerformed) ...[
+            const SizedBox(height: 16),
+            _sectionTitle('V�sledky h�adania'),
+            if (_searchResults.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Nikto sa nena�iel. Skontroluj prez�vku alebo friend k�d.',
+                  style: TextStyle(color: palette.muted, fontSize: 12),
+                ),
+              )
+            else
+              ..._searchResults.map(
+                (player) => _PlayerSuggestionTile(
+                  palette: _palette,
+                  player: player,
+                  onAdd: () => _sendFriendRequest(player),
+                  onBlock: () => _blockPlayer(player),
+                ),
+              ),
+          ] else ...[
+            if (local.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _sectionTitle('Hráči z tvojej krajiny'),
+              ...local.map(
+                (player) => _PlayerSuggestionTile(
+                  palette: _palette,
+                  player: player,
+                  onAdd: () => _sendFriendRequest(player),
+                  onBlock: () => _blockPlayer(player),
+                ),
+              ),
+            ],
+            if (global.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _sectionTitle('�al�� hráči'),
+              ...global.map(
+                (player) => _PlayerSuggestionTile(
+                  palette: _palette,
+                  player: player,
+                  onAdd: () => _sendFriendRequest(player),
+                  onBlock: () => _blockPlayer(player),
+                ),
+              ),
+            ],
+            if (local.isEmpty && global.isEmpty)
+              _EmptyState(
+                palette: _palette,
+                icon: Icons.travel_explore_rounded,
+                title: 'Zatia� tu nikto nie je',
+                text: 'Pozvi kamo�a friend k�dom alebo QR k�dom.',
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: palette.text,
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayerSuggestionTile extends StatelessWidget {
+  const _PlayerSuggestionTile({
+    required this.palette,
+    required this.player,
+    required this.onAdd,
+    required this.onBlock,
+  });
+
+  final AppThemePalette palette;
+  final PlayerSuggestion player;
+  final VoidCallback onAdd;
+  final VoidCallback onBlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = player.isFriend
+        ? 'Kamo�'
+        : player.requestPending
+        ? '�ak�'
+        : 'Prida�';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.border),
+      ),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: palette.accent,
+          foregroundColor: palette.onAccent,
+          child: Text(
+            player.nickname.isEmpty
+                ? '?'
+                : player.nickname.characters.first.toUpperCase(),
+          ),
+        ),
+        title: Text(
+          player.nickname,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: palette.text, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '${countryFlag(player.countryCode)} ${countryName(player.countryCode)}  �  ${player.sharedBinderCount} ${player.sharedBinderCount == 1 ? 'bal�k' : 'bal�ky'}',
+          style: TextStyle(color: palette.muted, fontSize: 11),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!player.isFriend && !player.requestPending)
+              FilledButton(
+                onPressed: onAdd,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  minimumSize: Size.zero,
+                  textStyle: const TextStyle(fontSize: 11),
+                ),
+                child: Text(label),
+              )
+            else
+              Text(label, style: TextStyle(color: palette.muted, fontSize: 11)),
+            PopupMenuButton<String>(
+              color: palette.surface,
+              icon: Icon(
+                Icons.more_vert_rounded,
+                color: palette.muted,
+                size: 19,
+              ),
+              onSelected: (value) {
+                if (value == 'block') onBlock();
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem<String>(
+                  value: 'block',
+                  child: Text(
+                    'Zablokova�',
+                    style: TextStyle(color: Color(0xFFFCA5A5)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestTile extends StatelessWidget {
+  const _RequestTile({
+    required this.palette,
+    required this.request,
+    required this.onAccept,
+    required this.onDecline,
+  });
+
+  final AppThemePalette palette;
+  final FriendRequest request;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.border),
+      ),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: palette.accentAlt,
+          foregroundColor: Colors.white,
+          child: Text(
+            request.nickname.isEmpty
+                ? '?'
+                : request.nickname.characters.first.toUpperCase(),
+          ),
+        ),
+        title: Text(
+          request.nickname,
+          style: TextStyle(color: palette.text, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '${countryFlag(request.countryCode)} ${countryName(request.countryCode)}  �  chce si ťa prida�',
+          style: TextStyle(color: palette.muted, fontSize: 11),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              onPressed: onAccept,
+              tooltip: 'Prija�',
+              icon: Icon(Icons.check_circle_rounded, color: palette.success),
+            ),
+            IconButton(
+              onPressed: onDecline,
+              tooltip: 'Odmietnu�',
+              icon: Icon(Icons.cancel_outlined, color: Color(0xFFFCA5A5)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _OwnerGroup {
@@ -1146,6 +1661,8 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final nickname = profile?.nickname ?? 'Raritio hráč';
     final code = profile?.friendCode ?? '—';
+    final country = profile?.countryCode ?? '';
+    final discoverable = profile?.discoverable == true;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1219,6 +1736,11 @@ class _ProfileCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${countryFlag(country)} ${countryName(country)}  ·  ${discoverable ? 'Viditeľný pre hráčov' : 'Skrytý pre hráčov'}',
+                  style: TextStyle(color: palette.muted, fontSize: 10),
                 ),
               ],
             ),

@@ -7,18 +7,38 @@ class RaritioProfile {
     required this.id,
     required this.nickname,
     required this.friendCode,
+    this.countryCode = '',
+    this.discoverable = false,
+    this.lastActiveAt,
   });
 
   final String id;
   final String nickname;
   final String friendCode;
+  final String countryCode;
+  final bool discoverable;
+  final DateTime? lastActiveAt;
 
   factory RaritioProfile.fromRow(Map<String, dynamic> row) {
     return RaritioProfile(
       id: row['id']?.toString() ?? '',
       nickname: row['nickname']?.toString() ?? 'Raritio hráč',
       friendCode: row['friend_code']?.toString() ?? '',
+      countryCode: (row['country_code']?.toString() ?? '').toUpperCase(),
+      discoverable: row['discoverable'] == true,
+      lastActiveAt: DateTime.tryParse(row['last_active_at']?.toString() ?? ''),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'nickname': nickname,
+      'friendCode': friendCode,
+      'countryCode': countryCode,
+      'discoverable': discoverable,
+      'lastActiveAt': lastActiveAt?.toUtc().toIso8601String() ?? '',
+    };
   }
 }
 
@@ -27,17 +47,79 @@ class FriendProfile {
     required this.id,
     required this.nickname,
     required this.friendCode,
+    this.countryCode = '',
   });
 
   final String id;
   final String nickname;
   final String friendCode;
+  final String countryCode;
 
   factory FriendProfile.fromRow(Map<String, dynamic> row) {
     return FriendProfile(
       id: row['friend_id']?.toString() ?? row['id']?.toString() ?? '',
       nickname: row['nickname']?.toString() ?? 'Kamoš',
       friendCode: row['friend_code']?.toString() ?? '',
+      countryCode: (row['country_code']?.toString() ?? '').toUpperCase(),
+    );
+  }
+}
+
+class PlayerSuggestion {
+  const PlayerSuggestion({
+    required this.id,
+    required this.nickname,
+    required this.countryCode,
+    required this.sharedBinderCount,
+    required this.source,
+    this.isFriend = false,
+    this.requestPending = false,
+  });
+
+  final String id;
+  final String nickname;
+  final String countryCode;
+  final int sharedBinderCount;
+  final String source;
+  final bool isFriend;
+  final bool requestPending;
+
+  factory PlayerSuggestion.fromRow(Map<String, dynamic> row) {
+    return PlayerSuggestion(
+      id: row['id']?.toString() ?? '',
+      nickname: row['nickname']?.toString() ?? 'Hráč',
+      countryCode: (row['country_code']?.toString() ?? '').toUpperCase(),
+      sharedBinderCount:
+          int.tryParse(row['shared_binder_count']?.toString() ?? '') ?? 0,
+      source: row['source']?.toString() ?? '',
+      isFriend: row['is_friend'] == true,
+      requestPending: row['request_pending'] == true,
+    );
+  }
+}
+
+class FriendRequest {
+  const FriendRequest({
+    required this.id,
+    required this.fromId,
+    required this.nickname,
+    required this.countryCode,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String fromId;
+  final String nickname;
+  final String countryCode;
+  final DateTime? createdAt;
+
+  factory FriendRequest.fromRow(Map<String, dynamic> row) {
+    return FriendRequest(
+      id: row['id']?.toString() ?? '',
+      fromId: row['from_id']?.toString() ?? '',
+      nickname: row['nickname']?.toString() ?? 'Hráč',
+      countryCode: (row['country_code']?.toString() ?? '').toUpperCase(),
+      createdAt: DateTime.tryParse(row['created_at']?.toString() ?? ''),
     );
   }
 }
@@ -189,12 +271,25 @@ class SharedBinderService {
     return RaritioProfile.fromRow(Map<String, dynamic>.from(row));
   }
 
-  Future<RaritioProfile> ensureProfile({String? nickname}) async {
+  Future<RaritioProfile> ensureProfile({
+    String? nickname,
+    String? countryCode,
+    bool? discoverable,
+  }) async {
     await _ensureAuth();
     final existing = await getProfile();
+    final normalizedCountry = _normalizeCountry(countryCode);
     if (existing != null) {
-      if (nickname != null && nickname.trim().isNotEmpty) {
-        return saveProfile(nickname: nickname.trim());
+      if ((nickname != null && nickname.trim().isNotEmpty) ||
+          countryCode != null ||
+          discoverable != null) {
+        return saveProfile(
+          nickname: (nickname?.trim().isNotEmpty == true)
+              ? nickname!.trim()
+              : existing.nickname,
+          countryCode: countryCode ?? existing.countryCode,
+          discoverable: discoverable ?? existing.discoverable,
+        );
       }
       return existing;
     }
@@ -212,6 +307,11 @@ class SharedBinderService {
               'id': _currentUserId,
               'nickname': finalNickname,
               'friend_code': code,
+              'country_code': normalizedCountry.isEmpty
+                  ? null
+                  : normalizedCountry,
+              'discoverable': discoverable ?? false,
+              'last_active_at': DateTime.now().toUtc().toIso8601String(),
             })
             .select()
             .single();
@@ -224,15 +324,26 @@ class SharedBinderService {
     throw Exception('Nepodarilo sa vytvoriť unikátny friend kód.');
   }
 
-  Future<RaritioProfile> saveProfile({required String nickname}) async {
+  Future<RaritioProfile> saveProfile({
+    required String nickname,
+    String? countryCode,
+    bool? discoverable,
+  }) async {
     await _ensureAuth();
     final trimmedNickname = nickname.trim();
     if (trimmedNickname.isEmpty) {
       throw Exception('Prezývka nemôže byť prázdna.');
     }
+    final normalizedCountry = _normalizeCountry(countryCode);
+    final update = <String, dynamic>{
+      'nickname': trimmedNickname,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+      if (normalizedCountry.isNotEmpty) 'country_code': normalizedCountry,
+      if (discoverable != null) 'discoverable': discoverable,
+    };
     final row = await _client
         .from('profiles')
-        .update({'nickname': trimmedNickname})
+        .update(update)
         .eq('id', _currentUserId)
         .select()
         .single();
@@ -241,6 +352,88 @@ class SharedBinderService {
         .update({'owner_nickname': trimmedNickname})
         .eq('owner_id', _currentUserId);
     return RaritioProfile.fromRow(Map<String, dynamic>.from(row));
+  }
+
+  String _normalizeCountry(String? value) {
+    final code = (value ?? '').trim().toUpperCase();
+    return RegExp(r'^[A-Z]{2}$').hasMatch(code) ? code : '';
+  }
+
+  Future<void> touchProfile() async {
+    await _ensureAuth();
+    try {
+      await _client.rpc('touch_profile');
+    } catch (_) {
+      // Presence is optional and must not block the shared screen.
+    }
+  }
+
+  Future<List<PlayerSuggestion>> searchPlayers(String query) async {
+    await _ensureAuth();
+    final cleaned = query.trim();
+    if (cleaned.length < 2) return const [];
+    final data = await _client.rpc(
+      'search_players',
+      params: {'p_query': cleaned, 'p_limit': 20},
+    );
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((row) => PlayerSuggestion.fromRow(Map<String, dynamic>.from(row)))
+        .where((player) => player.id.isNotEmpty)
+        .toList();
+  }
+
+  Future<List<PlayerSuggestion>> getPlayerSuggestions({int limit = 10}) async {
+    await _ensureAuth();
+    final data = await _client.rpc(
+      'get_player_suggestions',
+      params: {'p_limit': limit},
+    );
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((row) => PlayerSuggestion.fromRow(Map<String, dynamic>.from(row)))
+        .where((player) => player.id.isNotEmpty)
+        .toList();
+  }
+
+  Future<List<FriendRequest>> getFriendRequests() async {
+    await _ensureAuth();
+    final data = await _client.rpc('get_friend_requests');
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((row) => FriendRequest.fromRow(Map<String, dynamic>.from(row)))
+        .where((request) => request.id.isNotEmpty)
+        .toList();
+  }
+
+  Future<String> sendFriendRequest(String userId) async {
+    await _ensureAuth();
+    final data = await _client.rpc(
+      'send_friend_request',
+      params: {'p_user_id': userId},
+    );
+    return (data ?? 'pending').toString();
+  }
+
+  Future<void> respondFriendRequest(String requestId, bool accept) async {
+    await _ensureAuth();
+    await _client.rpc(
+      'respond_friend_request',
+      params: {'p_request_id': requestId, 'p_accept': accept},
+    );
+  }
+
+  Future<void> blockPlayer(String userId) async {
+    await _ensureAuth();
+    await _client.rpc('block_player', params: {'p_user_id': userId});
+  }
+
+  Future<void> unblockPlayer(String userId) async {
+    await _ensureAuth();
+    await _client.rpc('unblock_player', params: {'p_user_id': userId});
   }
 
   Future<void> deleteAccount() async {
