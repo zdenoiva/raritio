@@ -1,18 +1,20 @@
 {
-  "version": "0.6.0",
-  "versionCode": 600,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.0/raritio-0.6.0.apk",
-  "sha256": "2108d67d7fde5c1c7b143b1bacf87b5f25319682d94e1533e63d8c07955e5b32",
-  "size": 119381344,
-  "publishedAt": "2026-12-13T10:52:21Z",
+  "version": "0.6.1",
+  "versionCode": 601,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.1/raritio-0.6.1.apk",
+  "sha256": "c681ba153e98c65399819438acb4c16104e2c50387f02b6c10c1fdd7d5c9332e",
+  "size": 119972852,
+  "publishedAt": "2026-12-13T11:37:59Z",
   "changelog": [
-    "Pribudol prvotný sprievodca nastavením: profil, krajina, objavenie, výber témy a vytvorenie prvého balíka.",
-    "Predvolená téma pre nových používateľov je Glass; v ponuke je aj Stone.",
-    "Po dokončení sprievodcu sa otvorí vytvorenie prvého balíka.",
-    "Zdieľané obsahuje vyhľadávanie hráčov podľa prezývky alebo friend kódu.",
-    "Odporúčania najprv ponúknu hráčov z rovnakej krajiny; chýbajúcich doplní z ostatných krajín.",
-    "Pribudli friend requesty, prijímanie/odmietanie žiadostí a blokovanie hráčov.",
-    "Existujúce profily sú predvolene skryté z odporúčaní, kým si objavenie nezapnú.",
-    "Vyžaduje sa SQL migrácia `2026-12-13_player_discovery.sql`."
+    "Pribudlo označenie „Mám záujem“ pri kartách v zdieľanom balíku.",
+    "Majiteľ balíka vidí, kto má o kartu záujem, a môže záujem prijať alebo odmietnuť.",
+    "Ku každému záujmu patrí krátka textová konverzácia bez obrázkov a bez platieb.",
+    "Pribudli upozornenia v appke: lajky, záujmy, nové správy a žiadosti o kamošstvo.",
+    "Upozornenia sa načítajú po otvorení appky; Raritio nepoužíva push notifikácie.",
+    "Pri otvorenej appke sa nová udalosť zobrazí ako banner a badge v Zdieľaných.",
+    "Lajky na tú istú kartu sa v upozorneniach zlučujú do jednej správy.",
+    "Opravené prepínanie záložky „Hráči“ v Zdieľaných; pribudli štyri záložky.",
+    "Existujúcim používateľom bez krajiny sa v Zdieľaných zobrazí výzva na doplnenie profilu.",
+    "Vyžaduje sa SQL migrácia `2026-12-13_interest_notifications.sql`."
   ]
 }
