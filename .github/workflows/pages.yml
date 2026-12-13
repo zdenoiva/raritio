@@ -36,6 +36,11 @@ jobs:
         with:
           path: docs
 
+      # GitHub's artifact API can take a moment to expose a freshly uploaded
+      # artifact; deploy-pages fails with "Found 0 artifacts" otherwise.
+      - name: Wait for the artifact
+        run: sleep 8
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
