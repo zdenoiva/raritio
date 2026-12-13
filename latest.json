@@ -1,20 +1,12 @@
 {
-  "version": "0.6.1",
-  "versionCode": 601,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.1/raritio-0.6.1.apk",
-  "sha256": "c681ba153e98c65399819438acb4c16104e2c50387f02b6c10c1fdd7d5c9332e",
-  "size": 119972852,
-  "publishedAt": "2026-12-13T11:37:59Z",
+  "version": "0.6.2",
+  "versionCode": 602,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.2/raritio-0.6.2.apk",
+  "sha256": "1bd90257eb373a4cb265bd496d08799908a8f3b850a08a4c984551bc3393895d",
+  "size": 119972968,
+  "publishedAt": "2026-12-13T12:01:17Z",
   "changelog": [
-    "Pribudlo označenie „Mám záujem“ pri kartách v zdieľanom balíku.",
-    "Majiteľ balíka vidí, kto má o kartu záujem, a môže záujem prijať alebo odmietnuť.",
-    "Ku každému záujmu patrí krátka textová konverzácia bez obrázkov a bez platieb.",
-    "Pribudli upozornenia v appke: lajky, záujmy, nové správy a žiadosti o kamošstvo.",
-    "Upozornenia sa načítajú po otvorení appky; Raritio nepoužíva push notifikácie.",
-    "Pri otvorenej appke sa nová udalosť zobrazí ako banner a badge v Zdieľaných.",
-    "Lajky na tú istú kartu sa v upozorneniach zlučujú do jednej správy.",
-    "Opravené prepínanie záložky „Hráči“ v Zdieľaných; pribudli štyri záložky.",
-    "Existujúcim používateľom bez krajiny sa v Zdieľaných zobrazí výzva na doplnenie profilu.",
-    "Vyžaduje sa SQL migrácia `2026-12-13_interest_notifications.sql`."
+    "Opravené Zdieľané: obrazovka ostala prázdna a záložky nereagovali.",
+    "Výzva na doplnenie krajiny už netvrdí, že treba zapnúť objavenie."
   ]
 }
