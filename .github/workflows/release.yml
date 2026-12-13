@@ -29,6 +29,13 @@ jobs:
           channel: stable
           cache: true
 
+      # Maven Central occasionally rate-limits the shared runner IP (HTTP 429).
+      # Caching Gradle lets later releases resolve Kotlin/AGP from the cache.
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Install dependencies
         run: flutter pub get
 
