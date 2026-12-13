@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:raritio/screens/shared_card_detail_screen.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/theme/app_theme_palette.dart';
 
@@ -149,11 +150,7 @@ class _InterestThreadScreenState extends State<InterestThreadScreen> {
 
   void _showError(Object error) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error.toString().replaceFirst('Exception: ', ''),
-        ),
-      ),
+      SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
     );
   }
 
@@ -238,99 +235,177 @@ class _InterestThreadScreenState extends State<InterestThreadScreen> {
     );
   }
 
+  Future<void> _openCard() async {
+    final interest = _interest;
+    if (interest == null) return;
+    try {
+      final data = await widget.service.getSharedBinder(interest.binderId);
+      Map<String, dynamic>? card;
+      final rawCards = data.snapshot['cards'];
+      if (rawCards is List) {
+        for (final raw in rawCards) {
+          if (raw is! Map) continue;
+          final map = Map<String, dynamic>.from(raw);
+          if (map['id']?.toString() == interest.cardId) {
+            card = map;
+            break;
+          }
+        }
+      }
+      if (card == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Karta už v balíku nie je.')),
+        );
+        return;
+      }
+
+      var like = const CardLike(count: 0, likedByMe: false);
+      try {
+        like =
+            (await widget.service.getCardLikes(
+              interest.binderId,
+            ))[interest.cardId] ??
+            const CardLike(count: 0, likedByMe: false);
+      } catch (_) {
+        // Likes are optional in the card detail.
+      }
+      InterestMarker? marker;
+      try {
+        marker = (await widget.service.getInterestMarkers(
+          interest.binderId,
+        ))[interest.cardId];
+      } catch (_) {
+        // Interest markers are optional too.
+      }
+
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SharedCardDetailScreen(
+            service: widget.service,
+            summary: data.summary,
+            card: card!,
+            initialLike: like,
+            onLikeChanged: (_) {},
+            initialInterest: marker,
+            threadInterestId: interest.id,
+            theme: widget.theme,
+          ),
+        ),
+      );
+      if (mounted) await _load(quiet: true);
+    } catch (e) {
+      if (!mounted) return;
+      _showError(e);
+    }
+  }
+
   Widget _header(CardInterest interest) {
     final color = switch (interest.status) {
       'accepted' => palette.success,
       'declined' => const Color(0xFFFCA5A5),
       _ => palette.accent,
     };
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.handshake_outlined,
-                size: 18,
-                color: palette.accent,
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  interest.cardName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: palette.text,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  interest.statusLabel,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            '${interest.binderName} · ${interest.isOwner ? 'má záujem ${interest.counterpartNickname}' : 'balík ${interest.counterpartNickname}'}',
-            style: TextStyle(color: palette.muted, fontSize: 11),
-          ),
-          if (interest.isOwner && interest.isOpen) ...[
-            const SizedBox(height: 10),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _openCard,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: palette.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
+                Icon(Icons.handshake_outlined, size: 18, color: palette.accent),
+                const SizedBox(width: 7),
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _responding ? null : () => _respond(true),
-                    icon: const Icon(Icons.check_rounded, size: 18),
-                    label: const Text('Prijať záujem'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+                  child: Text(
+                    interest.cardName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _responding ? null : () => _respond(false),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    label: const Text('Odmietnuť'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFFCA5A5),
-                      side: const BorderSide(color: Color(0x66FCA5A5)),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    interest.statusLabel,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: palette.muted,
                 ),
               ],
             ),
+            const SizedBox(height: 5),
+            Text(
+              '${interest.binderName} · ${interest.isOwner ? 'má záujem ${interest.counterpartNickname}' : 'balík ${interest.counterpartNickname}'}',
+              style: TextStyle(color: palette.muted, fontSize: 11),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Ťukni na kartu pre jej detail',
+              style: TextStyle(color: palette.muted, fontSize: 10),
+            ),
+            if (interest.isOwner && interest.isOpen) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _responding ? null : () => _respond(true),
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: const Text('Prijať záujem'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _responding ? null : () => _respond(false),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: const Text('Odmietnuť'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFFCA5A5),
+                        side: const BorderSide(color: Color(0x66FCA5A5)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -426,7 +501,9 @@ class _InterestThreadScreenState extends State<InterestThreadScreen> {
 
   Widget _bubble(InterestMessage message, bool mine) {
     final created = message.createdAt?.toLocal();
-    final time = created == null ? '' : DateFormat('d. M. HH:mm').format(created);
+    final time = created == null
+        ? ''
+        : DateFormat('d. M. HH:mm').format(created);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(

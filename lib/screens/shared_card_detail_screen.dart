@@ -18,6 +18,7 @@ class SharedCardDetailScreen extends StatefulWidget {
     required this.onLikeChanged,
     this.initialInterest,
     this.onInterestChanged,
+    this.threadInterestId,
     this.theme = 'classic',
   });
 
@@ -28,6 +29,10 @@ class SharedCardDetailScreen extends StatefulWidget {
   final ValueChanged<CardLike> onLikeChanged;
   final InterestMarker? initialInterest;
   final VoidCallback? onInterestChanged;
+
+  /// Set when the detail was opened from an interest conversation, so the
+  /// app bar can offer a direct way back to that conversation.
+  final String? threadInterestId;
   final String theme;
 
   @override
@@ -151,6 +156,14 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
           backgroundColor: palette.background,
           foregroundColor: palette.text,
           title: Text('Detail karty'),
+          actions: [
+            if (widget.threadInterestId != null)
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                tooltip: 'Späť do konverzácie',
+                icon: const Icon(Icons.forum_outlined),
+              ),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
@@ -286,21 +299,13 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
     final count = marker?.seekerCount ?? 0;
 
     final (String title, String action, Color color) = switch (status) {
-      'accepted' => (
-        'Záujem je prijatý',
-        'Napísať správu',
-        palette.success,
-      ),
+      'accepted' => ('Záujem je prijatý', 'Napísať správu', palette.success),
       'declined' => (
         'Záujem bol odmietnutý',
         'Zavrieť',
         const Color(0xFFFCA5A5),
       ),
-      '' => (
-        'Máš o kartu záujem?',
-        'Mám záujem',
-        palette.accent,
-      ),
+      '' => ('Máš o kartu záujem?', 'Mám záujem', palette.accent),
       _ => (
         'Záujem odoslaný, čaká na odpoveď',
         'Napísať správu',
@@ -328,9 +333,7 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  owner
-                      ? 'Záujem o túto kartu'
-                      : title,
+                  owner ? 'Záujem o túto kartu' : title,
                   style: TextStyle(
                     color: palette.text,
                     fontWeight: FontWeight.w700,
@@ -386,66 +389,114 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
 
   Widget _likeRow() {
     final owner = widget.summary.isOwner;
-    final color = _like.likedByMe ? const Color(0xFFF87171) : palette.muted;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            owner
-                ? 'Lajky od kamošov: ${_like.count}'
-                : '${_like.count} ${_like.count == 1 ? 'like' : 'likes'}',
-            style: TextStyle(color: palette.text, fontWeight: FontWeight.w700),
+    final liked = _like.likedByMe;
+    final count = _like.count;
+    const likeColor = Color(0xFFF87171);
+    final iconColor = liked || (owner && count > 0) ? likeColor : palette.muted;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: iconColor,
+            size: 22,
           ),
-        ),
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: owner || _pending ? null : _toggleLike,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_pending)
-                    const SizedBox(
-                      width: 30,
-                      height: 30,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else
-                    Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.diagonal3Values(1.35, 1.05, 1),
-                      child: Icon(
-                        _like.likedByMe
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: color,
-                        size: 32,
-                        shadows: const [
-                          Shadow(color: Colors.black54, blurRadius: 8),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(width: 6),
-                  Text(
-                    owner
-                        ? 'Lajky'
-                        : (_like.likedByMe ? 'Odobrať like' : 'Dať like'),
-                    style: TextStyle(
-                      color: palette.accent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  owner
+                      ? 'Lajky od kamošov'
+                      : liked
+                      ? 'Karta sa ti páči'
+                      : 'Páči sa ti karta?',
+                  style: TextStyle(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  count == 0
+                      ? (owner ? 'Zatiaľ žiadny like.' : 'Zatiaľ bez likeov.')
+                      : (owner
+                            ? 'Kamoši dali $count ${_likeWord(count)}.'
+                            : '$count ${_likeWord(count)}'),
+                  style: TextStyle(
+                    color: palette.muted,
+                    fontSize: 10.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+          if (!owner) ...[
+            const SizedBox(width: 6),
+            if (_pending)
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else if (liked)
+              OutlinedButton.icon(
+                onPressed: _toggleLike,
+                icon: const Icon(Icons.favorite_rounded, size: 16),
+                label: const Text('Odobrať'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: likeColor,
+                  side: const BorderSide(color: Color(0x66F87171)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  minimumSize: Size.zero,
+                  textStyle: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              )
+            else
+              FilledButton.icon(
+                onPressed: _toggleLike,
+                icon: const Icon(Icons.favorite_border_rounded, size: 16),
+                label: const Text('Dať like'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: likeColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  minimumSize: Size.zero,
+                  textStyle: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
     );
+  }
+
+  String _likeWord(int count) {
+    if (count == 1) return 'like';
+    if (count >= 2 && count <= 4) return 'likey';
+    return 'likeov';
   }
 
   String _languageValue(String value) {

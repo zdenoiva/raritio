@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.6.5",
+    "date": "2026-12-13",
+    "changes": [
+      "V konverzácii záujmu sa dá ťuknúť na kartu a otvorí sa jej detail.",
+      "Z detailu karty vedie tlačidlo v hornej lište späť do konverzácie.",
+      "Like v detaile karty má nový dizajn, zhodný so sekciou Záujem."
+    ]
+  },
+  {
     "version": "0.6.4",
     "date": "2026-12-13",
     "changes": [

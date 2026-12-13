@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.5] - 2026-12-13
+
+- V konverzácii záujmu sa dá ťuknúť na kartu a otvorí sa jej detail.
+- Z detailu karty vedie tlačidlo v hornej lište späť do konverzácie.
+- Like v detaile karty má nový dizajn, zhodný so sekciou Záujem.
+
 ## [0.6.4] - 2026-12-13
 
 - Lajk a Záujem pri kartách majú rovnaký dizajn; Záujem je väčší a výraznejší.
