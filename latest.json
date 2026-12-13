@@ -1,12 +1,18 @@
 {
-  "version": "0.5.7",
-  "versionCode": 507,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.5.7/raritio-0.5.7.apk",
-  "sha256": "aee81f84c4320386f8a5831e6cd93abe67926f3c83d3412dfcbc288ab3813f02",
-  "size": 118655712,
-  "publishedAt": "2026-11-05T17:54:29Z",
+  "version": "0.6.0",
+  "versionCode": 600,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.0/raritio-0.6.0.apk",
+  "sha256": "2108d67d7fde5c1c7b143b1bacf87b5f25319682d94e1533e63d8c07955e5b32",
+  "size": 119381344,
+  "publishedAt": "2026-12-13T10:52:21Z",
   "changelog": [
-    "Opravená cena holo kariet z TCGdex/Cardmarket, ktoré majú zároveň reverse-holo variant. Gengar 11/110 z Legendary Collection už neukazuje reverse-holo cenu 3 809,80 €, ale holo cenu približne 212,50 €.",
-    "Cena gradingu sa naďalej vyberá podľa výslednej známky, nie podľa PSA 10."
+    "Pribudol prvotný sprievodca nastavením: profil, krajina, objavenie, výber témy a vytvorenie prvého balíka.",
+    "Predvolená téma pre nových používateľov je Glass; v ponuke je aj Stone.",
+    "Po dokončení sprievodcu sa otvorí vytvorenie prvého balíka.",
+    "Zdieľané obsahuje vyhľadávanie hráčov podľa prezývky alebo friend kódu.",
+    "Odporúčania najprv ponúknu hráčov z rovnakej krajiny; chýbajúcich doplní z ostatných krajín.",
+    "Pribudli friend requesty, prijímanie/odmietanie žiadostí a blokovanie hráčov.",
+    "Existujúce profily sú predvolene skryté z odporúčaní, kým si objavenie nezapnú.",
+    "Vyžaduje sa SQL migrácia `2026-12-13_player_discovery.sql`."
   ]
 }
