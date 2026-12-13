@@ -45,7 +45,7 @@ TEMPLATE = """<!DOCTYPE html>
     width: 55mm;
     height: 85mm;
     overflow: hidden;
-    padding: 3.8mm 4.2mm 3.6mm;
+    padding: 3.4mm 4.2mm 3.2mm;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -74,28 +74,36 @@ TEMPLATE = """<!DOCTYPE html>
     background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.9), rgba(167, 139, 250, 0.9), transparent);
   }
   .icon {
-    width: 12mm;
-    height: 12mm;
-    border-radius: 2.9mm;
+    width: 14.6mm;
+    height: 14.6mm;
+    border-radius: 3.4mm;
     box-shadow: 0 0 5mm rgba(99, 102, 241, 0.55);
     position: relative;
     z-index: 1;
   }
   .name {
-    margin-top: 1.5mm;
-    font-size: 6.3mm;
+    margin-top: 1.2mm;
+    font-size: 5.1mm;
     font-weight: 800;
-    letter-spacing: 1.1mm;
+    letter-spacing: 0.85mm;
     line-height: 1;
   }
-  .tagline {
+  .tagline-main {
     margin-top: 1mm;
-    font-size: 1.95mm;
-    line-height: 1.5;
-    color: #cbd5f5;
+    font-size: 2.5mm;
+    font-weight: 800;
+    line-height: 1.35;
+    color: #f1f5ff;
+    letter-spacing: 0.02mm;
+  }
+  .tagline-sub {
+    margin-top: 0.2mm;
+    font-size: 1.9mm;
+    line-height: 1.45;
+    color: #aebbd8;
   }
   .qr {
-    margin-top: 2.6mm;
+    margin-top: 2.4mm;
     width: 31mm;
     height: 31mm;
     padding: 3mm;
@@ -117,7 +125,7 @@ TEMPLATE = """<!DOCTYPE html>
   }
   .spacer { flex: 1 1 auto; min-height: 1mm; }
   .claim {
-    font-size: 1.95mm;
+    font-size: 1.9mm;
     font-weight: 800;
     letter-spacing: 0.24mm;
     line-height: 1.45;
@@ -140,7 +148,8 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="card">
     <img class="icon" src="icon.png" alt="Raritio">
     <div class="name">RARITIO</div>
-    <div class="tagline">Zbierka Pokémon a MTG kariet<br>skenovanie, ceny a zdieľanie s kamošmi</div>
+    <div class="tagline-main">Zbierka Pokémon a MTG kariet</div>
+    <div class="tagline-sub">skenovanie, ceny a zdieľanie s kamošmi</div>
     <div class="qr">
 __QR__
     </div>
