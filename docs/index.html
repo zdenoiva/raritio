@@ -33,6 +33,7 @@
         radial-gradient(820px 540px at 100% 8%, rgba(139, 92, 246, 0.2), transparent 60%),
         var(--bg);
       background-repeat: no-repeat;
+      overflow-x: hidden;
     }
     a { color: inherit; }
     .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
@@ -83,7 +84,7 @@
     .invite .open { margin-left: auto; color: #93c5fd; font-weight: 700; text-decoration: none; white-space: nowrap; }
     .invite-note { margin: 8px 0 0; color: var(--muted); font-size: 0.76rem; }
 
-    .hero-visual { position: relative; justify-self: center; min-width: 0; width: min(100%, 360px); padding: 40px 0; }
+    .hero-visual { position: relative; justify-self: center; min-width: 0; width: min(100%, 360px); padding: 42px 0; }
     .hero-visual::before {
       content: "";
       position: absolute;
@@ -142,8 +143,8 @@
     }
     .chip svg { width: 14px; height: 14px; }
     .chip .ico { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 7px; background: rgba(99, 102, 241, 0.26); color: #c7d2fe; }
-    .chip-a { top: -34px; left: 0; }
-    .chip-b { bottom: -34px; right: 0; border-color: rgba(245, 214, 123, 0.38); }
+    .chip-a { top: -38px; left: 0; }
+    .chip-b { bottom: -38px; right: 0; border-color: rgba(245, 214, 123, 0.38); }
     .chip-b .ico { background: rgba(245, 214, 123, 0.16); color: var(--gold); }
 
     section { padding: 46px 0; }
@@ -184,10 +185,12 @@
 
     @media (max-width: 820px) {
       .hero { display: block; padding-top: 18px; }
-      .hero-visual { width: min(280px, 100%); margin: 0 auto 22px; padding: 34px 0; }
+      .hero-visual { width: 100%; margin: 24px 0 14px; padding: 40px 0; }
+      .hero-visual::before { inset: 0; }
+      .shot-glow { inset: 10px -10px; }
       .chip { font-size: 0.66rem; padding: 6px 9px 6px 7px; }
-      .chip-a { left: 0; top: -32px; }
-      .chip-b { right: 0; bottom: -32px; }
+      .chip-a { left: 0; top: -38px; }
+      .chip-b { right: 0; bottom: -38px; }
       nav { display: none; }
       section { padding: 36px 0; }
     }
