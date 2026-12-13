@@ -1,12 +1,12 @@
 {
-  "version": "0.6.2",
-  "versionCode": 602,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.2/raritio-0.6.2.apk",
-  "sha256": "1bd90257eb373a4cb265bd496d08799908a8f3b850a08a4c984551bc3393895d",
-  "size": 119972968,
-  "publishedAt": "2026-12-13T12:01:17Z",
+  "version": "0.6.3",
+  "versionCode": 603,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.3/raritio-0.6.3.apk",
+  "sha256": "58575af55aa66d6b2b47e7c12c8831fa34483b69c6eac5de8aa07ebd61b828b1",
+  "size": 119973040,
+  "publishedAt": "2026-12-13T12:19:43Z",
   "changelog": [
-    "Opravené Zdieľané: obrazovka ostala prázdna a záložky nereagovali.",
-    "Výzva na doplnenie krajiny už netvrdí, že treba zapnúť objavenie."
+    "Aktualizácia už nezlyhá, keď Android medzitým zmaže súbor v cache.",
+    "Pri zlyhaní aktualizácie pribudlo tlačidlo „Stiahnuť ručne“ s odkazom na GitHub."
   ]
 }
