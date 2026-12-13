@@ -16,6 +16,7 @@ import 'package:raritio/config/supabase_config.dart';
 import 'package:raritio/screens/camera_screen.dart';
 import 'package:raritio/screens/card_grading_screen.dart';
 import 'package:raritio/screens/external_browser_screen.dart';
+import 'package:raritio/screens/notifications_screen.dart';
 import 'package:raritio/screens/shared_binder_detail_screen.dart';
 import 'package:raritio/screens/shared_binders_screen.dart';
 import 'package:raritio/services/backup_crypto_service.dart';
@@ -186,6 +187,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       unawaited(_handleClearGradingToken());
     } else if (message.startsWith('openShared:')) {
       unawaited(_openSharedScreen());
+    } else if (message.startsWith('openNotifications:')) {
+      unawaited(_openNotificationsScreen());
     } else if (message.startsWith('refreshSharedBinders:')) {
       unawaited(_refreshSharedBinderSummaries());
     } else if (message.startsWith('openSharedBinder:')) {
@@ -278,7 +281,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final unread = await _sharedBinderService.getUnreadNotificationCount();
       final isNew = unread > _lastUnreadNotifications;
       _lastUnreadNotifications = unread;
-      if (!notify || !isNew || _sharedScreenOpen || !mounted) return;
+      if (!mounted) return;
+      unawaited(
+        _controller.runJavaScript('setUnreadNotifications($unread)'),
+      );
+      if (!notify || !isNew || _sharedScreenOpen) return;
       final latest = await _sharedBinderService.getNotifications(limit: 1);
       final text = latest.isEmpty
           ? 'Máš nové upozornenie v Zdieľaných.'
@@ -1405,6 +1412,27 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (mounted) {
         _controller.runJavaScript("updateNav('nav-binder')");
         unawaited(_refreshSharedBinderSummaries());
+      }
+    }
+  }
+
+  Future<void> _openNotificationsScreen() async {
+    if (!mounted) return;
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => NotificationsScreen(
+            service: _sharedBinderService,
+            theme: _appTheme,
+            onChanged: () => unawaited(_pollNotifications(notify: false)),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        _controller.runJavaScript("updateNav('nav-binder')");
+        unawaited(_pollNotifications(notify: false));
       }
     }
   }

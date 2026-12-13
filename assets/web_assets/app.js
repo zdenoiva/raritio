@@ -655,6 +655,27 @@ function openNotificationBanner() {
     openShared();
 }
 
+function setUnreadNotifications(count) {
+    const badge = document.getElementById('notifications-badge');
+    const button = document.getElementById('notifications-btn');
+    const value = Math.max(0, Number(count) || 0);
+    if (badge) {
+        badge.textContent = value > 99 ? '99+' : String(value);
+        badge.classList.toggle('hidden', value <= 0);
+    }
+    if (button) {
+        button.classList.toggle('has-unread', value > 0);
+    }
+}
+
+function openNotifications() {
+    if (!window.flutterBridge) {
+        showToast('Bridge nie je dostupný.');
+        return;
+    }
+    window.flutterBridge.postMessage('openNotifications:');
+}
+
 function shareBinderFromActions() {
     const binder = state.binders.find(item => item.id === binderActionsId);
     if (!binder) return;

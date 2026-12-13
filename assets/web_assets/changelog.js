@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.6.4",
+    "date": "2026-12-13",
+    "changes": [
+      "Lajk a Záujem pri kartách majú rovnaký dizajn; Záujem je väčší a výraznejší.",
+      "Zvonček s upozorneniami pribudol do hlavičky appky, vidno ho aj mimo Zdieľaných.",
+      "Počet neprečítaných upozornení sa zobrazuje priamo na zvončeku."
+    ]
+  },
+  {
     "version": "0.6.3",
     "date": "2026-12-13",
     "changes": [

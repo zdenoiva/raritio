@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.4] - 2026-12-13
+
+- Lajk a Záujem pri kartách majú rovnaký dizajn; Záujem je väčší a výraznejší.
+- Zvonček s upozorneniami pribudol do hlavičky appky, vidno ho aj mimo Zdieľaných.
+- Počet neprečítaných upozornení sa zobrazuje priamo na zvončeku.
+
 ## [0.6.3] - 2026-12-13
 
 - Aktualizácia už nezlyhá, keď Android medzitým zmaže súbor v cache.

@@ -659,7 +659,7 @@ class _SharedCard extends StatelessWidget {
                           pending: pending,
                           onTap: onToggleLike,
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 6),
                         _InterestButton(
                           palette: palette,
                           marker: interest,
@@ -741,6 +741,105 @@ class _SharedCard extends StatelessWidget {
   }
 }
 
+class _CardActionButton extends StatelessWidget {
+  const _CardActionButton({
+    required this.palette,
+    required this.icon,
+    required this.count,
+    required this.color,
+    required this.size,
+    required this.onTap,
+    this.busy = false,
+    this.active = false,
+    this.dot = false,
+  });
+
+  final AppThemePalette palette;
+  final IconData icon;
+  final int count;
+  final Color color;
+  final double size;
+  final VoidCallback? onTap;
+  final bool busy;
+  final bool active;
+  final bool dot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkResponse(
+        onTap: busy ? null : onTap,
+        radius: size,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active
+                    ? color.withValues(alpha: 0.24)
+                    : Colors.black.withValues(alpha: 0.42),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: active
+                      ? color.withValues(alpha: 0.92)
+                      : Colors.white.withValues(alpha: 0.22),
+                  width: active ? 1.6 : 1,
+                ),
+              ),
+              child: busy
+                  ? SizedBox(
+                      width: size * 0.42,
+                      height: size * 0.42,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: palette.text,
+                      ),
+                    )
+                  : Icon(
+                      icon,
+                      size: size * 0.56,
+                      color: color,
+                      shadows: const [
+                        Shadow(color: Colors.black87, blurRadius: 6),
+                      ],
+                    ),
+            ),
+            if (count > 0) ...[
+              const SizedBox(width: 3),
+              Text(
+                '$count',
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  shadows: const [
+                    Shadow(color: Colors.black87, blurRadius: 6),
+                  ],
+                ),
+              ),
+            ],
+            if (dot)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(left: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.black45),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _LikeButton extends StatelessWidget {
   const _LikeButton({
     required this.palette,
@@ -759,55 +858,15 @@ class _LikeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = like.likedByMe || (!canLike && like.count > 0);
-    final color = filled ? const Color(0xFFF87171) : const Color(0xFFE2E8F0);
-    return Material(
-      color: Colors.transparent,
-      child: InkResponse(
-        onTap: canLike && !pending ? onTap : null,
-        radius: 26,
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (pending)
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: palette.text,
-                  ),
-                )
-              else
-                Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.diagonal3Values(1.35, 1.05, 1),
-                  child: Icon(
-                    filled
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    size: 27,
-                    color: color,
-                    shadows: const [
-                      Shadow(color: Colors.black87, blurRadius: 7),
-                    ],
-                  ),
-                ),
-              const SizedBox(width: 2),
-              Text(
-                '${like.count}',
-                style: TextStyle(
-                  color: filled ? const Color(0xFFFCA5A5) : palette.text,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  shadows: const [Shadow(color: Colors.black87, blurRadius: 7)],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return _CardActionButton(
+      palette: palette,
+      icon: filled ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+      count: like.count,
+      color: filled ? const Color(0xFFF87171) : const Color(0xFFE2E8F0),
+      size: 38,
+      active: filled,
+      busy: pending,
+      onTap: canLike ? onTap : null,
     );
   }
 }
@@ -833,73 +892,19 @@ class _InterestButton extends StatelessWidget {
     final mine = marker?.hasMyInterest ?? false;
     final pending = (marker?.pendingCount ?? 0) > 0;
     final accepted = marker?.isAccepted ?? false;
-    final color = accepted
-        ? palette.success
-        : mine
-        ? palette.accent
-        : const Color(0xFFE2E8F0);
-    final icon = mine || accepted
-        ? Icons.handshake_rounded
-        : Icons.handshake_outlined;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkResponse(
-        onTap: busy ? null : onTap,
-        radius: 24,
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.36),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: color,
-                  shadows: const [
-                    Shadow(color: Colors.black87, blurRadius: 7),
-                  ],
-                ),
-              ),
-              if (count > 0) ...[
-                const SizedBox(width: 2),
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    color: accepted
-                        ? palette.success
-                        : mine
-                        ? palette.accent
-                        : palette.text,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    shadows: const [
-                      Shadow(color: Colors.black87, blurRadius: 7),
-                    ],
-                  ),
-                ),
-              ],
-              if (isOwner && pending)
-                Container(
-                  width: 7,
-                  height: 7,
-                  margin: const EdgeInsets.only(left: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.black45),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    return _CardActionButton(
+      palette: palette,
+      icon: mine || accepted
+          ? Icons.handshake_rounded
+          : Icons.handshake_outlined,
+      count: count,
+      color: accepted ? palette.success : palette.accent,
+      size: 44,
+      active: mine || accepted || pending,
+      dot: isOwner && pending,
+      busy: busy,
+      onTap: onTap,
     );
   }
 }
