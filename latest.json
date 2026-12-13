@@ -1,13 +1,11 @@
 {
-  "version": "0.6.5",
-  "versionCode": 605,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.5/raritio-0.6.5.apk",
-  "sha256": "586f4183a59d7e031a0982f881159408f703ec145dd2bc7d196644637d792343",
-  "size": 119973600,
-  "publishedAt": "2026-12-13T16:08:25Z",
+  "version": "0.6.6",
+  "versionCode": 606,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.6/raritio-0.6.6.apk",
+  "sha256": "8c6de0e0a7be965890451c64867fb1aca339dea67e7cec34408152bfe31728e5",
+  "size": 119973656,
+  "publishedAt": "2026-12-13T16:35:42Z",
   "changelog": [
-    "V konverzácii záujmu sa dá ťuknúť na kartu a otvorí sa jej detail.",
-    "Z detailu karty vedie tlačidlo v hornej lište späť do konverzácie.",
-    "Like v detaile karty má nový dizajn, zhodný so sekciou Záujem."
+    "Opravené nečitateľné štítky (rarita, počet kariet) v zdieľanom balíku pri svetlých témach (Glass, Poke, Magic, Stone)."
   ]
 }
