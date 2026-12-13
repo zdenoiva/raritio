@@ -217,6 +217,198 @@ class CardLike {
   final bool likedByMe;
 }
 
+/// How many people want a card and whether the current user already asked.
+class InterestMarker {
+  const InterestMarker({
+    required this.cardId,
+    required this.seekerCount,
+    required this.pendingCount,
+    this.myStatus = '',
+    this.myInterestId = '',
+  });
+
+  final String cardId;
+  final int seekerCount;
+  final int pendingCount;
+  final String myStatus;
+  final String myInterestId;
+
+  bool get hasMyInterest => myStatus.isNotEmpty;
+  bool get isAccepted => myStatus == 'accepted';
+
+  factory InterestMarker.fromRow(Map<String, dynamic> row) {
+    return InterestMarker(
+      cardId: row['card_id']?.toString() ?? '',
+      seekerCount: int.tryParse(row['seeker_count']?.toString() ?? '') ?? 0,
+      pendingCount: int.tryParse(row['pending_count']?.toString() ?? '') ?? 0,
+      myStatus: row['my_status']?.toString() ?? '',
+      myInterestId: row['my_interest_id']?.toString() ?? '',
+    );
+  }
+}
+
+/// One "Mám záujem" conversation about a single card.
+class CardInterest {
+  const CardInterest({
+    required this.id,
+    required this.binderId,
+    required this.binderName,
+    required this.cardId,
+    required this.cardName,
+    required this.status,
+    required this.isOwner,
+    required this.counterpartId,
+    required this.counterpartNickname,
+    required this.lastMessage,
+    required this.lastMessageAt,
+    required this.createdAt,
+    required this.unreadCount,
+  });
+
+  final String id;
+  final String binderId;
+  final String binderName;
+  final String cardId;
+  final String cardName;
+  final String status;
+  final bool isOwner;
+  final String counterpartId;
+  final String counterpartNickname;
+  final String lastMessage;
+  final DateTime? lastMessageAt;
+  final DateTime? createdAt;
+  final int unreadCount;
+
+  bool get isOpen => status == 'open';
+  bool get isAccepted => status == 'accepted';
+  bool get isDeclined => status == 'declined';
+
+  String get statusLabel {
+    if (isAccepted) return 'Prijaté';
+    if (isDeclined) return 'Odmietnuté';
+    return isOwner ? 'Čaká na odpoveď' : 'Čaká na odpoveď';
+  }
+
+  factory CardInterest.fromRow(
+    Map<String, dynamic> row, {
+    String binderId = '',
+    String binderName = '',
+    bool? isOwner,
+  }) {
+    final owner = isOwner ?? row['is_owner'] == true;
+    final ownerId = row['owner_id']?.toString() ?? '';
+    final seekerId = row['seeker_id']?.toString() ?? '';
+    final ownerNickname = row['owner_nickname']?.toString() ?? '';
+    final seekerNickname = row['seeker_nickname']?.toString() ?? '';
+    return CardInterest(
+      id: row['interest_id']?.toString() ?? '',
+      binderId: row['binder_id']?.toString() ?? binderId,
+      binderName: row['binder_name']?.toString() ?? binderName,
+      cardId: row['card_id']?.toString() ?? '',
+      cardName: row['card_name']?.toString() ?? 'Karta',
+      status: row['status']?.toString() ?? 'open',
+      isOwner: owner,
+      counterpartId:
+          row['counterpart_id']?.toString() ??
+          (owner ? seekerId : ownerId),
+      counterpartNickname:
+          row['counterpart_nickname']?.toString() ??
+          (owner ? seekerNickname : ownerNickname).trim(),
+      lastMessage: row['last_message']?.toString() ?? '',
+      lastMessageAt: DateTime.tryParse(
+        row['last_message_at']?.toString() ?? '',
+      ),
+      createdAt: DateTime.tryParse(row['created_at']?.toString() ?? ''),
+      unreadCount: int.tryParse(row['unread_count']?.toString() ?? '') ?? 0,
+    );
+  }
+}
+
+class InterestMessage {
+  const InterestMessage({
+    required this.id,
+    required this.senderId,
+    required this.senderNickname,
+    required this.body,
+    required this.createdAt,
+    required this.isMine,
+  });
+
+  final String id;
+  final String senderId;
+  final String senderNickname;
+  final String body;
+  final DateTime? createdAt;
+  final bool isMine;
+
+  factory InterestMessage.fromRow(Map<String, dynamic> row) {
+    return InterestMessage(
+      id: row['message_id']?.toString() ?? '',
+      senderId: row['sender_id']?.toString() ?? '',
+      senderNickname: row['sender_nickname']?.toString() ?? 'Hráč',
+      body: row['body']?.toString() ?? '',
+      createdAt: DateTime.tryParse(row['created_at']?.toString() ?? ''),
+      isMine: row['is_mine'] == true,
+    );
+  }
+}
+
+/// One in-app event: like, interest, message, answer or friend request.
+class RaritioNotification {
+  const RaritioNotification({
+    required this.id,
+    required this.type,
+    required this.actorId,
+    required this.actorNickname,
+    required this.binderId,
+    required this.binderName,
+    required this.cardId,
+    required this.cardName,
+    required this.interestId,
+    required this.body,
+    required this.createdAt,
+    required this.readAt,
+  });
+
+  final String id;
+  final String type;
+  final String actorId;
+  final String actorNickname;
+  final String binderId;
+  final String binderName;
+  final String cardId;
+  final String cardName;
+  final String interestId;
+  final String body;
+  final DateTime? createdAt;
+  final DateTime? readAt;
+
+  bool get isUnread => readAt == null;
+  bool get isLike => type == 'like';
+  bool get isInterest => type == 'interest';
+  bool get isMessage => type == 'message';
+  bool get isAnswer => type == 'interest_answer';
+  bool get isFriendRequest => type == 'friend_request';
+  bool get isFriendAccepted => type == 'friend_accepted';
+
+  factory RaritioNotification.fromRow(Map<String, dynamic> row) {
+    return RaritioNotification(
+      id: row['notification_id']?.toString() ?? '',
+      type: row['type']?.toString() ?? '',
+      actorId: row['actor_id']?.toString() ?? '',
+      actorNickname: row['actor_nickname']?.toString() ?? 'Hráč',
+      binderId: row['binder_id']?.toString() ?? '',
+      binderName: row['binder_name']?.toString() ?? '',
+      cardId: row['card_id']?.toString() ?? '',
+      cardName: row['card_name']?.toString() ?? '',
+      interestId: row['interest_id']?.toString() ?? '',
+      body: row['body']?.toString() ?? '',
+      createdAt: DateTime.tryParse(row['created_at']?.toString() ?? ''),
+      readAt: DateTime.tryParse(row['read_at']?.toString() ?? ''),
+    );
+  }
+}
+
 class SharedBinderService {
   final SupabaseClient _client = Supabase.instance.client;
   final Random _random = Random.secure();
@@ -751,7 +943,199 @@ class SharedBinderService {
     return const CardLike(count: 0, likedByMe: false);
   }
 
+  /// Interest markers keyed by card id. Missing when the Supabase migration
+  /// has not been applied yet, so callers must treat the result as optional.
+  Future<Map<String, InterestMarker>> getInterestMarkers(String binderId) async {
+    await _ensureAuth();
+    try {
+      final data = await _client.rpc(
+        'get_shared_binder_interest_markers',
+        params: {'p_binder_id': binderId},
+      );
+      if (data is! List) return <String, InterestMarker>{};
+      final markers = <String, InterestMarker>{};
+      for (final raw in data) {
+        if (raw is! Map) continue;
+        final marker = InterestMarker.fromRow(Map<String, dynamic>.from(raw));
+        if (marker.cardId.isEmpty) continue;
+        markers[marker.cardId] = marker;
+      }
+      return markers;
+    } catch (_) {
+      return <String, InterestMarker>{};
+    }
+  }
+
+  Future<CardInterest?> sendCardInterest({
+    required String binderId,
+    required String cardId,
+    required String cardName,
+    String message = '',
+  }) async {
+    await _ensureAuth();
+    final data = await _client.rpc(
+      'send_card_interest',
+      params: {
+        'p_binder_id': binderId,
+        'p_card_id': cardId,
+        'p_card_name': cardName,
+        'p_message': message.trim(),
+      },
+    );
+    if (data is List && data.isNotEmpty && data.first is Map) {
+      final row = Map<String, dynamic>.from(data.first as Map);
+      return CardInterest.fromRow({
+        'interest_id': row['interest_id'],
+        'status': row['interest_status'],
+        'card_id': cardId,
+        'card_name': cardName,
+      }, binderId: binderId);
+    }
+    return null;
+  }
+
+  Future<List<CardInterest>> getMyCardInterests() async {
+    await _ensureAuth();
+    final data = await _client.rpc('get_my_card_interests');
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((row) => CardInterest.fromRow(Map<String, dynamic>.from(row)))
+        .where((interest) => interest.id.isNotEmpty)
+        .toList();
+  }
+
+  Future<List<CardInterest>> getBinderCardInterests(
+    String binderId, {
+    String binderName = '',
+  }) async {
+    await _ensureAuth();
+    final data = await _client.rpc(
+      'get_binder_card_interests',
+      params: {'p_binder_id': binderId},
+    );
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map(
+          (row) => CardInterest.fromRow(
+            Map<String, dynamic>.from(row),
+            binderId: binderId,
+            binderName: binderName,
+            isOwner: true,
+          ),
+        )
+        .where((interest) => interest.id.isNotEmpty)
+        .toList();
+  }
+
+  Future<CardInterest?> getCardInterest(String interestId) async {
+    await _ensureAuth();
+    final data = await _client.rpc(
+      'get_card_interest',
+      params: {'p_interest_id': interestId},
+    );
+    if (data is! List || data.isEmpty || data.first is! Map) return null;
+    final interest = CardInterest.fromRow(
+      Map<String, dynamic>.from(data.first as Map),
+    );
+    return interest.id.isEmpty ? null : interest;
+  }
+
+  Future<List<InterestMessage>> getInterestMessages(String interestId) async {
+    await _ensureAuth();
+    final data = await _client.rpc(
+      'get_card_interest_messages',
+      params: {'p_interest_id': interestId},
+    );
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((row) => InterestMessage.fromRow(Map<String, dynamic>.from(row)))
+        .where((message) => message.id.isNotEmpty)
+        .toList();
+  }
+
+  Future<void> sendInterestMessage(String interestId, String body) async {
+    await _ensureAuth();
+    final cleaned = body.trim();
+    if (cleaned.isEmpty) throw Exception('Napíš krátku správu.');
+    await _client.rpc(
+      'send_interest_message',
+      params: {'p_interest_id': interestId, 'p_body': cleaned},
+    );
+  }
+
+  Future<void> respondCardInterest(String interestId, bool accept) async {
+    await _ensureAuth();
+    await _client.rpc(
+      'respond_card_interest',
+      params: {'p_interest_id': interestId, 'p_accept': accept},
+    );
+  }
+
+  Future<void> markInterestRead(String interestId) async {
+    await _ensureAuth();
+    try {
+      await _client.rpc(
+        'mark_interest_read',
+        params: {'p_interest_id': interestId},
+      );
+    } catch (_) {
+      // Reading a thread must work even when the migration is missing.
+    }
+  }
+
+  Future<List<RaritioNotification>> getNotifications({int limit = 60}) async {
+    await _ensureAuth();
+    try {
+      final data = await _client.rpc(
+        'get_notifications',
+        params: {'p_limit': limit},
+      );
+      if (data is! List) return const [];
+      return data
+          .whereType<Map>()
+          .map(
+            (row) => RaritioNotification.fromRow(
+              Map<String, dynamic>.from(row),
+            ),
+          )
+          .where((notification) => notification.id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<int> getUnreadNotificationCount() async {
+    await _ensureAuth();
+    try {
+      final data = await _client.rpc('get_unread_notification_count');
+      return int.tryParse(data?.toString() ?? '') ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> markNotificationsRead([List<String>? ids]) async {
+    await _ensureAuth();
+    try {
+      if (ids == null) {
+        await _client.rpc('mark_notifications_read');
+      } else if (ids.isNotEmpty) {
+        await _client.rpc(
+          'mark_notifications_read',
+          params: {'p_ids': ids},
+        );
+      }
+    } catch (_) {
+      // Best effort: the badge simply stays until the next successful call.
+    }
+  }
+
   Future<void> stopSharing(String sharedId) async {
+
     await _ensureAuth();
     await _client
         .from('shared_binders')

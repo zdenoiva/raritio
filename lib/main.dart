@@ -31,6 +31,7 @@ import 'package:raritio/services/search_query_expander.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/services/state_service.dart';
 import 'package:raritio/services/update_service.dart';
+import 'package:raritio/utils/notification_text.dart';
 import 'package:raritio/widgets/share_binder_sheet.dart';
 
 Future<void> main() async {
@@ -100,6 +101,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
   final SharedBinderService _sharedBinderService = SharedBinderService();
   bool _updateCheckStarted = false;
   bool _sharedScreenOpen = false;
+  Timer? _notificationTimer;
+  bool _notificationPollRunning = false;
+  int _lastUnreadNotifications = 0;
   String _lastScanGame = 'pokemon';
   String _appTheme = 'classic';
   StreamSubscription<Uri>? _linkSubscription;
@@ -140,6 +144,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
   @override
   void dispose() {
+    _notificationTimer?.cancel();
     _linkSubscription?.cancel();
     super.dispose();
   }
@@ -250,6 +255,43 @@ class _RaritioTCGState extends State<RaritioTCG> {
     unawaited(_refreshSharedBinderSummaries());
     unawaited(_maybeCheckForUpdates());
     unawaited(_resumePendingGrading());
+    _startNotificationPolling();
+  }
+
+  void _startNotificationPolling() {
+    _notificationTimer?.cancel();
+    _notificationTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+      unawaited(_pollNotifications());
+    });
+    unawaited(_pollNotifications());
+  }
+
+  /// Raritio has no push service: while the app is open, new likes, interests
+  /// and messages arrive as a banner in the WebView and as badges in Zdieľané.
+  Future<void> _pollNotifications({bool notify = true}) async {
+    if (!mounted || _notificationPollRunning) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    _notificationPollRunning = true;
+    try {
+      final unread = await _sharedBinderService.getUnreadNotificationCount();
+      final isNew = unread > _lastUnreadNotifications;
+      _lastUnreadNotifications = unread;
+      if (!notify || !isNew || _sharedScreenOpen || !mounted) return;
+      final latest = await _sharedBinderService.getNotifications(limit: 1);
+      final text = latest.isEmpty
+          ? 'Máš nové upozornenie v Zdieľaných.'
+          : notificationText(latest.first);
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handleIncomingNotification(${jsonEncode(text)})',
+      );
+    } catch (_) {
+      // Polling is best effort and must never disturb the app.
+    } finally {
+      _notificationPollRunning = false;
+    }
   }
 
   Future<void> _openExternal(String rawUrl) async {
@@ -289,6 +331,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _controller.runJavaScript(
         'handleSharedBinderSummaries(${jsonEncode(summaries.map((item) => item.toJson()).toList())})',
       );
+      unawaited(_sharedBinderService.touchProfile());
     } catch (_) {
       // The binder picker simply shows no shared binders when offline.
     }
@@ -1332,6 +1375,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       );
     } finally {
       _sharedScreenOpen = false;
+      unawaited(_pollNotifications(notify: false));
       if (mounted) {
         _controller.runJavaScript("updateNav('nav-binder')");
         unawaited(_refreshSharedBinderSummaries());

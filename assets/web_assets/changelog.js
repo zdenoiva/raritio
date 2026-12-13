@@ -1,6 +1,22 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.6.1",
+    "date": "2026-12-13",
+    "changes": [
+      "Pribudlo označenie „Mám záujem“ pri kartách v zdieľanom balíku.",
+      "Majiteľ balíka vidí, kto má o kartu záujem, a môže záujem prijať alebo odmietnuť.",
+      "Ku každému záujmu patrí krátka textová konverzácia bez obrázkov a bez platieb.",
+      "Pribudli upozornenia v appke: lajky, záujmy, nové správy a žiadosti o kamošstvo.",
+      "Upozornenia sa načítajú po otvorení appky; Raritio nepoužíva push notifikácie.",
+      "Pri otvorenej appke sa nová udalosť zobrazí ako banner a badge v Zdieľaných.",
+      "Lajky na tú istú kartu sa v upozorneniach zlučujú do jednej správy.",
+      "Opravené prepínanie záložky „Hráči“ v Zdieľaných; pribudli štyri záložky.",
+      "Existujúcim používateľom bez krajiny sa v Zdieľaných zobrazí výzva na doplnenie profilu.",
+      "Vyžaduje sa SQL migrácia 2026-12-13_interest_notifications.sql."
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-13",
     "changes": [

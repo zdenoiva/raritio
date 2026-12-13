@@ -7,6 +7,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:raritio/data/countries.dart';
+import 'package:raritio/screens/card_interests_screen.dart';
+import 'package:raritio/screens/notifications_screen.dart';
 import 'package:raritio/screens/qr_scan_screen.dart';
 import 'package:raritio/screens/shared_binder_detail_screen.dart';
 import 'package:raritio/services/shared_binder_service.dart';
@@ -28,7 +30,8 @@ class SharedBindersScreen extends StatefulWidget {
   State<SharedBindersScreen> createState() => _SharedBindersScreenState();
 }
 
-class _SharedBindersScreenState extends State<SharedBindersScreen> {
+class _SharedBindersScreenState extends State<SharedBindersScreen>
+    with SingleTickerProviderStateMixin {
   late final AppThemePalette _palette = AppThemePalette.forName(widget.theme);
   AppThemePalette get palette => _palette;
   RaritioProfile? _profile;
@@ -46,6 +49,13 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
   String? _error;
   bool _profilePromptShown = false;
   bool _themeTracked = false;
+  bool _touchedProfile = false;
+  int _unreadNotifications = 0;
+  int _openInterests = 0;
+  late final TabController _tabController = TabController(
+    length: 4,
+    vsync: this,
+  );
   Timer? _refreshTimer;
 
   @override
@@ -62,6 +72,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -81,20 +92,37 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
         _themeTracked = true;
         await widget.service.updateTheme(widget.theme);
       }
-      final results = await Future.wait([
-        widget.service.getFriends(),
-        widget.service.getSharedWithMe(),
-        widget.service.getMySharedBinders(),
-      ]);
+      if (!_touchedProfile) {
+        _touchedProfile = true;
+        unawaited(widget.service.touchProfile());
+      }
+      final friends = await widget.service.getFriends();
+      final shared = await widget.service.getSharedWithMe();
+      final mine = await widget.service.getMySharedBinders();
+      var requests = const <FriendRequest>[];
+      var suggestions = const <PlayerSuggestion>[];
+      try {
+        requests = await widget.service.getFriendRequests();
+      } catch (_) {
+        // Friend requests need the 0.6.0 migration; the rest still works.
+      }
+      try {
+        suggestions = await widget.service.getPlayerSuggestions();
+      } catch (_) {
+        // Suggestions are optional, just like requests.
+      }
       if (!mounted) return;
       setState(() {
         _profile = profile;
-        _friends = results[0] as List<FriendProfile>;
-        _shared = results[1] as List<SharedBinderSummary>;
-        _mine = results[2] as List<SharedBinderSummary>;
+        _friends = friends;
+        _shared = shared;
+        _mine = mine;
+        _requests = requests;
+        _suggestions = suggestions;
         _loading = false;
         _error = null;
       });
+      unawaited(_refreshBadges());
 
       if (!_profilePromptShown && profile.nickname == 'Raritio hráč') {
         _profilePromptShown = true;
@@ -109,6 +137,62 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
         _error = e.toString().replaceFirst('Exception: ', '');
       });
     }
+  }
+
+  Future<void> _refreshBadges() async {
+    final unreadFuture = widget.service.getUnreadNotificationCount();
+    var interests = 0;
+    try {
+      final list = await widget.service.getMyCardInterests();
+      interests = list
+          .where(
+            (interest) =>
+                interest.isOwner &&
+                (interest.unreadCount > 0 || interest.isOpen),
+          )
+          .length;
+    } catch (_) {
+      // Interests need the newest migration; the badge simply stays hidden.
+    }
+    final unread = await unreadFuture;
+    if (!mounted) return;
+    setState(() {
+      _unreadNotifications = unread;
+      _openInterests = interests;
+    });
+  }
+
+  Future<void> _openNotifications() async {
+    final action = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NotificationsScreen(
+          service: widget.service,
+          theme: widget.theme,
+          onChanged: () => unawaited(_refreshBadges()),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _refreshBadges();
+    if (action == 'friends' && mounted) {
+      _tabController.animateTo(3);
+    }
+  }
+
+  Future<void> _openInterestsScreen() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CardInterestsScreen(
+          service: widget.service,
+          theme: widget.theme,
+          onChanged: () => unawaited(_refreshBadges()),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _refreshBadges();
   }
 
   Future<void> _copyCode() async {
@@ -266,7 +350,9 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
     );
     String? localError;
     var saving = false;
-    var countryCode = profile?.countryCode ?? 'SK';
+    var countryCode = (profile?.countryCode ?? '').isEmpty
+        ? 'SK'
+        : profile!.countryCode;
     var discoverable = profile?.discoverable ?? false;
 
     final result = await showDialog<RaritioProfile>(
@@ -337,7 +423,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Nechaj ma n�jsť',
+                            'Nechaj ma nájsť',
                             style: TextStyle(
                               color: palette.text,
                               fontWeight: FontWeight.w700,
@@ -345,7 +431,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Iba prez�vka a krajina. Friend k�d sa nezobrazuje.',
+                            'Iba prezývka a krajina. Friend kód sa nezobrazuje.',
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 11,
@@ -367,7 +453,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                   ],
                 ),
                 Text(
-                  'Friend k�d: ${profile?.friendCode ?? '-'}',
+                  'Friend kód: ${profile?.friendCode ?? '-'}',
                   style: TextStyle(color: palette.muted, fontSize: 12),
                 ),
                 if (localError != null) ...[
@@ -789,8 +875,8 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
         SnackBar(
           content: Text(
             status == 'accepted'
-                ? 'Kamo� ${player.nickname} je pridan�.'
-                : '�iados� pre ${player.nickname} je odoslan�.',
+                ? 'Kamoš ${player.nickname} je pridaný.'
+                : 'Žiadosť pre ${player.nickname} je odoslaná.',
           ),
         ),
       );
@@ -816,21 +902,21 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: palette.surface,
-        title: Text('Zablokova� ${player.nickname}?'),
+        title: Text('Zablokovať ${player.nickname}?'),
         content: Text(
-          'Zmizne z vyh�ad�vania a odpor��an�. Zru�� sa aj existuj�ce priate�stvo.',
+          'Zmizne z vyhľadávania a odporúčaní. Zruší sa aj existujúce priateľstvo.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Zru�i�'),
+            child: const Text('Zrušiť'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),
             ),
-            child: const Text('Zablokova�'),
+            child: const Text('Zablokovať'),
           ),
         ],
       ),
@@ -898,9 +984,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
           ),
         ),
       ),
-      child: DefaultTabController(
-        length: 4,
-        child: Scaffold(
+      child: Scaffold(
           backgroundColor: palette.background,
           appBar: AppBar(
             backgroundColor: palette.background,
@@ -908,14 +992,24 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
             title: Text('Zdieľané'),
             actions: [
               IconButton(
-                onPressed: _acceptShareCode,
-                tooltip: 'Pridať zdieľanie podľa kódu',
-                icon: Icon(Icons.add_link_rounded),
+                onPressed: _openNotifications,
+                tooltip: 'Upozornenia',
+                icon: Badge(
+                  isLabelVisible: _unreadNotifications > 0,
+                  backgroundColor: const Color(0xFFEF4444),
+                  label: Text('$_unreadNotifications'),
+                  child: Icon(Icons.notifications_none_rounded),
+                ),
               ),
               IconButton(
-                onPressed: _openQr,
-                tooltip: 'Skenovať QR',
-                icon: Icon(Icons.qr_code_scanner_rounded),
+                onPressed: _openInterestsScreen,
+                tooltip: 'Zájmy o karty',
+                icon: Badge(
+                  isLabelVisible: _openInterests > 0,
+                  backgroundColor: palette.accent,
+                  label: Text('$_openInterests'),
+                  child: Icon(Icons.handshake_outlined),
+                ),
               ),
               IconButton(
                 onPressed: () => _load(),
@@ -924,13 +1018,19 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
               ),
             ],
             bottom: TabBar(
+              controller: _tabController,
               indicatorColor: palette.accent,
               labelColor: palette.text,
               unselectedLabelColor: palette.muted,
-              tabs: [
-                Tab(text: 'Od kamošov'),
-                Tab(text: 'Moje zdieľané'),
+              labelStyle: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+              tabs: const [
+                Tab(text: 'Balíky'),
+                Tab(text: 'Moje'),
                 Tab(text: 'Kamoši'),
+                Tab(text: 'Hráči'),
               ],
             ),
           ),
@@ -950,7 +1050,6 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                     _buildDiscoverTab(),
                   ],
                 ),
-        ),
       ),
     );
   }
@@ -972,6 +1071,13 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
             onCopy: _copyCode,
             onQr: _showFriendQr,
           ),
+          if ((_profile?.countryCode ?? '').isEmpty) ...[
+            const SizedBox(height: 12),
+            _IncompleteProfileCard(
+              palette: _palette,
+              onFix: _editProfile,
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
@@ -983,6 +1089,16 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
+                ),
+              ),
+              IconButton(
+                onPressed: _openQr,
+                tooltip: 'Skenovať QR',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.qr_code_scanner_rounded,
+                  size: 19,
+                  color: palette.accent,
                 ),
               ),
               TextButton.icon(
@@ -1090,6 +1206,16 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
                   ),
                 ),
               ),
+              IconButton(
+                onPressed: _openQr,
+                tooltip: 'Skenovať QR',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.qr_code_scanner_rounded,
+                  size: 19,
+                  color: palette.accent,
+                ),
+              ),
               TextButton.icon(
                 onPressed: _addFriendByCode,
                 icon: Icon(Icons.person_add_alt_1_rounded, size: 18),
@@ -1169,7 +1295,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           Text(
-            'N�js� hráčov',
+            'Nájsť hráčov',
             style: TextStyle(
               color: palette.text,
               fontSize: 18,
@@ -1178,7 +1304,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
           ),
           const SizedBox(height: 5),
           Text(
-            'Prezývka alebo presn� friend k�d. Friend k�d sa v zozname neukazuje.',
+            'Prezývka alebo presný friend kód. Friend kód sa v zozname neukazuje.',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.35),
           ),
           const SizedBox(height: 12),
@@ -1194,7 +1320,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
               }
             },
             decoration: InputDecoration(
-              hintText: 'Prezývka alebo friend k�d',
+              hintText: 'Prezývka alebo friend kód',
               hintStyle: TextStyle(color: palette.muted),
               prefixIcon: Icon(Icons.search_rounded, color: palette.muted),
               suffixIcon: query.isEmpty
@@ -1230,7 +1356,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
           ),
           if (_requests.isNotEmpty) ...[
             const SizedBox(height: 14),
-            _sectionTitle('�iadosti o kamo�stvo'),
+            _sectionTitle('Žiadosti o kamošstvo'),
             ..._requests.map(
               (request) => _RequestTile(
                 palette: _palette,
@@ -1257,12 +1383,12 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
             )
           else if (query.length >= 2 && _searchPerformed) ...[
             const SizedBox(height: 16),
-            _sectionTitle('V�sledky h�adania'),
+            _sectionTitle('Výsledky hľadania'),
             if (_searchResults.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Nikto sa nena�iel. Skontroluj prez�vku alebo friend k�d.',
+                  'Nikto sa nenašiel. Skontroluj prezývku alebo friend kód.',
                   style: TextStyle(color: palette.muted, fontSize: 12),
                 ),
               )
@@ -1290,7 +1416,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
             ],
             if (global.isNotEmpty) ...[
               const SizedBox(height: 16),
-              _sectionTitle('�al�� hráči'),
+              _sectionTitle('Ďalší hráči'),
               ...global.map(
                 (player) => _PlayerSuggestionTile(
                   palette: _palette,
@@ -1304,8 +1430,8 @@ class _SharedBindersScreenState extends State<SharedBindersScreen> {
               _EmptyState(
                 palette: _palette,
                 icon: Icons.travel_explore_rounded,
-                title: 'Zatia� tu nikto nie je',
-                text: 'Pozvi kamo�a friend k�dom alebo QR k�dom.',
+                title: 'Zatiaľ tu nikto nie je',
+                text: 'Pozvi kamoša friend kódom alebo QR kódom.',
               ),
           ],
         ],
@@ -1344,10 +1470,10 @@ class _PlayerSuggestionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = player.isFriend
-        ? 'Kamo�'
+        ? 'Kamoš'
         : player.requestPending
-        ? '�ak�'
-        : 'Prida�';
+        ? 'Čaká'
+        : 'Pridať';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
@@ -1372,7 +1498,7 @@ class _PlayerSuggestionTile extends StatelessWidget {
           style: TextStyle(color: palette.text, fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '${countryFlag(player.countryCode)} ${countryName(player.countryCode)}  �  ${player.sharedBinderCount} ${player.sharedBinderCount == 1 ? 'bal�k' : 'bal�ky'}',
+          '${countryFlag(player.countryCode)} ${countryName(player.countryCode)}  ·  ${player.sharedBinderCount} ${player.sharedBinderCount == 1 ? 'balík' : 'balíky'}',
           style: TextStyle(color: palette.muted, fontSize: 11),
         ),
         trailing: Row(
@@ -1407,7 +1533,7 @@ class _PlayerSuggestionTile extends StatelessWidget {
                 PopupMenuItem<String>(
                   value: 'block',
                   child: Text(
-                    'Zablokova�',
+                    'Zablokovať',
                     style: TextStyle(color: Color(0xFFFCA5A5)),
                   ),
                 ),
@@ -1457,7 +1583,7 @@ class _RequestTile extends StatelessWidget {
           style: TextStyle(color: palette.text, fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '${countryFlag(request.countryCode)} ${countryName(request.countryCode)}  �  chce si ťa prida�',
+          '${countryFlag(request.countryCode)} ${countryName(request.countryCode)}  ·  chce si ťa pridať',
           style: TextStyle(color: palette.muted, fontSize: 11),
         ),
         trailing: Row(
@@ -1465,12 +1591,12 @@ class _RequestTile extends StatelessWidget {
           children: [
             IconButton(
               onPressed: onAccept,
-              tooltip: 'Prija�',
+              tooltip: 'Prijať',
               icon: Icon(Icons.check_circle_rounded, color: palette.success),
             ),
             IconButton(
               onPressed: onDecline,
-              tooltip: 'Odmietnu�',
+              tooltip: 'Odmietnuť',
               icon: Icon(Icons.cancel_outlined, color: Color(0xFFFCA5A5)),
             ),
           ],
@@ -1754,6 +1880,69 @@ class _ProfileCard extends StatelessWidget {
             onPressed: onEdit,
             tooltip: 'Upraviť profil',
             icon: Icon(Icons.edit_outlined, color: palette.accent),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IncompleteProfileCard extends StatelessWidget {
+  const _IncompleteProfileCard({required this.palette, required this.onFix});
+
+  final AppThemePalette palette;
+  final VoidCallback onFix;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(13, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: palette.accent.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.accent.withValues(alpha: 0.42)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.public_rounded, color: palette.accent, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Chýba ti krajina',
+                  style: TextStyle(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Doplň krajinu a zapni objavenie, aby ťa kamoši našli medzi hráčmi. '
+                  'Bez toho ťa nájde iba podľa friend kódu.',
+                  style: TextStyle(
+                    color: palette.muted,
+                    fontSize: 10.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          FilledButton(
+            onPressed: onFix,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              minimumSize: Size.zero,
+              textStyle: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: const Text('Doplniť'),
           ),
         ],
       ),

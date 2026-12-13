@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/theme/app_theme_palette.dart';
 import 'package:raritio/utils/card_finish.dart';
+import 'package:raritio/widgets/card_interest_sheet.dart';
 import 'package:raritio/widgets/holo_card_view.dart';
 
 class SharedCardDetailScreen extends StatefulWidget {
@@ -15,6 +16,8 @@ class SharedCardDetailScreen extends StatefulWidget {
     required this.card,
     required this.initialLike,
     required this.onLikeChanged,
+    this.initialInterest,
+    this.onInterestChanged,
     this.theme = 'classic',
   });
 
@@ -23,6 +26,8 @@ class SharedCardDetailScreen extends StatefulWidget {
   final Map<String, dynamic> card;
   final CardLike initialLike;
   final ValueChanged<CardLike> onLikeChanged;
+  final InterestMarker? initialInterest;
+  final VoidCallback? onInterestChanged;
   final String theme;
 
   @override
@@ -33,7 +38,9 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
   late final AppThemePalette _palette = AppThemePalette.forName(widget.theme);
   AppThemePalette get palette => _palette;
   late CardLike _like = widget.initialLike;
+  late InterestMarker? _interest = widget.initialInterest;
   bool _pending = false;
+  bool _interestBusy = false;
 
   Future<void> _toggleLike() async {
     if (_pending || widget.summary.isOwner) return;
@@ -59,6 +66,36 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
           ),
         ),
       );
+    }
+  }
+
+  Future<void> _openInterest() async {
+    if (_interestBusy || widget.summary.isOwner) return;
+    setState(() => _interestBusy = true);
+    final marker = _interest;
+    await showCardInterestSheet(
+      context: context,
+      palette: palette,
+      service: widget.service,
+      binderId: widget.summary.id,
+      binderName: widget.summary.name,
+      card: widget.card,
+      currentStatus: marker?.myStatus ?? '',
+      currentInterestId: marker?.myInterestId ?? '',
+    );
+    try {
+      final markers = await widget.service.getInterestMarkers(
+        widget.summary.id,
+      );
+      if (!mounted) return;
+      setState(() {
+        _interest = markers[widget.card['id']?.toString() ?? ''];
+        _interestBusy = false;
+      });
+      widget.onInterestChanged?.call();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _interestBusy = false);
     }
   }
 
@@ -192,6 +229,8 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
             ),
             const SizedBox(height: 10),
             _likeRow(),
+            const SizedBox(height: 10),
+            _interestRow(),
           ],
         ),
       ),
@@ -235,6 +274,111 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
               height: 1.2,
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _interestRow() {
+    final owner = widget.summary.isOwner;
+    final marker = _interest;
+    final status = marker?.myStatus ?? '';
+    final count = marker?.seekerCount ?? 0;
+
+    final (String title, String action, Color color) = switch (status) {
+      'accepted' => (
+        'Záujem je prijatý',
+        'Napísať správu',
+        palette.success,
+      ),
+      'declined' => (
+        'Záujem bol odmietnutý',
+        'Zavrieť',
+        const Color(0xFFFCA5A5),
+      ),
+      '' => (
+        'Máš o kartu záujem?',
+        'Mám záujem',
+        palette.accent,
+      ),
+      _ => (
+        'Záujem odoslaný, čaká na odpoveď',
+        'Napísať správu',
+        palette.accent,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            status.isEmpty ? Icons.handshake_outlined : Icons.handshake_rounded,
+            color: color,
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  owner
+                      ? 'Záujem o túto kartu'
+                      : title,
+                  style: TextStyle(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  owner
+                      ? count == 0
+                            ? 'Zatiaľ nikto neprejavil záujem.'
+                            : '$count ${count == 1 ? 'človek má' : 'ľudia majú'} záujem.'
+                      : 'Krátka správa je nepovinná. Žiadne platby, len dohoda.',
+                  style: TextStyle(
+                    color: palette.muted,
+                    fontSize: 10.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!owner && status != 'declined') ...[
+            const SizedBox(width: 6),
+            FilledButton(
+              onPressed: _interestBusy ? null : _openInterest,
+              style: FilledButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: palette.onAccent,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                minimumSize: Size.zero,
+                textStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: _interestBusy
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(action),
+            ),
+          ],
         ],
       ),
     );

@@ -4839,7 +4839,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.6.0</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.6.1</span></p>
         </div>
     </div>
 
@@ -4994,6 +4994,12 @@
     </div>
 
     <div id="onboarding-overlay" class="onboarding-overlay hidden"></div>
+
+    <div id="notification-banner" onclick="openNotificationBanner()" style="position:fixed; top:10px; left:50%; transform:translateX(-50%) translateY(-160%); transition:transform 0.25s ease; background:var(--surface-light); color:white; padding:10px 14px; border-radius:14px; z-index:301; box-shadow:0 8px 20px rgba(0,0,0,0.55); font-size:0.85rem; width:calc(100% - 24px); max-width:420px; display:flex; gap:10px; align-items:center; border:1px solid var(--accent, #E8C967); cursor:pointer;">
+        <span style="font-size:1.05rem;">🔔</span>
+        <span class="notification-banner-text" style="flex:1; line-height:1.3;"></span>
+        <span style="font-size:0.68rem; opacity:0.8; font-weight:600;">Zdieľané ›</span>
+    </div>
 
     <div id="toast" style="position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:var(--surface-light); color:white; padding:12px 24px; border-radius:8px; display:none; z-index:300; box-shadow:0 4px 12px rgba(0,0,0,0.5); font-size:0.9rem; text-align:center; width:80%; max-width:400px;"></div>
 

@@ -28,7 +28,22 @@ Workflow potrebuje repository secrets:
 
 Anon key je verejný, ale držíme ho v secrets, aby nebol v kóde.
 
-## 4. Migracia 0.6.0
+## 4. Migracia 0.6.1
+
+Pre záujem o karty, krátke správy a upozornenia v appke spusti v SQL Editore:
+
+```text
+supabase/2026-12-13_interest_notifications.sql
+```
+
+Migrácia pridá:
+
+- `shared_card_interests` – kto má záujem o ktorú kartu a v akom stave,
+- `shared_card_interest_messages` – krátke textové správy k záujmu,
+- `notifications` – upozornenia na lajky, záujmy, správy a žiadosti o kamošstvo,
+- RPC pre odoslanie záujmu, odpoveď, správy a čítanie upozornení.
+
+## 5. Migracia 0.6.0
 
 Pre onboarding, vyhľadávanie hráčov, odporúčania a friend requesty spusti v SQL Editore:
 
@@ -44,7 +59,7 @@ Migrácia pridá:
 
 Existujúce profily ostanú predvolene skryté (`discoverable = false`), kým si ich používateľ nezapne.
 
-## 5. Migracia 0.4.6
+## 6. Migracia 0.4.6
 
 Pre skryte statistiky a počítanie tém spusti v SQL Editore aj (rovnaký súbor aktualizuje aj stĺpec `profiles.theme`):
 
@@ -52,7 +67,7 @@ Pre skryte statistiky a počítanie tém spusti v SQL Editore aj (rovnaký súbo
 supabase/2026-10-31_public_stats.sql
 ```
 
-## 6. Migracia 0.3.16
+## 7. Migracia 0.3.16
 
 Pred inštaláciou verzie 0.3.16 spusti v SQL Editore:
 
@@ -68,7 +83,7 @@ Migrácia:
 - opraví odobratie kamoša tak, aby mu zrušilo aj prístup k zdieľaným balíkom,
 - opraví hromadné nastavenie kamošov.
 
-## 7. Overenie
+## 8. Overenie
 
 V SQL Editore môžeš spustiť:
 

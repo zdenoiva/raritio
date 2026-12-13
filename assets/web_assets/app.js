@@ -631,6 +631,30 @@ function openShared() {
     window.flutterBridge.postMessage('openShared:');
 }
 
+let notificationBannerTimer = null;
+
+function handleIncomingNotification(message) {
+    const banner = document.getElementById('notification-banner');
+    const text = String(message || 'Máš nové upozornenie.');
+    if (!banner) {
+        showToast(text);
+        return;
+    }
+    const label = banner.querySelector('.notification-banner-text');
+    if (label) label.innerText = text;
+    banner.style.transform = 'translateX(-50%) translateY(0)';
+    clearTimeout(notificationBannerTimer);
+    notificationBannerTimer = setTimeout(() => {
+        banner.style.transform = 'translateX(-50%) translateY(-160%)';
+    }, 8000);
+}
+
+function openNotificationBanner() {
+    const banner = document.getElementById('notification-banner');
+    if (banner) banner.style.transform = 'translateX(-50%) translateY(-160%)';
+    openShared();
+}
+
 function shareBinderFromActions() {
     const binder = state.binders.find(item => item.id === binderActionsId);
     if (!binder) return;

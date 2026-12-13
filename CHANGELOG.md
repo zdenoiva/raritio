@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.1] - 2026-12-13
+
+- Pribudlo označenie „Mám záujem“ pri kartách v zdieľanom balíku.
+- Majiteľ balíka vidí, kto má o kartu záujem, a môže záujem prijať alebo odmietnuť.
+- Ku každému záujmu patrí krátka textová konverzácia bez obrázkov a bez platieb.
+- Pribudli upozornenia v appke: lajky, záujmy, nové správy a žiadosti o kamošstvo.
+- Upozornenia sa načítajú po otvorení appky; Raritio nepoužíva push notifikácie.
+- Pri otvorenej appke sa nová udalosť zobrazí ako banner a badge v Zdieľaných.
+- Lajky na tú istú kartu sa v upozorneniach zlučujú do jednej správy.
+- Opravené prepínanie záložky „Hráči“ v Zdieľaných; pribudli štyri záložky.
+- Existujúcim používateľom bez krajiny sa v Zdieľaných zobrazí výzva na doplnenie profilu.
+- Vyžaduje sa SQL migrácia `2026-12-13_interest_notifications.sql`.
+
 ## [0.6.0] - 2026-12-13
 
 - Pribudol prvotný sprievodca nastavením: profil, krajina, objavenie, výber témy a vytvorenie prvého balíka.

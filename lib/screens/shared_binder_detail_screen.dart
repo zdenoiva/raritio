@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:raritio/screens/interest_thread_screen.dart';
 import 'package:raritio/screens/shared_card_detail_screen.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/theme/app_theme_palette.dart';
 import 'package:raritio/utils/card_finish.dart';
+import 'package:raritio/widgets/card_interest_sheet.dart';
 
 class SharedBinderDetailScreen extends StatefulWidget {
   const SharedBinderDetailScreen({
@@ -33,6 +35,9 @@ class _SharedBinderDetailScreenState extends State<SharedBinderDetailScreen> {
   bool _loading = true;
   Map<String, CardLike> _likes = <String, CardLike>{};
   final Set<String> _likePending = <String>{};
+  Map<String, InterestMarker> _interestMarkers = <String, InterestMarker>{};
+  List<CardInterest> _binderInterests = const [];
+  bool _interestPending = false;
 
   @override
   void initState() {
@@ -53,10 +58,26 @@ class _SharedBinderDetailScreenState extends State<SharedBinderDetailScreen> {
       } catch (_) {
         // Likes are optional; the binder still opens without them.
       }
+      final markers = await widget.service.getInterestMarkers(
+        widget.summary.id,
+      );
+      var binderInterests = _binderInterests;
+      if (data.summary.isOwner) {
+        try {
+          binderInterests = await widget.service.getBinderCardInterests(
+            widget.summary.id,
+            binderName: data.summary.name,
+          );
+        } catch (_) {
+          binderInterests = const [];
+        }
+      }
       if (!mounted) return;
       setState(() {
         _data = data;
         _likes = likes;
+        _interestMarkers = markers;
+        _binderInterests = binderInterests;
         _loading = false;
       });
     } catch (e) {
@@ -80,13 +101,223 @@ class _SharedBinderDetailScreenState extends State<SharedBinderDetailScreen> {
           summary: summary,
           card: card,
           initialLike: like,
+          initialInterest: _interestMarkers[cardId],
           onLikeChanged: (updated) {
             if (!mounted) return;
             setState(() => _likes[cardId] = updated);
           },
+          onInterestChanged: _refreshInterests,
         ),
       ),
     );
+  }
+
+  Future<void> _refreshInterests() async {
+    final summary = _data?.summary ?? widget.summary;
+    try {
+      final markers = await widget.service.getInterestMarkers(summary.id);
+      var binderInterests = _binderInterests;
+      if (summary.isOwner) {
+        try {
+          binderInterests = await widget.service.getBinderCardInterests(
+            summary.id,
+            binderName: summary.name,
+          );
+        } catch (_) {
+          // Keep the previous list when the network hiccups.
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _interestMarkers = markers;
+        _binderInterests = binderInterests;
+      });
+    } catch (_) {
+      // Interest markers are optional extras.
+    }
+  }
+
+  Future<void> _expressInterest(Map<String, dynamic> card) async {
+    if (_interestPending) return;
+    final summary = _data?.summary ?? widget.summary;
+    final cardId = card['id']?.toString() ?? '';
+    final marker = _interestMarkers[cardId];
+    setState(() => _interestPending = true);
+    final openId = await showCardInterestSheet(
+      context: context,
+      palette: _palette,
+      service: widget.service,
+      binderId: summary.id,
+      binderName: summary.name,
+      card: card,
+      currentStatus: marker?.myStatus ?? '',
+      currentInterestId: marker?.myInterestId ?? '',
+    );
+    if (!mounted) return;
+    setState(() => _interestPending = false);
+    await _refreshInterests();
+    if (!mounted) return;
+    if (openId != null && openId.isNotEmpty) {
+      await _openInterest(openId);
+    }
+  }
+
+  Future<void> _openInterest(String interestId) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => InterestThreadScreen(
+          service: widget.service,
+          interestId: interestId,
+          theme: widget.theme,
+          onChanged: _refreshInterests,
+        ),
+      ),
+    );
+    if (mounted) await _refreshInterests();
+  }
+
+  Future<void> _showCardInterests(Map<String, dynamic> card) async {
+    final cardId = card['id']?.toString() ?? '';
+    final items = _binderInterests
+        .where((interest) => interest.cardId == cardId)
+        .toList();
+    if (items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Zatiaľ nikto neprejavil záujem o túto kartu.'),
+        ),
+      );
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          18 + MediaQuery.of(sheetContext).padding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.border,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Záujem o kartu',
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              card['name']?.toString() ?? 'Karta',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.muted, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final interest = items[index];
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: palette.surfaceAlt,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: palette.border),
+                    ),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.onAccent,
+                        radius: 17,
+                        child: Text(
+                          interest.counterpartNickname.isEmpty
+                              ? '?'
+                              : interest.counterpartNickname.characters.first
+                                    .toUpperCase(),
+                        ),
+                      ),
+                      title: Text(
+                        interest.counterpartNickname,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      subtitle: Text(
+                        interest.lastMessage.isEmpty
+                            ? 'Bez správy'
+                            : interest.lastMessage,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.muted,
+                          fontSize: 11,
+                        ),
+                      ),
+                      trailing: interest.unreadCount > 0
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEF4444),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '${interest.unreadCount}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            )
+                          : Icon(
+                              Icons.chevron_right_rounded,
+                              color: palette.muted,
+                            ),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _openInterest(interest.id);
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) await _refreshInterests();
   }
 
   Future<void> _toggleLike(String cardId) async {
@@ -171,6 +402,14 @@ class _SharedBinderDetailScreenState extends State<SharedBinderDetailScreen> {
                         palette: _palette,
                         summary: summary,
                         cardCount: cards.length,
+                        interestCount: _interestMarkers.values.fold<int>(
+                          0,
+                          (sum, marker) => sum + marker.seekerCount,
+                        ),
+                        pendingInterests: _interestMarkers.values.fold<int>(
+                          0,
+                          (sum, marker) => sum + marker.pendingCount,
+                        ),
                       ),
                     ),
                     if (cards.isEmpty)
@@ -206,6 +445,12 @@ class _SharedBinderDetailScreenState extends State<SharedBinderDetailScreen> {
                               pending: _likePending.contains(cardId),
                               onToggleLike: () => _toggleLike(cardId),
                               onOpen: () => _openCard(card, like),
+                              interest: _interestMarkers[cardId],
+                              isOwner: summary.isOwner,
+                              interestBusy: _interestPending,
+                              onInterest: () => summary.isOwner
+                                  ? _showCardInterests(card)
+                                  : _expressInterest(card),
                             );
                           }, childCount: cards.length),
                         ),
@@ -234,11 +479,15 @@ class _SharedBinderHeader extends StatelessWidget {
     required this.palette,
     required this.summary,
     required this.cardCount,
+    this.interestCount = 0,
+    this.pendingInterests = 0,
   });
 
   final AppThemePalette palette;
   final SharedBinderSummary summary;
   final int cardCount;
+  final int interestCount;
+  final int pendingInterests;
 
   @override
   Widget build(BuildContext context) {
@@ -285,9 +534,23 @@ class _SharedBinderHeader extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              'Aktualizované $updatedText',
-              style: TextStyle(color: palette.muted, fontSize: 12),
+            Row(
+              children: [
+                Text(
+                  'Aktualizované $updatedText',
+                  style: TextStyle(color: palette.muted, fontSize: 12),
+                ),
+                const Spacer(),
+                if (summary.isOwner && interestCount > 0)
+                  _Pill(
+                    palette: palette,
+                    icon: Icons.handshake_outlined,
+                    text: pendingInterests > 0
+                        ? '$pendingInterests nových záujmov'
+                        : '$interestCount záujmov',
+                    accent: pendingInterests > 0,
+                  ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
@@ -314,6 +577,10 @@ class _SharedCard extends StatelessWidget {
     required this.pending,
     required this.onToggleLike,
     required this.onOpen,
+    required this.interest,
+    required this.isOwner,
+    required this.interestBusy,
+    required this.onInterest,
   });
 
   final AppThemePalette palette;
@@ -323,6 +590,10 @@ class _SharedCard extends StatelessWidget {
   final bool pending;
   final VoidCallback onToggleLike;
   final VoidCallback onOpen;
+  final InterestMarker? interest;
+  final bool isOwner;
+  final bool interestBusy;
+  final VoidCallback onInterest;
 
   @override
   Widget build(BuildContext context) {
@@ -378,12 +649,25 @@ class _SharedCard extends StatelessWidget {
                   Positioned(
                     right: 7,
                     bottom: 7,
-                    child: _LikeButton(
-                      palette: palette,
-                      like: like,
-                      canLike: canLike,
-                      pending: pending,
-                      onTap: onToggleLike,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        _LikeButton(
+                          palette: palette,
+                          like: like,
+                          canLike: canLike,
+                          pending: pending,
+                          onTap: onToggleLike,
+                        ),
+                        const SizedBox(height: 2),
+                        _InterestButton(
+                          palette: palette,
+                          marker: interest,
+                          isOwner: isOwner,
+                          busy: interestBusy,
+                          onTap: onInterest,
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -520,6 +804,98 @@ class _LikeButton extends StatelessWidget {
                   shadows: const [Shadow(color: Colors.black87, blurRadius: 7)],
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InterestButton extends StatelessWidget {
+  const _InterestButton({
+    required this.palette,
+    required this.marker,
+    required this.isOwner,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final AppThemePalette palette;
+  final InterestMarker? marker;
+  final bool isOwner;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = marker?.seekerCount ?? 0;
+    final mine = marker?.hasMyInterest ?? false;
+    final pending = (marker?.pendingCount ?? 0) > 0;
+    final accepted = marker?.isAccepted ?? false;
+    final color = accepted
+        ? palette.success
+        : mine
+        ? palette.accent
+        : const Color(0xFFE2E8F0);
+    final icon = mine || accepted
+        ? Icons.handshake_rounded
+        : Icons.handshake_outlined;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkResponse(
+        onTap: busy ? null : onTap,
+        radius: 24,
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.36),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: color,
+                  shadows: const [
+                    Shadow(color: Colors.black87, blurRadius: 7),
+                  ],
+                ),
+              ),
+              if (count > 0) ...[
+                const SizedBox(width: 2),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    color: accepted
+                        ? palette.success
+                        : mine
+                        ? palette.accent
+                        : palette.text,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    shadows: const [
+                      Shadow(color: Colors.black87, blurRadius: 7),
+                    ],
+                  ),
+                ),
+              ],
+              if (isOwner && pending)
+                Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.only(left: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.black45),
+                  ),
+                ),
             ],
           ),
         ),
