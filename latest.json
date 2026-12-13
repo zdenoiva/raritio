@@ -1,13 +1,13 @@
 {
-  "version": "0.6.4",
-  "versionCode": 604,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.4/raritio-0.6.4.apk",
-  "sha256": "f767e50bc986aaddf2ff68369d274b31f3ab2306195f429d020b83f2d520e247",
-  "size": 119973500,
-  "publishedAt": "2026-12-13T13:03:16Z",
+  "version": "0.6.5",
+  "versionCode": 605,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.5/raritio-0.6.5.apk",
+  "sha256": "586f4183a59d7e031a0982f881159408f703ec145dd2bc7d196644637d792343",
+  "size": 119973600,
+  "publishedAt": "2026-12-13T16:08:25Z",
   "changelog": [
-    "Lajk a Záujem pri kartách majú rovnaký dizajn; Záujem je väčší a výraznejší.",
-    "Zvonček s upozorneniami pribudol do hlavičky appky, vidno ho aj mimo Zdieľaných.",
-    "Počet neprečítaných upozornení sa zobrazuje priamo na zvončeku."
+    "V konverzácii záujmu sa dá ťuknúť na kartu a otvorí sa jej detail.",
+    "Z detailu karty vedie tlačidlo v hornej lište späť do konverzácie.",
+    "Like v detaile karty má nový dizajn, zhodný so sekciou Záujem."
   ]
 }
