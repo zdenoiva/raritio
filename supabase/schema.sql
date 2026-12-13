@@ -1885,3 +1885,14 @@ grant execute on function public.mark_interest_read(uuid) to authenticated;
 grant execute on function public.get_notifications(integer) to authenticated;
 grant execute on function public.get_unread_notification_count() to authenticated;
 grant execute on function public.mark_notifications_read(uuid[]) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- One-time data migration
+-- ---------------------------------------------------------------------------
+-- Profiles created before player discovery existed are hidden by default.
+-- Make them findable now; everyone can still switch it off in their profile.
+-- This block is meant to run once.
+update public.profiles
+set discoverable = true,
+    updated_at = now()
+where discoverable = false;

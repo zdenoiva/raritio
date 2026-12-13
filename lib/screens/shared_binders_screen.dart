@@ -1920,8 +1920,8 @@ class _IncompleteProfileCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Doplň krajinu a zapni objavenie, aby ťa kamoši našli medzi hráčmi. '
-                  'Bez toho ťa nájde iba podľa friend kódu.',
+                  'Doplň krajinu, aby ťa kamoši našli medzi hráčmi. '
+                  'Viditeľnosť pre hráčov môžeš vypnúť v profile.',
                   style: TextStyle(
                     color: palette.muted,
                     fontSize: 10.5,
