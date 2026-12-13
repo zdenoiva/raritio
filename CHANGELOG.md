@@ -12,6 +12,7 @@
 - Opravené prepínanie záložky „Hráči“ v Zdieľaných; pribudli štyri záložky.
 - Existujúcim používateľom bez krajiny sa v Zdieľaných zobrazí výzva na doplnenie profilu.
 - Existujúci hráči sú po migrácii viditeľní a dajú sa vyhľadať; viditeľnosť sa dá vypnúť v profile.
+- Existujúcim profilom bez krajiny migrácia doplní Slovensko (`SK`).
 - Vyžaduje sa SQL migrácia `2026-12-13_interest_notifications.sql`.
 
 ## [0.6.0] - 2026-12-13

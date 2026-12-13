@@ -44,9 +44,10 @@ Migrácia pridá:
 - RPC pre odoslanie záujmu, odpoveď, správy a čítanie upozornení.
 
 Migrácia zároveň **zviditeľní existujúcich hráčov**: všetkým profilom s
-`discoverable = false` nastaví `true`, aby sa dali vyhľadať. Kto nechce byť
-viditeľný, vypne si to v profile (Zdieľané → Upraviť profil). Tento blok je
-určený na jedno spustenie.
+`discoverable = false` nastaví `true`, aby sa dali vyhľadať. Profilom bez
+krajiny doplní `country_code = 'SK'` (Slovensko). Kto nechce byť viditeľný,
+vypne si to v profile (Zdieľané → Upraviť profil). Tento blok je určený na
+jedno spustenie.
 
 ## 5. Migracia 0.6.0
 

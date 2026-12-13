@@ -1891,8 +1891,14 @@ grant execute on function public.mark_notifications_read(uuid[]) to authenticate
 -- ---------------------------------------------------------------------------
 -- Profiles created before player discovery existed are hidden by default.
 -- Make them findable now; everyone can still switch it off in their profile.
+-- Existing players also get the default country (Slovensko = 'SK').
 -- This block is meant to run once.
 update public.profiles
 set discoverable = true,
     updated_at = now()
 where discoverable = false;
+
+update public.profiles
+set country_code = 'SK',
+    updated_at = now()
+where country_code is null;
