@@ -1,0 +1,17 @@
+{
+  "format": "raritio-visual-index",
+  "version": 1,
+  "model": "dinov2-small-quant",
+  "dim": 384,
+  "count": 22099,
+  "index": {
+    "url": "https://zdenoiva.github.io/raritio/visual/index.bin",
+    "size": 8785632,
+    "sha256": "3d5138abf2ea7d36ad2c123fd5988d7ecf4b80f3fd1188980bcfeac81c7854ca"
+  },
+  "modelFile": {
+    "url": "https://zdenoiva.github.io/raritio/visual/dinov2-small.onnx",
+    "size": 24451943,
+    "sha256": "3afdc8bc63b50558d6e5770f5b799bb82455c2311183a2de43803f343a29d917"
+  }
+}

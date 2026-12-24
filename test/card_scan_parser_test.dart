@@ -1,0 +1,120 @@
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:raritio/services/card_text_parser.dart';
+
+TextLine line(
+  String text,
+  double left,
+  double top,
+  double width,
+  double height,
+) {
+  return TextLine(
+    text: text,
+    elements: const [],
+    boundingBox: Rect.fromLTWH(left, top, width, height),
+    recognizedLanguages: const [],
+    cornerPoints: const [],
+    confidence: 1.0,
+    angle: 0.0,
+  );
+}
+
+void main() {
+  final parser = CardTextParser();
+
+  test('picks the card name over the Tera rule text', () {
+    // Modern ex cards print the Tera rule right under the name. The long
+    // sentence used to win because it has more letters.
+    final lines = [
+      line('STAGE1', 20, 30, 80, 16),
+      line('Jolteon ex', 70, 40, 300, 46),
+      line('HP 260', 700, 45, 120, 22),
+      line('Tera', 640, 80, 70, 20),
+      line(
+        'As long as this Pokemon is on your Bench, prevent all',
+        60,
+        120,
+        640,
+        18,
+      ),
+      line(
+        'damage done to this Pokemon by attacks (both yours',
+        60,
+        142,
+        600,
+        18,
+      ),
+      line("and your opponent's).", 60, 164, 240, 18),
+      line('Flashing Spear', 220, 560, 300, 26),
+      line('Dravite', 260, 760, 200, 26),
+      line('030/131', 60, 1180, 130, 18),
+    ];
+
+    expect(
+      parser.parseLines(lines, imageWidth: 760, imageHeight: 1250),
+      'Jolteon ex 030/131',
+    );
+  });
+
+  test('keeps the card name when the collector number is unreadable', () {
+    final lines = [
+      line('STAGE1', 20, 30, 80, 16),
+      line('Jolteon ex', 70, 40, 300, 46),
+      line('HP 260', 700, 45, 120, 22),
+      line(
+        'As long as this Pokemon is on your Bench, prevent all',
+        60,
+        120,
+        640,
+        18,
+      ),
+    ];
+
+    expect(
+      parser.parseLines(lines, imageWidth: 760, imageHeight: 1250),
+      'Jolteon ex',
+    );
+  });
+
+  test('does not mistake a trainers rules text for its name', () {
+    final lines = [
+      line('ITEM', 20, 30, 60, 14),
+      line('Ultra Ball', 90, 45, 260, 44),
+      line(
+        'You can use this card only if you discard 2 other',
+        60,
+        120,
+        640,
+        18,
+      ),
+      line('cards from your hand.', 60, 142, 300, 18),
+      line('196/182', 70, 1180, 130, 18),
+    ];
+
+    expect(
+      parser.parseLines(lines, imageWidth: 760, imageHeight: 1250),
+      'Ultra Ball 196/182',
+    );
+  });
+
+  test('reads the collector number from the bottom strip text', () {
+    expect(
+      parser.parseNumberFromText('PRE EN 030/131\nH 030/131'),
+      '030/131',
+    );
+    expect(parser.parseNumberFromText('PRE EN O3O/13I'), '030/131');
+    expect(parser.parseNumberFromText('SVP 001'), isNull);
+    expect(parser.parseNumberFromText(''), isNull);
+  });
+
+  test('reads the printed set code from the bottom strip text', () {
+    expect(parser.parseSetCodeFromText('PRE EN 030/131'), 'PRE');
+    expect(parser.parseSetCodeFromText('SVI EN 123/198'), 'SVI');
+    expect(parser.parseSetCodeFromText('MEW EN 001/165'), 'MEW');
+    expect(parser.parseSetCodeFromText('EN 030/131'), isNull);
+    expect(parser.parseSetCodeFromText('030/131'), isNull);
+  });
+}

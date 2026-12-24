@@ -1,7 +1,7 @@
 name: raritio
 description: "Raritio — osobná zbierka Pokémon a MTG kariet."
 publish_to: 'none'
-version: 0.6.6+606
+version: 0.7.0+700
 
 environment:
   sdk: ^3.13.7
@@ -32,6 +32,7 @@ dependencies:
   sensors_plus: ^7.1.1
   cryptography: ^2.9.0
   flutter_secure_storage: ^11.2.0
+  flutter_onnxruntime: ^1.10.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

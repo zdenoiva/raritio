@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0] - 2026-12-24
+
+- Opravené skenovanie nových kariet: názov sa už nemýli s textom schopnosti (Tera pravidlo) — Jolteon ex z Prismatic Evolutions a ďalšie Tera ex karty sa rozpoznajú.
+- Číslo karty a kód setu (napr. „PRE EN 030/131“) sa čítajú samostatným prechodom OCR na spodnej lište karty; presné porovnanie čísla odstránilo zámeny 030 vs 130.
+- Hľadanie využíva kód setu (PRE → Prismatic Evolutions) a pri nečitateľnom čísle uprednostní najnovší print namiesto starého.
+- Fotka sa orezáva na 95 % šírky; keď prvý odhad nemá číslo alebo názov, appka potichu odfotí až 2 ďalšie snímky a vyberie najlepšiu.
+- Pribudlo vizuálne rozpoznávanie (DINOv2-small + index všetkých anglických kariet z TCGdexu): pri odleskoch, holo/reverse vzoroch alebo nečitateľnom texte nájde kartu podľa obrázka a pri úspešnom OCR potvrdí správny print.
+- Vizuálny model a index (~33 MB) sa stiahnu raz na pozadí a uložia v appke.
+
 ## [0.6.6] - 2026-12-13
 
 - Opravené nečitateľné štítky (rarita, počet kariet) v zdieľanom balíku pri svetlých témach (Glass, Poke, Magic, Stone).

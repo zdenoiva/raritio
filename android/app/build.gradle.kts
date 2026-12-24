@@ -50,6 +50,14 @@ android {
             isShrinkResources = false
         }
     }
+
+    packaging {
+        jniLibs {
+            // ONNX Runtime is only needed on real phones (arm64 / armv7).
+            // Its x86_64 library adds ~33 MB and is only used by emulators.
+            excludes += listOf("lib/x86_64/libonnxruntime*.so")
+        }
+    }
 }
 
 kotlin {

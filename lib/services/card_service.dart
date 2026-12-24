@@ -1,13 +1,19 @@
-import 'package:http/http.dart' as http;
-
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+
+import 'package:raritio/utils/card_match.dart';
 
 class CardService {
   static const String mtgApiBase = 'https://api.scryfall.com';
 
-  /// Set names are cached per TCGdex language because Japanese/Chinese sets
-  /// have localized names that differ from the English set list.
-  final Map<String, Map<String, String>> _setNameCaches = {};
+  /// Set metadata (name, release date, printed abbreviation such as "PRE")
+  /// cached per TCGdex language.
+  final Map<String, Map<String, Map<String, String>>> _setInfoCaches = {};
+  static const Duration _setInfoTtl = Duration(days: 7);
 
   String _apiBase(String language) => 'https://api.tcgdex.net/v2/$language';
 
@@ -27,29 +33,148 @@ class CardService {
     return lastResponse!;
   }
 
-  /// Loads set id -> set name once per language so search results can show
-  /// the edition (important for telling printings apart).
-  Future<Map<String, String>> _getSetNames(String language) async {
-    final cached = _setNameCaches[language];
+  /// Loads set id -> {name, releaseDate, abbreviation} once per language.
+  ///
+  /// The set list endpoint has no printed abbreviation and no release date, so
+  /// each set's detail is fetched once and cached (memory + a JSON file valid
+  /// for a week). Used to filter by the printed set code like "PRE" and to
+  /// prefer recent printings when the collector number cannot be read.
+  Future<Map<String, Map<String, String>>> _getSetInfo(String language) async {
+    final cached = _setInfoCaches[language];
     if (cached != null) return cached;
+
+    final fromDisk = await _readSetInfoCache(language);
+    if (fromDisk != null) {
+      _setInfoCaches[language] = fromDisk;
+      return fromDisk;
+    }
+
+    final info = <String, Map<String, String>>{};
     try {
       final response = await _getWithRetry(
         Uri.parse('${_apiBase(language)}/sets'),
       );
       if (response.statusCode == 200) {
         final List<dynamic> sets = jsonDecode(response.body);
-        final names = <String, String>{
-          for (final set in sets)
-            if (set['id'] != null)
-              set['id'] as String: set['name'] as String? ?? '',
-        };
-        _setNameCaches[language] = names;
-        return names;
+        final ids = <String>[];
+        for (final set in sets) {
+          if (set is! Map) continue;
+          final id = set['id']?.toString() ?? '';
+          if (id.isEmpty) continue;
+          ids.add(id);
+          info[id] = {
+            'name': set['name']?.toString() ?? '',
+            'releaseDate': '',
+            'abbreviation': '',
+          };
+        }
+        for (var i = 0; i < ids.length; i += 20) {
+          final batch = ids.sublist(
+            i,
+            i + 20 > ids.length ? ids.length : i + 20,
+          );
+          await Future.wait(
+            batch.map((id) async {
+              try {
+                final r = await _getWithRetry(
+                  Uri.parse('${_apiBase(language)}/sets/$id'),
+                );
+                if (r.statusCode != 200) return;
+                final detail = jsonDecode(r.body);
+                if (detail is! Map) return;
+                info[id]!['releaseDate'] =
+                    detail['releaseDate']?.toString() ?? '';
+                final abbr = detail['abbreviation'];
+                if (abbr is Map) {
+                  info[id]!['abbreviation'] = (abbr['official'] ?? '')
+                      .toString()
+                      .toUpperCase();
+                } else if (abbr != null) {
+                  info[id]!['abbreviation'] = abbr.toString().toUpperCase();
+                }
+              } catch (_) {}
+            }),
+          );
+        }
       }
     } catch (e) {
       print("Set list error ($language): $e");
     }
-    return <String, String>{};
+    _setInfoCaches[language] = info;
+    if (info.isNotEmpty) {
+      unawaited(_writeSetInfoCache(language, info));
+    }
+    return info;
+  }
+
+  /// Warms the set metadata in the background so the first scan does not wait
+  /// for the 200+ set detail requests.
+  Future<void> warmUpSets({String language = 'en'}) async {
+    await _getSetInfo(language);
+  }
+
+  /// Maps the printed set code ("PRE", "SVI", "SVP", ...) to a TCGdex set id.
+  Future<String?> resolveSetId(String code, {String language = 'en'}) async {
+    final wanted = code.trim().toUpperCase();
+    if (wanted.isEmpty) return null;
+    final info = await _getSetInfo(language);
+    for (final entry in info.entries) {
+      if ((entry.value['abbreviation'] ?? '') == wanted) return entry.key;
+    }
+    return null;
+  }
+
+  Future<File?> _setInfoCacheFile(String language) async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      return File('${dir.path}/card_set_info_$language.json');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, Map<String, String>>?> _readSetInfoCache(
+    String language,
+  ) async {
+    try {
+      final file = await _setInfoCacheFile(language);
+      if (file == null || !await file.exists()) return null;
+      final data = jsonDecode(await file.readAsString());
+      if (data is! Map) return null;
+      final at = int.tryParse(data['at']?.toString() ?? '') ?? 0;
+      if (DateTime.now().millisecondsSinceEpoch - at > _setInfoTtl.inMilliseconds) {
+        return null;
+      }
+      final sets = data['sets'];
+      if (sets is! Map) return null;
+      final result = <String, Map<String, String>>{};
+      for (final entry in sets.entries) {
+        if (entry.value is! Map) continue;
+        result[entry.key.toString()] = {
+          for (final field in (entry.value as Map).entries)
+            field.key.toString(): field.value?.toString() ?? '',
+        };
+      }
+      return result.isEmpty ? null : result;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeSetInfoCache(
+    String language,
+    Map<String, Map<String, String>> info,
+  ) async {
+    try {
+      final file = await _setInfoCacheFile(language);
+      if (file == null) return;
+      await file.writeAsString(
+        jsonEncode({
+          'at': DateTime.now().millisecondsSinceEpoch,
+          'sets': info,
+        }),
+      );
+    } catch (_) {}
   }
 
   String _setIdFromCardId(String cardId) {
@@ -63,6 +188,7 @@ class CardService {
   Future<List<Map<String, dynamic>>> searchPokemon(
     String query, {
     String language = 'en',
+    String? setCode,
   }) async {
     try {
       String name = query.trim();
@@ -97,7 +223,7 @@ class CardService {
       if (name.isEmpty && number == null) return [];
 
       final base = _apiBase(language);
-      String cardsUrl({String? cardName, String? localId}) {
+      String cardsUrl({String? cardName, String? localId, String? setId}) {
         final params = <String>[];
         if (cardName != null && cardName.isNotEmpty) {
           params.add('name=${Uri.encodeComponent(cardName)}');
@@ -105,15 +231,27 @@ class CardService {
         if (localId != null && localId.isNotEmpty) {
           params.add('localId=${Uri.encodeComponent(localId)}');
         }
+        if (setId != null && setId.isNotEmpty) {
+          params.add('set=${Uri.encodeComponent(setId)}');
+        }
         return '$base/cards?${params.join('&')}';
       }
 
-      final response = await _getWithRetry(
-        Uri.parse(cardsUrl(cardName: name, localId: number)),
-      );
-      if (response.statusCode != 200) return [];
+      var setHint = '';
+      if (setCode != null && setCode.trim().isNotEmpty) {
+        setHint = await resolveSetId(setCode, language: language) ?? '';
+      }
 
-      final List<dynamic> summaries = jsonDecode(response.body);
+      var summaries = await _fetchCards(
+        cardsUrl(cardName: name, localId: number, setId: setHint),
+      );
+      // The printed set code may be misread; fall back to a plain search.
+      if (summaries.isEmpty && setHint.isNotEmpty) {
+        setHint = '';
+        summaries = await _fetchCards(
+          cardsUrl(cardName: name, localId: number),
+        );
+      }
 
       // If an exact number was requested but nothing matched (e.g. "49" vs "049"),
       // retry with zero-padded / zero-stripped variants.
@@ -126,17 +264,29 @@ class CardService {
         variants.remove(number);
         for (final variant in variants) {
           if (variant.isEmpty) continue;
-          final retryResponse = await _getWithRetry(
-            Uri.parse(cardsUrl(cardName: name, localId: variant)),
+          final found = await _fetchCards(
+            cardsUrl(cardName: name, localId: variant, setId: setHint),
           );
-          if (retryResponse.statusCode == 200) {
-            final found = jsonDecode(retryResponse.body) as List<dynamic>;
-            if (found.isNotEmpty) {
-              summaries.addAll(found);
-              break;
-            }
+          if (found.isNotEmpty) {
+            summaries.addAll(found);
+            break;
           }
         }
+      }
+
+      // TCGdex matches localId as a substring ("030" also returns "130"), so
+      // keep only exact collector numbers when there are any.
+      if (number != null && number.isNotEmpty) {
+        final wanted = _normalizeLocalId(number);
+        final exact = summaries
+            .where(
+              (item) =>
+                  item is Map &&
+                  _normalizeLocalId((item['localId'] ?? '').toString()) ==
+                      wanted,
+            )
+            .toList();
+        if (exact.isNotEmpty) summaries = exact;
       }
 
       // A number-only search can return hundreds of printings. Keep the list
@@ -154,18 +304,20 @@ class CardService {
 
       // Return every summary (no detail requests here). Full details are fetched
       // lazily when the user taps a result, so all printings are findable.
-      final setNames = await _getSetNames(language);
-      return summaries.map((s) {
+      final setInfo = await _getSetInfo(language);
+      final mapped = summaries.whereType<Map>().map((s) {
         final image = s['image'] as String?;
         final id = s['id'] as String? ?? '';
         final setId = _setIdFromCardId(id);
+        final info = setInfo[setId];
         return <String, dynamic>{
           'id': id,
           'name': s['name'],
           'game': 'pokemon',
           'language': language,
-          'set': setNames[setId] ?? setId,
+          'set': info?['name'] ?? setId,
           'setId': setId,
+          'setRelease': info?['releaseDate'] ?? '',
           'imageUri': image != null ? '$image/low.webp' : '',
           'price': 0.0,
           'rarity': '',
@@ -178,11 +330,32 @@ class CardService {
           'detailsLoaded': false,
         };
       }).toList();
+
+      // Without a collector number the catalogue order is arbitrary (and
+      // usually starts with the oldest set). Put recent printings first.
+      if (number == null) {
+        mapped.sort(
+          (a, b) => (b['setRelease'] as String).compareTo(
+            a['setRelease'] as String,
+          ),
+        );
+      }
+      return mapped;
     } catch (e) {
       print("Pokemon search error ($language): $e");
     }
     return [];
   }
+
+  Future<List<dynamic>> _fetchCards(String url) async {
+    final response = await _getWithRetry(Uri.parse(url));
+    if (response.statusCode != 200) return <dynamic>[];
+    final decoded = jsonDecode(response.body);
+    return decoded is List ? decoded : <dynamic>[];
+  }
+
+  /// "030" and "30" are the same printed number; "TG04" stays "TG04".
+  String _normalizeLocalId(String value) => normalizeLocalId(value);
 
   /// Fetches full details for a single Pokemon card in the given language.
   Future<Map<String, dynamic>?> getPokemonDetails(

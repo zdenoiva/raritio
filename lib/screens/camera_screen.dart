@@ -184,7 +184,7 @@ class _CameraScreenState extends State<CameraScreen> {
       );
       if (!mounted) return;
       setState(() => _isTakingPicture = false);
-      await _recognizePath(file.path, temporary: true);
+      await _recognizePath(file.path, temporary: true, extraFrames: 2);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isTakingPicture = false);
@@ -236,7 +236,11 @@ class _CameraScreenState extends State<CameraScreen> {
     await _recognizePath(path);
   }
 
-  Future<void> _recognizePath(String path, {bool temporary = false}) async {
+  Future<void> _recognizePath(
+    String path, {
+    bool temporary = false,
+    int extraFrames = 0,
+  }) async {
     final recognize = widget.onRecognize;
     if (recognize == null || !mounted) return;
 
@@ -252,8 +256,52 @@ class _CameraScreenState extends State<CameraScreen> {
     });
 
     try {
-      final result = await recognize(path, _game);
+      var result = await recognize(path, _game);
+      var bestPath = path;
+
+      // Burst fallback: when the first frame gives no usable name or no
+      // collector number (glare, holo pattern, slight blur), take a couple
+      // more frames and keep the most complete read.
+      if (extraFrames > 0 && !_isStrongRecognition(result)) {
+        final controller = _controller;
+        if (controller != null && controller.value.isInitialized) {
+          final skipped = <String>[];
+          for (var i = 0; i < extraFrames; i++) {
+            try {
+              final file = await controller.takePicture().timeout(
+                const Duration(seconds: 25),
+              );
+              if (!mounted) return;
+              final next = await recognize(file.path, _game);
+              final better =
+                  _isStrongRecognition(next) ||
+                  (result.candidates.isEmpty && next.candidates.isNotEmpty);
+              if (better) {
+                skipped.add(bestPath);
+                result = next;
+                bestPath = file.path;
+                if (_isStrongRecognition(next)) break;
+              } else {
+                skipped.add(file.path);
+              }
+            } catch (_) {
+              // Camera busy or timed out: keep the frames we already have.
+              break;
+            }
+          }
+          if (temporary) {
+            for (final stale in skipped) {
+              if (stale == bestPath) continue;
+              try {
+                final f = File(stale);
+                if (await f.exists()) await f.delete();
+              } catch (_) {}
+            }
+          }
+        }
+      }
       if (!mounted) return;
+
       setState(() {
         _processing = false;
         _recognition = result;
@@ -263,6 +311,8 @@ class _CameraScreenState extends State<CameraScreen> {
         if (result.candidates.isEmpty) {
           _error = result.error ?? 'Kartu sa nepodarilo rozpoznať.';
         }
+        _currentPath = bestPath;
+        _currentPathIsTemporary = temporary;
       });
       if (_selectedCandidate != null) {
         unawaited(_resolveSelected());
@@ -274,6 +324,15 @@ class _CameraScreenState extends State<CameraScreen> {
         _error = 'Kartu sa nepodarilo rozpoznať: $e';
       });
     }
+  }
+
+  /// A strong read has at least one candidate and a collector number in the
+  /// query. Only then is another burst frame not worth taking.
+  bool _isStrongRecognition(ScanRecognition result) {
+    if (result.candidates.isEmpty) return false;
+    return RegExp(
+      r'\d{1,3}\s*/\s*[A-Za-z0-9]{1,4}',
+    ).hasMatch(result.query);
   }
 
   Future<void> _resolveSelected() async {

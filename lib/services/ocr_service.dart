@@ -89,6 +89,21 @@ class OCRService {
     );
   }
 
+  /// Raw OCR text of a small image (used for the bottom strip with the
+  /// collector number and set code). No card parsing is applied here.
+  Future<String> scanText(File imageFile) async {
+    try {
+      final inputImage = InputImage.fromFile(imageFile);
+      final recognized = await _recognizer(TextRecognitionScript.latin)
+          .processImage(inputImage)
+          .timeout(const Duration(seconds: 15));
+      return recognized.text;
+    } catch (e) {
+      print('OCR text error: $e');
+      return '';
+    }
+  }
+
   Future<_OcrCandidate?> _recognize(
     File imageFile,
     TextRecognitionScript script,

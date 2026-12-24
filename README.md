@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **0.6.6** (beta)
+- **0.7.0** (beta)
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -23,12 +23,22 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 - Zdieľané balíky cez Supabase (read-only pre kamošov)
 - Zdieľanie konkrétnym kamošom bez skenovania
 - Likes kariet v zdieľaných balíkoch (jeden like na kamoša)
+- Skenovanie nových kariet vrátane Tera ex a reverse holo (číslo + set kód, vizuálne rozpoznávanie DINOv2)
 - Vyhľadávanie hráčov, odporúčania z krajiny a friend requesty
 - Záujem o karty („Mám záujem“) s krátkou konverzáciou a upozorneniami v appke
 - Prvotný sprievodca nastavením s predvolenou Glass témou
 - QR kódy a Android share menu
 - AI pre-grading kariet cez Ximilar (predná + zadná strana)
 - Kontrola aktualizácií z GitHub Releases
+
+## Skenovanie kariet
+
+1. Fotka sa oreže na stredových 95 % šírky (pomer karty 2,5 : 3,5) a zmenší na 1600 px.
+2. ML Kit prečíta text; názov karty sa vyberá podľa najväčšieho písma v hornej časti (dlhé vety pravidiel ako Tera sa ignorujú).
+3. Spodná lišta karty sa číta samostatne (zväčšená na 1600 px, odtiene sivej): číslo karty `030/131` a kód setu `PRE`.
+4. Vyhľadáva sa na TCGdexe podľa názvu + čísla + setu (presná zhoda `localId`, bez číselných zámen 030 vs 130).
+5. Keď OCR nemá číslo alebo názov, fotí sa ešte až 2× a vezme sa najlepší výsledok.
+6. Záložné **vizuálne rozpoznávanie**: DINOv2-small (ONNX) + index všetkých ~22 000 anglických kariet TCGdexu. Model a index (~33 MB) sa stiahnu raz na pozadí; index sa dá prestavať cez `tool/build_visual_index.py`.
 
 ## AI grading
 

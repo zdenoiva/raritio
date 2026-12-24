@@ -30,6 +30,74 @@ class CardTextParser {
     r'基础|基礎|1阶进化|1階進化|2阶进化|2階進化|物品|支援者|竞技场|競技場|能量|宝可梦|寶可夢)$',
   );
 
+  /// Collector number as printed: "049/182", "TG01/TG30", "GG01/GG70", "S-P".
+  /// Digit positions also accept the letters OCR confuses with digits; they
+  /// are repaired in [_normalizeNumberToken].
+  static final RegExp _numberPattern = RegExp(
+    r'([A-Z]{0,3}[0-9OoIl]{1,3})\s*[/|\\]\s*([A-Z0-9OoIl-]{1,8})',
+    caseSensitive: false,
+  );
+
+  /// Language marks printed next to the set code ("PRE EN 030/131").
+  static const Set<String> _languageMarks = {
+    'EN',
+    'DE',
+    'FR',
+    'IT',
+    'ES',
+    'PT',
+    'JA',
+    'KO',
+    'ZH',
+    'RU',
+    'PL',
+    'NL',
+  };
+
+  /// Set code right before the language mark / collector number on modern
+  /// cards, e.g. "PRE" in "PRE EN 030/131".
+  static final RegExp _setCodePattern = RegExp(
+    r'\b([A-Z]{2,4})\s+(?:[A-Z]{2,3}\s+)?(?=[A-Z]{0,3}\d{1,3}\s*[/|\\])',
+  );
+
+  String _formatNumberMatch(RegExpMatch match) {
+    final left = _normalizeNumberToken(match.group(1)!);
+    final right = _normalizeNumberToken(match.group(2)!);
+    return '$left/$right';
+  }
+
+  /// Repairs classic OCR digit confusions inside a collector number
+  /// ("O30/131" -> "030/131", "030/13l" -> "030/131").
+  static String _normalizeNumberToken(String raw) {
+    var text = raw.trim().replaceAll(RegExp(r'\s+'), '');
+    text = text.replaceAllMapped(RegExp(r'^[Oo](?=\d)'), (_) => '0');
+    text = text.replaceAllMapped(RegExp(r'(?<=\d)[Oo]$'), (_) => '0');
+    text = text.replaceAllMapped(RegExp(r'(?<=\d)[Oo](?=\d)'), (_) => '0');
+    text = text.replaceAllMapped(RegExp(r'^[Il|](?=\d)'), (_) => '1');
+    text = text.replaceAllMapped(
+      RegExp(r'(?<=\d)[Il|](?=\d|$)'),
+      (_) => '1',
+    );
+    return text;
+  }
+
+  /// Collector number from raw OCR text of the bottom strip. The strip only
+  /// holds the number line, so the last match is the printed number.
+  String? parseNumberFromText(String text) {
+    final matches = _numberPattern.allMatches(text).toList();
+    if (matches.isEmpty) return null;
+    return _formatNumberMatch(matches.last);
+  }
+
+  /// Printed set code from the bottom strip, e.g. "PRE" from "PRE EN 030/131".
+  String? parseSetCodeFromText(String text) {
+    final match = _setCodePattern.firstMatch(text.toUpperCase());
+    if (match == null) return null;
+    final code = match.group(1)!;
+    if (_languageMarks.contains(code)) return null;
+    return code;
+  }
+
   /// Returns e.g. "Misty's Gyarados 049/182", "Gyarados", or "049/182".
   ///
   /// [imageWidth] and [imageHeight] are the real photo dimensions. They are
@@ -82,21 +150,16 @@ class CardTextParser {
   String? _findCardNumber(List<TextLine> lines, double maxY) {
     // ML Kit sometimes reads the slash as a vertical bar. The part after the
     // slash may be a total ("182") or a promo suffix ("S-P", "SV-P").
-    final regex = RegExp(
-      r'([A-Z]{0,3}\d{1,3})\s*[/|\\]\s*([A-Z0-9-]{1,8})',
-      caseSensitive: false,
-    );
-
     String? best;
     double bestScore = -1;
     for (final line in lines) {
-      final match = regex.firstMatch(line.text);
+      final match = _numberPattern.firstMatch(line.text);
       if (match == null) continue;
       // Prefer the match closest to the bottom of the image.
       final score = line.boundingBox.top / maxY;
       if (score > bestScore) {
         bestScore = score;
-        best = '${match.group(1)}/${match.group(2)}';
+        best = _formatNumberMatch(match);
       }
     }
     if (best != null) return best;
@@ -113,6 +176,11 @@ class CardTextParser {
   }
 
   /// Card name is the largest text in the upper part of the card.
+  ///
+  /// Scoring by letter count used to pick rules text printed right below the
+  /// name (the Tera rule on modern ex cards, for example). The name is the
+  /// tallest line in the title band, so height decides and sentence-like
+  /// lines are discarded first.
   String? _findCardName(List<TextLine> lines, double maxX, double maxY) {
     final candidates = <_LineCandidate>[];
 
@@ -130,9 +198,11 @@ class CardTextParser {
       if (centerX < maxX * 0.10 || centerX > maxX * 0.90) continue;
 
       if (_isJunk(text)) continue;
+      if (_looksLikeRulesText(text)) continue;
 
       final cleaned = _cleanName(text);
       if (cleaned.isEmpty) continue;
+      if (_looksLikeRulesText(cleaned)) continue;
 
       candidates.add(_LineCandidate(cleaned, box.height, box.top));
     }
@@ -140,29 +210,53 @@ class CardTextParser {
     if (candidates.isEmpty) return null;
 
     candidates.sort((a, b) {
-      final byScore = _nameLineScore(
-        b.text,
-        b.height,
-      ).compareTo(_nameLineScore(a.text, a.height));
-      if (byScore != 0) return byScore;
-      final byHeight = b.height.compareTo(a.height);
-      if (byHeight != 0) return byHeight;
-      return a.top.compareTo(b.top);
+      // The name is printed in the largest type of the top band.
+      if ((a.height - b.height).abs() > 0.5) {
+        return b.height.compareTo(a.height);
+      }
+      // Same size: the name sits higher than attack names.
+      final byTop = a.top.compareTo(b.top);
+      if (byTop != 0) return byTop;
+      return b.text.length.compareTo(a.text.length);
     });
 
     return candidates.first.text;
   }
 
-  int _nameLineScore(String text, double height) {
-    final letters = RegExp(
-      r'[A-Za-zÀ-ž\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]',
-    ).allMatches(text).length;
-    final digits = RegExp(r'[0-9]').allMatches(text).length;
+  /// Rules, ability and flavour sentences printed in the top part of modern
+  /// cards (e.g. the Tera rule) must never be taken for the card name.
+  bool _looksLikeRulesText(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return true;
     final words = text
         .split(RegExp(r'\s+'))
         .where((word) => word.isNotEmpty)
         .length;
-    return letters * 2 + words * 2 - digits * 3 + height.round();
+    if (text.length > 42) return true;
+    if (words >= 5) return true;
+    if (RegExp(r'[,;:]$').hasMatch(text)) return true;
+    if (words >= 3 && RegExp(r'[.!?]$').hasMatch(text)) return true;
+    if (words >= 3) {
+      final lower = ' ${text.toLowerCase()} ';
+      const markers = [
+        ' your ',
+        ' you ',
+        ' this ',
+        ' during ',
+        ' damage ',
+        ' attacks ',
+        ' attack ',
+        ' prevent ',
+        ' bench',
+        ' turn ',
+        ' opponent',
+        ' as long ',
+      ];
+      for (final marker in markers) {
+        if (lower.contains(marker)) return true;
+      }
+    }
+    return false;
   }
 
   bool _isJunk(String raw) {
@@ -172,7 +266,7 @@ class CardTextParser {
 
     // Card type / stage labels.
     if (RegExp(
-      r'^(BASIC|STAGE\s*\d|STAGEI|STAGEII|STAGE|EVOLUTION|EVOLVES\s+FROM|TRAINER|SUPPORTER|ITEM|STADIUM|TOOL|ENERGY|POKÉMON|POKEMON)$',
+      r'^(BASIC|STAGE\s*\d|STAGEI|STAGEII|STAGE|EVOLUTION|EVOLVES\s+FROM|TERA|TRAINER|SUPPORTER|ITEM|STADIUM|TOOL|ENERGY|POKÉMON|POKEMON)$',
     ).hasMatch(upper)) {
       return true;
     }
@@ -252,6 +346,9 @@ class CardTextParser {
       RegExp(r'\s*(HP\s*\d+|\d+\s*HP)\s*$', caseSensitive: false),
       '',
     );
+    // A bare 2-3 digit number after the name is an HP value that OCR glued
+    // to the name ("Jolteon ex 260").
+    name = name.replaceAll(RegExp(r'\s+\d{2,3}\s*$'), '');
 
     // Remove leading stage labels.
     name = name.replaceAll(

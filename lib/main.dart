@@ -32,7 +32,9 @@ import 'package:raritio/services/search_query_expander.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/services/state_service.dart';
 import 'package:raritio/services/update_service.dart';
+import 'package:raritio/services/visual_match_service.dart';
 import 'package:raritio/utils/notification_text.dart';
+import 'package:raritio/utils/card_match.dart';
 import 'package:raritio/widgets/share_binder_sheet.dart';
 
 Future<void> main() async {
@@ -99,6 +101,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   final CustomCardImageService _customCardImageService =
       CustomCardImageService();
   final UpdateService _updateService = UpdateService();
+  final VisualMatchService _visualMatch = VisualMatchService();
   final SharedBinderService _sharedBinderService = SharedBinderService();
   bool _updateCheckStarted = false;
   bool _sharedScreenOpen = false;
@@ -259,6 +262,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
     unawaited(_maybeCheckForUpdates());
     unawaited(_resumePendingGrading());
     _startNotificationPolling();
+    unawaited(_cardService.warmUpSets());
+    unawaited(_prepareVisualMatch());
   }
 
   void _startNotificationPolling() {
@@ -679,8 +684,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
     String path,
     String game,
   ) async {
+    String? cropPath;
     try {
-      var ocr = await _bridge.scanImagePath(path);
+      var ocr = await _bridge.scanImagePath(path, keepCrop: true);
+      cropPath = ocr?['cropPath']?.toString();
+      final firstSetCode = (ocr?['setCode'] ?? '').toString().trim();
       var text = (ocr?['text'] ?? '').toString().trim();
       if (ocr == null || text.isEmpty) {
         // One fallback on the full photo, but only when the frame crop found
@@ -693,6 +701,17 @@ class _RaritioTCGState extends State<RaritioTCG> {
         }
       }
       if (ocr == null) {
+        final visual = await _visualCandidates(
+          cropPath ?? path,
+          language: 'en',
+        );
+        if (visual.isNotEmpty) {
+          return ScanRecognition(
+            query: '',
+            language: 'en',
+            candidates: visual,
+          );
+        }
         return const ScanRecognition(
           query: '',
           language: 'en',
@@ -710,6 +729,17 @@ class _RaritioTCGState extends State<RaritioTCG> {
         );
       }
       if (text.isEmpty) {
+        final visual = await _visualCandidates(
+          cropPath ?? path,
+          language: 'en',
+        );
+        if (visual.isNotEmpty) {
+          return ScanRecognition(
+            query: '',
+            language: 'en',
+            candidates: visual,
+          );
+        }
         return const ScanRecognition(
           query: '',
           language: 'en',
@@ -733,15 +763,54 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       final rawText = (ocr['rawText'] ?? '').toString();
       final language = (ocr['language'] ?? 'en').toString();
+      final secondSetCode = (ocr['setCode'] ?? '').toString().trim();
+      final setCode = secondSetCode.isNotEmpty ? secondSetCode : firstSetCode;
 
       final outcome = await _findCards(
         query: text,
         requestedLanguage: language,
         requestedGame: game,
         fromOcr: true,
+        setCode: setCode,
       );
 
-      final candidates = outcome.results.take(6).map((card) {
+      var candidates = outcome.results;
+      final queryName = _queryName(text);
+      final queryNumber = _queryNumber(text);
+      final topName = candidates.isEmpty || queryName.isEmpty
+          ? 0.0
+          : _cardNameScore(
+              queryName,
+              (candidates.first['name'] ?? '').toString(),
+            );
+      final numberMatched =
+          queryNumber.isNotEmpty &&
+          candidates.any(
+            (card) =>
+                _numberKey((card['number'] ?? '').toString()) == queryNumber,
+          );
+      final strongOcr =
+          candidates.isNotEmpty &&
+          queryNumber.isNotEmpty &&
+          numberMatched &&
+          topName >= 0.85;
+
+      // Visual fallback: confirms the exact printing when OCR lacks the name
+      // or the number, and takes over when OCR found nothing useful.
+      if (!strongOcr && game != 'mtg') {
+        final visual = await _visualMatches(cropPath ?? path);
+        if (visual.isNotEmpty) {
+          candidates = await _fuseVisual(
+            ocrCandidates: candidates,
+            visual: visual,
+            language: language,
+            queryName: queryName,
+            queryNumber: queryNumber,
+          );
+        }
+      }
+
+      final finalCandidates = candidates.take(6).map((card) {
         final result = Map<String, dynamic>.from(card);
         final apiType = (result['cardType'] ?? '').toString();
         result['cardType'] = apiType.isNotEmpty
@@ -753,8 +822,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       return ScanRecognition(
         query: text,
         language: language,
-        candidates: candidates,
-        error: candidates.isEmpty
+        candidates: finalCandidates,
+        error: finalCandidates.isEmpty
             ? 'Kartu sa nepodarilo nájsť v katalógu.'
             : null,
       );
@@ -765,7 +834,107 @@ class _RaritioTCGState extends State<RaritioTCG> {
         candidates: const [],
         error: 'Rozpoznávanie zlyhalo: $e',
       );
+    } finally {
+      if (cropPath != null) {
+        try {
+          final file = File(cropPath);
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+      }
     }
+  }
+
+  Future<void> _prepareVisualMatch() async {
+    await _visualMatch.ensureReady();
+  }
+
+  Future<List<VisualMatch>> _visualMatches(String path) async {
+    if (!_visualMatch.isReady) {
+      unawaited(_visualMatch.ensureReady());
+      return const [];
+    }
+    try {
+      return await _visualMatch.matchFile(path);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _visualCandidates(
+    String path, {
+    required String language,
+  }) async {
+    final visual = await _visualMatches(path);
+    if (visual.isEmpty) return [];
+    return _visualCards(visual, language: language);
+  }
+
+  Future<List<Map<String, dynamic>>> _visualCards(
+    List<VisualMatch> visual, {
+    required String language,
+  }) async {
+    final result = <Map<String, dynamic>>[];
+    for (final match in visual.take(4)) {
+      if (match.similarity < 0.62) break;
+      final details = await _cardService.getPokemonDetails(
+        match.cardId,
+        language: language,
+      );
+      if (details == null) continue;
+      details['visualScore'] = match.similarity;
+      result.add(details);
+    }
+    return result;
+  }
+
+  Future<List<Map<String, dynamic>>> _fuseVisual({
+    required List<Map<String, dynamic>> ocrCandidates,
+    required List<VisualMatch> visual,
+    required String language,
+    required String queryName,
+    required String queryNumber,
+  }) async {
+    if (ocrCandidates.isEmpty) {
+      return _visualCards(visual, language: language);
+    }
+    final visualById = <String, double>{
+      for (final match in visual) match.cardId: match.similarity,
+    };
+    final pool = List<Map<String, dynamic>>.from(ocrCandidates);
+    final known = {for (final card in pool) card['id']?.toString() ?? ''};
+    // Add the strongest visual matches that OCR did not return.
+    for (final match in visual.take(3)) {
+      if (match.similarity < 0.72) break;
+      if (known.contains(match.cardId)) continue;
+      final details = await _cardService.getPokemonDetails(
+        match.cardId,
+        language: language,
+      );
+      if (details == null) continue;
+      details['visualScore'] = match.similarity;
+      pool.add(details);
+      known.add(match.cardId);
+    }
+    double scoreOf(Map<String, dynamic> card) {
+      final id = card['id']?.toString() ?? '';
+      final name = (card['name'] ?? '').toString();
+      var score = queryName.isEmpty ? 0.0 : _cardNameScore(queryName, name);
+      if (queryNumber.isNotEmpty &&
+          _numberKey((card['number'] ?? '').toString()) == queryNumber) {
+        score += 2;
+      }
+      score += 0.7 * (visualById[id] ?? 0.0);
+      return score;
+    }
+
+    pool.sort((a, b) {
+      final byScore = scoreOf(b).compareTo(scoreOf(a));
+      if (byScore != 0) return byScore;
+      return (b['setRelease'] ?? '').toString().compareTo(
+        (a['setRelease'] ?? '').toString(),
+      );
+    });
+    return pool;
   }
 
   String _cardCategory(String rawText, Map<String, dynamic> card) {
@@ -929,6 +1098,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
     required String requestedLanguage,
     required String requestedGame,
     required bool fromOcr,
+    String setCode = '',
   }) async {
     final language = _resolveSearchLanguage(query, requestedLanguage);
     final variants = SearchQueryExpander.expand(query, maxVariants: 6);
@@ -950,7 +1120,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final found = <Map<String, dynamic>>[];
       if (language == 'en') {
         if (requestedGame != 'mtg') {
-          found.addAll(await _cardService.searchPokemon(variant));
+          found.addAll(
+            await _cardService.searchPokemon(variant, setCode: setCode),
+          );
         }
         if (requestedGame != 'pokemon') {
           found.addAll(await _cardService.searchMtg(variant));
@@ -986,7 +1158,17 @@ class _RaritioTCGState extends State<RaritioTCG> {
       }
 
       final ranked = List<Map<String, dynamic>>.from(found);
-      ranked.sort((a, b) => scoreOf(b).compareTo(scoreOf(a)));
+      ranked.sort((a, b) {
+        final byScore = scoreOf(b).compareTo(scoreOf(a));
+        if (byScore != 0) return byScore;
+        // Same name and no matching number: the newest printing is the most
+        // likely card in hand.
+        final byRelease = (b['setRelease'] ?? '').toString().compareTo(
+          (a['setRelease'] ?? '').toString(),
+        );
+        if (byRelease != 0) return byRelease;
+        return (a['id'] ?? '').toString().compareTo((b['id'] ?? '').toString());
+      });
       final score = scoreOf(ranked.first);
       if (score > bestScore) {
         bestScore = score;
@@ -1028,42 +1210,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
     return leading == null ? '' : _numberKey(leading.group(1)!);
   }
 
-  String _numberKey(String value) {
-    final first = value.split('/').first.trim().toLowerCase();
-    final digits = RegExp(r'\d+').firstMatch(first)?.group(0);
-    if (digits == null) return first;
-    return digits.replaceFirst(RegExp(r'^0+'), '');
-  }
+  String _numberKey(String value) => cardNumberKey(value);
 
   double _cardNameScore(String queryName, String candidateName) {
-    String normalize(String value) {
-      return value
-          .toLowerCase()
-          .replaceAll(
-            RegExp(r"[^a-z0-9à-ž\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\s'\-]"),
-            ' ',
-          )
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-    }
-
-    final query = normalize(queryName);
-    final candidate = normalize(candidateName);
-    if (query.isEmpty || candidate.isEmpty) return 0;
-    if (candidate == query ||
-        candidate.contains(query) ||
-        query.contains(candidate)) {
-      return 1;
-    }
-
-    final queryWords = query
-        .split(' ')
-        .where((word) => word.length >= 3)
-        .toSet();
-    if (queryWords.isEmpty) return 0;
-    final candidateWords = candidate.split(' ').toSet();
-    final matched = queryWords.where(candidateWords.contains).length;
-    return matched / queryWords.length;
+    return cardNameScore(queryName, candidateName);
   }
 
   String _detectLanguage(String query) {
