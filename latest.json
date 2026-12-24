@@ -1,16 +1,16 @@
 {
-  "version": "0.7.0",
-  "versionCode": 700,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.7.0/raritio-0.7.0.apk",
-  "sha256": "1c07beece5e02855f336eb0c69998bc2663b3502119845e523596ab2d60a5333",
-  "size": 169470124,
-  "publishedAt": "2026-12-24T19:36:41Z",
+  "version": "0.8.0",
+  "versionCode": 800,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.0/raritio-0.8.0.apk",
+  "sha256": "3c63e50cf72c594b99265842846cf367bd907be0ad93349e80b7198452ac8c6f",
+  "size": 169753060,
+  "publishedAt": "2026-12-24T20:44:03Z",
   "changelog": [
-    "Opravené skenovanie nových kariet: názov sa už nemýli s textom schopnosti (Tera pravidlo) — Jolteon ex z Prismatic Evolutions a ďalšie Tera ex karty sa rozpoznajú.",
-    "Číslo karty a kód setu (napr. „PRE EN 030/131“) sa čítajú samostatným prechodom OCR na spodnej lište karty; presné porovnanie čísla odstránilo zámeny 030 vs 130.",
-    "Hľadanie využíva kód setu (PRE → Prismatic Evolutions) a pri nečitateľnom čísle uprednostní najnovší print namiesto starého.",
-    "Fotka sa orezáva na 95 % šírky; keď prvý odhad nemá číslo alebo názov, appka potichu odfotí až 2 ďalšie snímky a vyberie najlepšiu.",
-    "Pribudlo vizuálne rozpoznávanie (DINOv2-small + index všetkých anglických kariet z TCGdexu): pri odleskoch, holo/reverse vzoroch alebo nečitateľnom texte nájde kartu podľa obrázka a pri úspešnom OCR potvrdí správny print.",
-    "Vizuálny model a index (~33 MB) sa stiahnu raz na pozadí a uložia v appke."
+    "Skenovanie je bez spúšte: kartu stačí držať v rámiku a appka ju rozpozná sama. Dve zhodné čítania zamrznú snímku a otvoria návrh; spúšť zostáva ako poistka a na výber z galérie.",
+    "Skenovanie je rýchlejšie a neseka: fotka sa dekóduje raz v izoláte, OCR číta iba pásy s názvom a spodnou lištou, vizuálne hľadanie beží na pozadí a pri silnom OCR sa už nespúšťa.",
+    "Obrazovka skenera je zamknutá na výšku (portrét), otáčanie telefónu kartu nerozhodí.",
+    "Rovnaká karta s rovnakým prevedením sa po ďalšom naskenovaní pripočíta ako ďalší kus (×2, ×3…). Počet kusov sa dá upraviť v detaile karty tlačidlami − a +.",
+    "Karty rôznych prevedení sa ukladajú oddelene: Normal, Holo, Reverse Holo, Reverse Holo s Poké Ball / Master Ball, Etched a ďalšie špeciálne vzory. MTG karty majú samostatné prevedenia Normal / Foil / Etched s vlastnými cenami.",
+    "Dočasné hlášky (ceny aktualizované, karta pridaná, skenujem…) boli zrušené. Chyby zostávajú na obrazovke, kým ich neklikneš."
   ]
 }
