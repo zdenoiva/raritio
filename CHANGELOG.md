@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.0] - 2026-12-24
+
+- Skenovanie je bez spúšte: kartu stačí držať v rámiku a appka ju rozpozná sama. Dve zhodné čítania zamrznú snímku a otvoria návrh; spúšť zostáva ako poistka a na výber z galérie.
+- Skenovanie je rýchlejšie a neseka: fotka sa dekóduje raz v izoláte, OCR číta iba pásy s názvom a spodnou lištou, vizuálne hľadanie beží na pozadí a pri silnom OCR sa už nespúšťa.
+- Obrazovka skenera je zamknutá na výšku (portrét), otáčanie telefónu kartu nerozhodí.
+- Rovnaká karta s rovnakým prevedením sa po ďalšom naskenovaní pripočíta ako ďalší kus (×2, ×3…). Počet kusov sa dá upraviť v detaile karty tlačidlami − a +.
+- Karty rôznych prevedení sa ukladajú oddelene: Normal, Holo, Reverse Holo, Reverse Holo s Poké Ball / Master Ball, Etched a ďalšie špeciálne vzory. MTG karty majú samostatné prevedenia Normal / Foil / Etched s vlastnými cenami.
+- Dočasné hlášky (ceny aktualizované, karta pridaná, skenujem…) boli zrušené. Chyby zostávajú na obrazovke, kým ich neklikneš.
+
 ## [0.7.0] - 2026-12-24
 
 - Opravené skenovanie nových kariet: názov sa už nemýli s textom schopnosti (Tera pravidlo) — Jolteon ex z Prismatic Evolutions a ďalšie Tera ex karty sa rozpoznajú.

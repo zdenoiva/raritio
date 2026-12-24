@@ -208,7 +208,7 @@ class PriceService {
   }
 
   /// Get price for an MTG card by name using Scryfall
-  Future<double> getMtgPrice(String cardName) async {
+  Future<double> getMtgPrice(String cardName, {String finish = ''}) async {
     try {
       final encodedName = Uri.encodeComponent(cardName);
       final response = await http.get(
@@ -221,12 +221,25 @@ class PriceService {
         final prices = data['prices'];
 
         if (prices != null) {
-          if (prices['usd'] != null)
-            return double.parse(prices['usd'].toString());
-          if (prices['eur'] != null)
-            return double.parse(prices['eur'].toString());
-          if (prices['tix'] != null)
-            return double.parse(prices['tix'].toString());
+          final normalized = finish.toLowerCase().trim();
+          final keys = switch (normalized) {
+            'foil' => const ['usd_foil', 'eur_foil', 'usd', 'eur', 'tix'],
+            'etched' => const [
+              'usd_etched',
+              'eur_etched',
+              'usd_foil',
+              'eur_foil',
+              'usd',
+              'eur',
+            ],
+            _ => const ['usd', 'eur', 'tix'],
+          };
+          for (final key in keys) {
+            final value = prices[key];
+            if (value == null) continue;
+            final parsed = double.tryParse(value.toString());
+            if (parsed != null && parsed > 0) return parsed;
+          }
         }
       }
     } catch (e) {

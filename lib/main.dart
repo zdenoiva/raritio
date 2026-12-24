@@ -660,7 +660,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (result == null) {
         _controller.runJavaScript(
           'showSearch({ focus: true }); '
-          'showToast(${jsonEncode("Text sa nepodarilo prečítať. Zadaj kartu ručne.")})',
+          'showErrorToast(${jsonEncode("Text sa nepodarilo prečítať. Zadaj kartu ručne.")})',
         );
         return;
       }
@@ -669,7 +669,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (error is String && error.isNotEmpty) {
         _controller.runJavaScript(
           'showSearch({ focus: true }); '
-          'showToast(${jsonEncode("Text sa nepodarilo prečítať. Zadaj kartu ručne.")})',
+          'showErrorToast(${jsonEncode("Text sa nepodarilo prečítať. Zadaj kartu ručne.")})',
         );
       } else {
         result['game'] = cameraResult.game;
@@ -1037,7 +1037,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         'addScannedCard(${jsonEncode(card)})',
       );
       final value = raw.toString().replaceAll('"', '').trim();
-      return value == 'added';
+      return value == 'added' || value.startsWith('added:');
     } catch (e) {
       print('Add scanned card error: $e');
       return false;
@@ -1801,7 +1801,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       double price = 0.0;
       if (game == 'mtg') {
-        price = await _priceService.getMtgPrice(cardName);
+        price = await _priceService.getMtgPrice(cardName, finish: finish);
       } else {
         // Always query TCGdex for Pokemon because its Cardmarket pricing is
         // the primary source. PriceCharting remains a last-resort fallback.
@@ -1816,7 +1816,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (price > 0) {
         _controller.runJavaScript(
           'updatePriceInUI(${jsonEncode(cardId)}, $price, '
-          '${jsonEncode(language)}, ${jsonEncode(game)})',
+          '${jsonEncode(language)}, ${jsonEncode(game)}, '
+          '${jsonEncode(variantId)}, ${jsonEncode(finish)})',
         );
         return true;
       }

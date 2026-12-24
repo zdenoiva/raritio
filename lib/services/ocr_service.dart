@@ -19,6 +19,18 @@ class OcrScanResult {
   });
 }
 
+class OcrNameResult {
+  const OcrNameResult({
+    required this.name,
+    required this.language,
+    required this.score,
+  });
+
+  final String name;
+  final String language;
+  final int score;
+}
+
 class _OcrCandidate {
   final String text;
   final String rawText;
@@ -101,6 +113,76 @@ class OCRService {
     } catch (e) {
       print('OCR text error: $e');
       return '';
+    }
+  }
+
+  /// Reads the card name from a tightly cropped band around the title.
+  /// Latin is tried first; Japanese/Chinese models run only when Latin finds
+  /// nothing usable, so live scanning stays fast for English cards.
+  Future<OcrNameResult?> scanName(
+    File imageFile, {
+    double imageWidth = 0,
+    double imageHeight = 0,
+  }) async {
+    final latin = await _recognizeName(
+      imageFile,
+      TextRecognitionScript.latin,
+      'en',
+      imageWidth,
+      imageHeight,
+    );
+    if (latin != null) return latin;
+
+    final candidates = await Future.wait([
+      _recognizeName(
+        imageFile,
+        TextRecognitionScript.japanese,
+        'ja',
+        imageWidth,
+        imageHeight,
+      ),
+      _recognizeName(
+        imageFile,
+        TextRecognitionScript.chinese,
+        'zh-cn',
+        imageWidth,
+        imageHeight,
+      ),
+    ]);
+    OcrNameResult? best;
+    for (final candidate in candidates) {
+      if (candidate == null) continue;
+      if (best == null || candidate.score > best.score) best = candidate;
+    }
+    return best;
+  }
+
+  Future<OcrNameResult?> _recognizeName(
+    File imageFile,
+    TextRecognitionScript script,
+    String language,
+    double imageWidth,
+    double imageHeight,
+  ) async {
+    try {
+      final inputImage = InputImage.fromFile(imageFile);
+      final recognized = await _recognizer(script)
+          .processImage(inputImage)
+          .timeout(const Duration(seconds: 12));
+      if (recognized.text.trim().isEmpty) return null;
+      final parsed = _parse(recognized, (width: imageWidth, height: imageHeight));
+      if (parsed == null || parsed.trim().isEmpty) return null;
+      final name = parsed
+          .replaceAll(RegExp(r'\s*#?\d{1,4}\s*/\s*[A-Za-z0-9-]{1,5}\s*$'), '')
+          .trim();
+      if (name.isEmpty) return null;
+      return OcrNameResult(
+        name: name,
+        language: language,
+        score: _score(parsed, language, recognized.text),
+      );
+    } catch (_) {
+      return null;
     }
   }
 

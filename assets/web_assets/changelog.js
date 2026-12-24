@@ -1,6 +1,30 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Skenovanie je bez spúšte: kartu stačí držať v rámiku a appka ju rozpozná sama. Dve zhodné čítania zamrznú snímku a otvoria návrh; spúšť zostáva ako poistka a na výber z galérie.",
+      "Skenovanie je rýchlejšie a neseka: fotka sa dekóduje raz v izoláte, OCR číta iba pásy s názvom a spodnou lištou, vizuálne hľadanie beží na pozadí a pri silnom OCR sa už nespúšťa.",
+      "Obrazovka skenera je zamknutá na výšku (portrét), otáčanie telefónu kartu nerozhodí.",
+      "Rovnaká karta s rovnakým prevedením sa po ďalšom naskenovaní pripočíta ako ďalší kus (×2, ×3…). Počet kusov sa dá upraviť v detaile karty tlačidlami − a +.",
+      "Karty rôznych prevedení sa ukladajú oddelene: Normal, Holo, Reverse Holo, Reverse Holo s Poké Ball / Master Ball, Etched a ďalšie špeciálne vzory. MTG karty majú samostatné prevedenia Normal / Foil / Etched s vlastnými cenami.",
+      "Dočasné hlášky (ceny aktualizované, karta pridaná, skenujem…) boli zrušené. Chyby zostávajú na obrazovke, kým ich neklikneš."
+    ]
+  },
+  {
+    "version": "0.7.0",
+    "date": "2026-12-24",
+    "changes": [
+      "Opravené skenovanie nových kariet: názov sa už nemýli s textom schopnosti (Tera pravidlo) — Jolteon ex z Prismatic Evolutions a ďalšie Tera ex karty sa rozpoznajú.",
+      "Číslo karty a kód setu (napr. „PRE EN 030/131“) sa čítajú samostatným prechodom OCR na spodnej lište karty; presné porovnanie čísla odstránilo zámeny 030 vs 130.",
+      "Hľadanie využíva kód setu (PRE → Prismatic Evolutions) a pri nečitateľnom čísle uprednostní najnovší print namiesto starého.",
+      "Fotka sa orezáva na 95 % šírky; keď prvý odhad nemá číslo alebo názov, appka potichu odfotí až 2 ďalšie snímky a vyberie najlepšiu.",
+      "Pribudlo vizuálne rozpoznávanie (DINOv2-small + index všetkých anglických kariet z TCGdexu): pri odleskoch, holo/reverse vzoroch alebo nečitateľnom texte nájde kartu podľa obrázka a pri úspešnom OCR potvrdí správny print.",
+      "Vizuálny model a index (~33 MB) sa stiahnu raz na pozadí a uložia v appke."
+    ]
+  },
+  {
     "version": "0.6.6",
     "date": "2026-12-13",
     "changes": [

@@ -468,7 +468,7 @@ class CardService {
         final pricing = raw['pricing'];
         final cardmarket = pricing is Map ? pricing['cardmarket'] : null;
         final tcgplayer = pricing is Map ? pricing['tcgplayer'] : null;
-        final price = _variantPrice(pricing, type);
+        final price = _variantPrice(pricing, finish, foil: foil);
         final tcgplayerId = raw['thirdParty'] is Map
             ? (raw['thirdParty'] as Map)['tcgplayer']
             : null;
@@ -479,7 +479,7 @@ class CardService {
         result.add(<String, dynamic>{
           'id': id,
           'finish': finish,
-          'label': _variantLabel(finish, stamps),
+          'label': _variantLabel(finish, stamps, foil),
           'price': price,
           'priceSource': cardmarket is Map && price > 0
               ? 'cardmarket'
@@ -583,12 +583,19 @@ class CardService {
   }
 
   String _variantFinish(String type, String foil) {
-    final fromFoil = _finishFromFoil(foil);
-    if (fromFoil.isNotEmpty) return fromFoil;
-    return _finishFromFoil(type);
+    // The base printing type (normal / reverse / holo) decides the finish;
+    // the foil field carries the special pattern (Poké Ball, Master Ball,
+    // etched...) which is shown in the variant label.
+    final fromType = _finishFromFoil(type);
+    if (fromType.isNotEmpty) return fromType;
+    return _finishFromFoil(foil);
   }
 
-  String _variantLabel(String finish, List<String> stamps) {
+  String _variantLabel(
+    String finish,
+    List<String> stamps, [
+    String foil = '',
+  ]) {
     var label = switch (finish) {
       'normal' => 'Normal',
       'reverse' => 'Reverse Holo',
@@ -612,28 +619,84 @@ class CardService {
     } else if (stamps.isNotEmpty) {
       label = '$label (${stamps.first.replaceAll('-', ' ')})';
     }
+    final pattern = _foilPatternLabel(foil);
+    if (pattern.isNotEmpty &&
+        !label.toLowerCase().contains(pattern.toLowerCase())) {
+      if (finish == 'normal' || finish.isEmpty) {
+        label = pattern;
+      } else {
+        label = '$label – $pattern';
+      }
+    }
     return label;
   }
 
-  double _variantPrice(dynamic pricing, String type) {
+  /// Human label for the extra foil pattern in TCGdex `variants_detailed`
+  /// (Poké Ball / Master Ball reverse holos, etched and other special foils).
+  String _foilPatternLabel(String raw) {
+    final foil = raw.toLowerCase().trim();
+    return switch (foil) {
+      '' ||
+      'normal' ||
+      'nonfoil' ||
+      'non-foil' ||
+      'holo' ||
+      'holofoil' ||
+      'reverse' ||
+      'reverse holo' ||
+      'reverseholofoil' ||
+      'foil' => '',
+      'pokeball' || 'poke-ball' || 'poke ball' => 'Poké Ball',
+      'masterball' || 'master-ball' || 'master ball' => 'Master Ball',
+      'etched' || 'etched foil' => 'Etched',
+      'cracked-ice' || 'crackedice' || 'cracked ice' => 'Cracked Ice',
+      'cosmos' || 'cosmos holo' => 'Cosmos',
+      'rainbow' || 'rainbow rare' || 'rainbow foil' => 'Rainbow',
+      'gold' || 'gold card' || 'gold foil' => 'Gold',
+      'textured' || 'texture' || 'textured foil' => 'Texture',
+      'galaxy' => 'Galaxy',
+      'sparkle' || 'sparkling' => 'Sparkle',
+      'league' || 'league stamp' => 'League',
+      'prerelease' || 'pre-release' => 'Prerelease',
+      'staff' => 'Staff',
+      _ => _titleWords(foil.replaceAll('-', ' ').replaceAll('_', ' ')),
+    };
+  }
+
+  String _titleWords(String value) {
+    return value
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .map((word) => word[0].toUpperCase() + word.substring(1))
+        .join(' ');
+  }
+
+  double _variantPrice(
+    dynamic pricing,
+    String finish, {
+    String foil = '',
+  }) {
     if (pricing is! Map) return 0;
     final cardmarket = pricing['cardmarket'];
     if (cardmarket is Map) {
-      final useHolo = type != 'normal';
-      final average = _number(cardmarket[useHolo ? 'avg-holo' : 'avg']);
-      final trend = _number(cardmarket[useHolo ? 'trend-holo' : 'trend']);
-      final low = _number(cardmarket[useHolo ? 'low-holo' : 'low']);
-      final fallbackAverage = _number(cardmarket[useHolo ? 'avg' : 'avg-holo']);
-      final fallbackTrend = _number(
-        cardmarket[useHolo ? 'trend' : 'trend-holo'],
-      );
-      final fallbackLow = _number(cardmarket[useHolo ? 'low' : 'low-holo']);
-      if (average > 0) return average;
-      if (trend > 0) return trend;
-      if (low > 0) return low;
-      if (fallbackAverage > 0) return fallbackAverage;
-      if (fallbackTrend > 0) return fallbackTrend;
-      if (fallbackLow > 0) return fallbackLow;
+      final special = _foilPatternLabel(foil).isNotEmpty;
+      final useHolo = finish != 'normal' && finish != 'firstEdition' && !special;
+
+      double cardmarketFamily(bool holo) {
+        final suffix = holo ? '-holo' : '';
+        final average = _number(cardmarket['avg$suffix']);
+        final trend = _number(cardmarket['trend$suffix']);
+        final low = _number(cardmarket['low$suffix']);
+        if (average > 0) return average;
+        if (trend > 0) return trend;
+        if (low > 0) return low;
+        return 0;
+      }
+
+      final primary = cardmarketFamily(useHolo);
+      if (primary > 0) return primary;
+      final fallback = cardmarketFamily(!useHolo);
+      if (fallback > 0) return fallback;
     }
 
     final tcgplayer = pricing['tcgplayer'];
@@ -922,27 +985,7 @@ class CardService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return List<Map<String, dynamic>>.from(
-          data['data'].map(
-            (card) => {
-              'id': card['id'],
-              'name': card['name'],
-              'game': 'mtg',
-              'language': 'en',
-              'set': card['set_name'] ?? '',
-              'imageUri': _mtgImage(card),
-              'price': double.tryParse(card['prices']?['usd'] ?? '0') ?? 0.0,
-              'priceSource': 'scryfall',
-              'priceCurrency': 'USD',
-              'rarity': card['rarity'] ?? 'Unknown',
-              'foil': _mtgFinishes(card).any((finish) => finish != 'normal'),
-              'finish': _mtgPrimaryFinish(card),
-              'finishes': _mtgFinishes(card),
-              'number': card['collector_number'] ?? '',
-              'artist': card['artist'] ?? '',
-              'cardType': 'mtg',
-              'detailsLoaded': true,
-            },
-          ),
+          data['data'].map(_mtgCardMap),
         );
       }
     } catch (e) {
@@ -1004,6 +1047,114 @@ class CardService {
     return '';
   }
 
+  Map<String, dynamic> _mtgCardMap(dynamic card) {
+    final variants = _mtgVariants(card);
+    final primary = _primaryMtgVariant(variants);
+    final finish = (primary?['finish'] ?? 'normal').toString();
+    return <String, dynamic>{
+      'id': card['id'],
+      'name': card['name'],
+      'game': 'mtg',
+      'language': 'en',
+      'set': card['set_name'] ?? '',
+      'imageUri': _mtgImage(card),
+      'price': (primary?['price'] as num?)?.toDouble() ?? 0.0,
+      'priceSource': 'scryfall',
+      'priceCurrency': 'USD',
+      'rarity': card['rarity'] ?? 'Unknown',
+      'foil': finish != 'normal',
+      'finish': finish,
+      'finishes': variants.map((variant) => variant['finish']).toSet().toList(),
+      'variants': variants,
+      'variantId': primary?['id']?.toString() ?? '',
+      'variantLabel': primary?['label']?.toString() ?? 'Normal',
+      'number': card['collector_number'] ?? '',
+      'artist': card['artist'] ?? '',
+      'cardType': 'mtg',
+      'detailsLoaded': true,
+    };
+  }
+
+  /// Scryfall lists available print finishes (nonfoil / foil / etched) with
+  /// separate prices. Expose them as selectable variants like Pokémon cards.
+  List<Map<String, dynamic>> _mtgVariants(dynamic card) {
+    if (card is! Map) return <Map<String, dynamic>>[];
+    final rawPrices = card['prices'];
+    final prices = rawPrices is Map
+        ? Map<String, dynamic>.from(rawPrices)
+        : <String, dynamic>{};
+
+    double priceOf(String key) {
+      final raw = prices[key];
+      if (raw is num) return raw.toDouble();
+      if (raw is String) return double.tryParse(raw) ?? 0;
+      return 0;
+    }
+
+    final rawFinishes = _mtgFinishes(card);
+    if (rawFinishes.isEmpty) rawFinishes.add('nonfoil');
+    final result = <Map<String, dynamic>>[];
+    for (final raw in rawFinishes) {
+      final finish = _mtgFinishName(raw);
+      final label = switch (finish) {
+        'normal' => 'Normal',
+        'foil' => 'Foil',
+        'etched' => 'Etched',
+        'glossy' => 'Glossy',
+        _ => _titleWords(raw.replaceAll('-', ' ')),
+      };
+      double price;
+      if (raw == 'nonfoil') {
+        price = priceOf('usd') > 0 ? priceOf('usd') : priceOf('usd_foil');
+      } else if (raw == 'foil') {
+        price = priceOf('usd_foil') > 0 ? priceOf('usd_foil') : priceOf('usd');
+      } else if (raw == 'etched') {
+        price = priceOf('usd_etched') > 0
+            ? priceOf('usd_etched')
+            : (priceOf('usd_foil') > 0 ? priceOf('usd_foil') : priceOf('usd'));
+      } else {
+        final specific = priceOf('usd_$raw');
+        price = specific > 0 ? specific : priceOf('usd');
+      }
+      result.add(<String, dynamic>{
+        'id': 'mtg_$raw',
+        'finish': finish,
+        'label': label,
+        'price': price,
+        'priceSource': price > 0 ? 'scryfall' : '',
+        'priceCurrency': 'USD',
+        'image': _mtgImage(card),
+        'type': raw,
+        'foil': '',
+        'stamp': const <String>[],
+        'priceHistory': const <Map<String, dynamic>>[],
+      });
+    }
+    return result;
+  }
+
+  String _mtgFinishName(String raw) {
+    return switch (raw.toLowerCase()) {
+      'nonfoil' || 'normal' => 'normal',
+      'foil' => 'foil',
+      'etched' => 'etched',
+      'glossy' => 'glossy',
+      _ => raw.toLowerCase(),
+    };
+  }
+
+  Map<String, dynamic>? _primaryMtgVariant(
+    List<Map<String, dynamic>> variants,
+  ) {
+    if (variants.isEmpty) return null;
+    for (final preferred in const ['normal', 'foil', 'etched', 'glossy']) {
+      for (final variant in variants) {
+        if (variant['finish'] == preferred) return variant;
+      }
+    }
+    return variants.first;
+  }
+
   List<String> _mtgFinishes(dynamic card) {
     final raw = card is Map ? card['finishes'] : null;
     if (raw is! List) return <String>[];
@@ -1011,13 +1162,5 @@ class CardService {
         .map((finish) => finish.toString().toLowerCase())
         .where((finish) => finish.isNotEmpty)
         .toList();
-  }
-
-  String _mtgPrimaryFinish(dynamic card) {
-    final finishes = _mtgFinishes(card);
-    for (final preferred in const ['foil', 'etched', 'glossy', 'normal']) {
-      if (finishes.contains(preferred)) return preferred;
-    }
-    return finishes.isNotEmpty ? finishes.first : '';
   }
 }

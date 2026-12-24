@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:raritio/services/card_text_parser.dart';
 import 'package:raritio/services/ocr_service.dart';
@@ -12,55 +13,67 @@ class BridgeService {
   /// Processes an image and returns `{text, language}` for the web UI, or
   /// `{error}` when OCR could not run at all.
   ///
-  /// The collector number and the printed set code are read in a separate pass
-  /// over the bottom strip of the card, where small print is hard to read on
-  /// holo and reverse holo cards.
+  /// The photo is decoded once in a background isolate. The collector number
+  /// and the printed set code are read in a separate pass over the bottom
+  /// strip of the card, where small print is hard to read on holo and reverse
+  /// holo cards.
   Future<Map<String, dynamic>?> scanImagePath(
     String path, {
     bool cropToFrame = true,
     double widthFraction = 0.95,
     bool keepCrop = false,
   }) async {
-    File? cropped;
-    File? gray;
-    File? strip;
+    File? cropFile;
+    File? grayFile;
+    File? stripFile;
     try {
+      Uint8List? cropJpeg;
       if (cropToFrame) {
-        cropped = await _scanImageService.prepareForOcr(
+        final prepared = await _scanImageService.prepareImages(
           path,
           widthFraction: widthFraction,
         );
+        if (prepared != null) {
+          cropJpeg = prepared.cropJpeg;
+          cropFile = File('$path.crop.jpg');
+          await cropFile.writeAsBytes(prepared.cropJpeg, flush: true);
+          stripFile = File('$path.strip.jpg');
+          await stripFile.writeAsBytes(prepared.stripJpeg, flush: true);
+        }
       }
-      final source = cropped ?? File(path);
-      OcrScanResult? result = await _ocrService.scanImage(source);
+      final source = cropFile ?? File(path);
+      final sourcePath = source.path;
+
+      OcrScanResult? result;
+      try {
+        result = await _ocrService.scanImage(File(sourcePath));
+      } catch (e) {
+        print('OCR main pass failed: $e');
+      }
       var text = result?.text ?? '';
 
       // Glare or holo patterns can hide the name in the colour pass. One
-      // grayscale pass recovers many of those cards.
-      if (text.isEmpty && cropToFrame) {
-        gray = await _scanImageService.prepareForOcr(
-          path,
-          widthFraction: widthFraction,
-          grayscale: true,
-        );
-        if (gray != null) {
-          final grayResult = await _ocrService.scanImage(gray);
-          if (grayResult != null && grayResult.text.isNotEmpty) {
-            result = grayResult;
-            text = grayResult.text;
-          }
+      // grayscale pass over the already cropped card recovers many of those.
+      if (text.isEmpty && cropToFrame && cropJpeg != null) {
+        final grayBytes = await _scanImageService.grayscaleJpeg(cropJpeg);
+        if (grayBytes != null) {
+          grayFile = File('$path.gray.jpg');
+          await grayFile.writeAsBytes(grayBytes, flush: true);
+          try {
+            final grayResult = await _ocrService.scanImage(grayFile);
+            if (grayResult != null && grayResult.text.isNotEmpty) {
+              result = grayResult;
+              text = grayResult.text;
+            }
+          } catch (_) {}
         }
       }
 
       // Dedicated pass on the bottom strip: set code + collector number.
       var stripText = '';
-      if (cropToFrame) {
+      if (stripFile != null) {
         try {
-          strip = await _scanImageService.prepareStrip(
-            path,
-            widthFraction: widthFraction,
-          );
-          if (strip != null) stripText = await _ocrService.scanText(strip);
+          stripText = await _ocrService.scanText(stripFile);
         } catch (_) {
           // The strip pass is optional; the main OCR still works.
         }
@@ -93,22 +106,22 @@ class BridgeService {
         'stripText': stripText,
         'setCode': setCode,
         'number': number,
-        if (keepCrop && cropped != null) 'cropPath': cropped.path,
+        if (keepCrop && cropFile != null) 'cropPath': cropFile.path,
       };
     } catch (e) {
       print("Error during OCR: $e");
       return <String, dynamic>{'error': e.toString()};
     } finally {
-      for (final file in [gray, strip]) {
+      for (final file in [grayFile, stripFile]) {
         if (file != null) {
           try {
             if (await file.exists()) await file.delete();
           } catch (_) {}
         }
       }
-      if (cropped != null && !keepCrop) {
+      if (cropFile != null && !keepCrop) {
         try {
-          if (await cropped.exists()) await cropped.delete();
+          if (await cropFile.exists()) await cropFile.delete();
         } catch (_) {}
       }
     }

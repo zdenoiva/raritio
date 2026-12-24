@@ -61,6 +61,7 @@ const FALLBACK_IMAGE = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://ww
 let cardModalReturnTo = null;
 // Card currently shown in the preview modal
 let previewCardId = null;
+let previewCardKey = '';
 let isScanning = false;
 let searchFromScan = false;
 let scanGame = 'all';
@@ -86,6 +87,7 @@ let holoLastOrientation = { beta: 0, gamma: 0, known: false };
 let lastBinderLikesAt = {};
 let lastBinderLikesSignature = {};
 let finishOptionsCardId = null;
+let finishOptionsCardKey = '';
 let gradingConfigured = false;
 let pendingGradingSetupCardId = '';
 let onboardingActive = false;
@@ -210,8 +212,73 @@ function normalizeHistory(value) {
         .slice(-60);
 }
 
+function variantKeyOf(card) {
+    if (!card) return 'normal';
+    const game = String(card.game || 'pokemon').toLowerCase();
+    const finish = normalizeFinish(card.finish) || primaryFinish(card);
+    // MTG finishes (normal / foil / etched) are already unique, so they key
+    // both old saved cards and new Scryfall variants the same way.
+    if (game === 'mtg') return finish || 'normal';
+    const explicit = String(card.variantId || '').trim();
+    if (explicit) return explicit;
+    return finish || 'normal';
+}
+
+function cardEntryKey(card) {
+    return `${card && card.game || 'pokemon'}:${normalizeLanguage(card && card.language)}:${card && card.id}:${variantKeyOf(card)}`;
+}
+
+// A binder slot is one card + one variant. The same card in normal, holo,
+// reverse or a stamped reverse (Poké Ball / Master Ball) is a separate slot.
 function cardKey(card) {
-    return `${card.game || 'pokemon'}:${normalizeLanguage(card.language)}:${card.id}`;
+    return cardEntryKey(card);
+}
+
+function cardQuantity(card) {
+    const value = Math.floor(Number(card && card.quantity));
+    return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+function binderCardCount(binder) {
+    if (!binder || !Array.isArray(binder.cards)) return 0;
+    return binder.cards.reduce((sum, card) => sum + cardQuantity(card), 0);
+}
+
+function binderTotalValue(binder) {
+    if (!binder || !Array.isArray(binder.cards)) return 0;
+    return binder.cards.reduce(
+        (sum, card) => sum + cardEurValue(card) * cardQuantity(card),
+        0
+    );
+}
+
+function cardMatchesVariant(card, variantId, finish) {
+    const wantedId = String(variantId || '').trim();
+    const wantedFinish = normalizeFinish(finish);
+    if (wantedId) {
+        if (String(card.variantId || '') === wantedId) return true;
+        if (!card.variantId && wantedFinish &&
+            normalizeFinish(card.finish || primaryFinish(card)) === wantedFinish) {
+            return true;
+        }
+        return false;
+    }
+    if (wantedFinish) {
+        return normalizeFinish(card.finish || primaryFinish(card)) === wantedFinish;
+    }
+    return true;
+}
+
+function cardNodesFor(cardId, entryKey = '') {
+    const result = [];
+    cardNodes.forEach((nodes, key) => {
+        if (entryKey) {
+            if (key === entryKey) result.push(...nodes);
+        } else if (key === cardId || key.startsWith(`${cardId}:`)) {
+            result.push(...nodes);
+        }
+    });
+    return result;
 }
 
 function gameLabel(game) {
@@ -294,19 +361,22 @@ function finishList(card) {
 }
 
 function primaryFinish(card) {
-    if (card && card.variantId && card.finish) {
-        return normalizeFinish(card.finish);
-    }
+    const explicit = normalizeFinish(card && card.finish);
+    if (explicit) return explicit;
     const list = finishList(card);
     for (const preferred of ['rainbow', 'gold', 'cosmos', 'textured', 'etched', 'holo', 'foil', 'normal', 'reverse', 'firstEdition']) {
         if (list.includes(preferred)) return preferred;
     }
-    return normalizeFinish(card.finish);
+    return '';
 }
 
 function finishLabel(card) {
     const finish = primaryFinish(card);
-    if (!finish || finish === 'normal') return '';
+    const variant = String(card && card.variantLabel || '').trim();
+    if ((!finish || finish === 'normal') && (!variant || variant === 'Normal')) {
+        return '';
+    }
+    if (variant && variant !== 'Normal') return variant;
     const labels = {
         firstEdition: '1st Edition',
         reverse: 'Reverse Holo',
@@ -346,7 +416,7 @@ function cardVariantLabel(card) {
 
 function renderFinishCard(card) {
     return `
-        <button class="detail-card detail-card-action" onclick="showFinishOptions('${escapeHtml(card.id)}')">
+        <button class="detail-card detail-card-action" onclick="showFinishOptions('${escapeHtml(card.id)}', '${escapeHtml(cardEntryKey(card))}')">
             <span class="detail-card-label">Prevedenie</span>
             <span class="detail-card-value">${escapeHtml(cardVariantLabel(card))}</span>
             <span class="detail-card-chevron" aria-hidden="true">⌄</span>
@@ -372,10 +442,21 @@ function cardFinishOptions(card) {
     }));
 }
 
-function showFinishOptions(cardId) {
-    const card = findCardForImage(cardId);
+function showFinishOptions(cardId, entryKey = '') {
+    const binder = getCurrentBinder();
+    const isSearchPreview = cardModalReturnTo === 'search' && previewCardId === cardId;
+    let card = null;
+    if (isSearchPreview) {
+        card = (state.searchResults || []).find(item => item.id === cardId && (!entryKey || cardEntryKey(item) === entryKey)) ||
+            (state.searchResults || []).find(item => item.id === cardId);
+    }
+    if (!card && binder && entryKey) {
+        card = binder.cards.find(item => cardEntryKey(item) === entryKey);
+    }
+    if (!card) card = findCardForImage(cardId);
     if (!card) return;
     finishOptionsCardId = cardId;
+    finishOptionsCardKey = entryKey || cardEntryKey(card);
     const options = cardFinishOptions(card);
     const list = document.getElementById('finish-options-list');
     if (!list) return;
@@ -397,7 +478,7 @@ function showFinishOptions(cardId) {
                 : '';
             return `
                 <button class="finish-option ${active ? 'active' : ''}"
-                        onclick="selectCardVariant('${escapeHtml(cardId)}', '${escapeHtml(variant.id || '')}', '${escapeHtml(variant.finish)}')">
+                        onclick="selectCardVariant('${escapeHtml(cardId)}', '${escapeHtml(variant.id || '')}', '${escapeHtml(variant.finish)}', '${escapeHtml(finishOptionsCardKey)}')">
                     <span class="finish-option-copy">
                         <strong>${escapeHtml(variant.label)}</strong>
                         <small>${price}${source}</small>
@@ -415,52 +496,111 @@ function closeFinishOptions(event) {
     const modal = document.getElementById('finish-options-modal');
     if (modal) modal.classList.remove('active');
     finishOptionsCardId = null;
+    finishOptionsCardKey = '';
 }
 
-function selectCardVariant(cardId, variantId, fallbackFinish = '') {
-    const sourceCard = findCardForImage(cardId);
-    if (!sourceCard) return;
-    const sourceVariant = (sourceCard.variants || []).find(variant => variant.id === variantId);
-    if (!sourceVariant && !fallbackFinish) return;
+function selectCardVariant(cardId, variantId, fallbackFinish = '', entryKey = '') {
+    const binder = getCurrentBinder();
+    const key = entryKey || finishOptionsCardKey;
+    const isSearchPreview = cardModalReturnTo === 'search' && previewCardId === cardId;
 
-    const updated = updateCardEverywhere(cardId, card => {
-        const variant = (card.variants || []).find(item => item.id === variantId) ||
+    let card = null;
+    let binderIndex = -1;
+    if (!isSearchPreview && binder) {
+        if (key) {
+            binderIndex = binder.cards.findIndex(item => cardEntryKey(item) === key);
+        }
+        if (binderIndex < 0) binderIndex = binder.cards.findIndex(item => item.id === cardId);
+        if (binderIndex >= 0) card = binder.cards[binderIndex];
+    }
+
+    if (!card) {
+        const searchCard =
+            (state.searchResults || []).find(item => item.id === cardId && (!key || cardEntryKey(item) === key)) ||
+            (state.searchResults || []).find(item => item.id === cardId);
+        if (!searchCard) return;
+        const variant = (searchCard.variants || []).find(item => item.id === variantId) ||
             (fallbackFinish ? {
+                id: variantId || '',
                 finish: fallbackFinish,
                 label: finishLabelValue(fallbackFinish),
                 price: 0,
                 priceSource: '',
-                priceCurrency: card.priceCurrency || 'USD'
+                priceCurrency: searchCard.priceCurrency || 'USD',
+                preservePrice: true
             } : null);
         if (!variant) return;
-        card.finish = variant.finish;
-        card.finishes = [variant.finish];
-        card.variantId = variant.id || '';
-        card.variantLabel = variant.label || finishLabelValue(variant.finish);
-        card.foil = variant.finish !== 'normal' && variant.finish !== 'firstEdition';
-        if (Number(variant.price) > 0) {
-            card.currentPrice = Number(variant.price);
-            card.priceSource = variant.priceSource || 'cardmarket';
-            card.priceCurrency = variant.priceCurrency || 'EUR';
-        } else if (!variant.preservePrice) {
-            card.currentPrice = 0;
-            card.priceSource = '';
+        applyVariantToCard(searchCard, variant);
+        handleSearchResults(state.searchResults);
+        const updated = state.searchResults.find(item => item.id === cardId) || searchCard;
+        previewCardKey = cardEntryKey(updated);
+        if (previewCardId === cardId && cardModalReturnTo === 'search') {
+            renderPreview(updated);
         }
-        if (variant.image) card.imageUri = variant.image;
-        if (Array.isArray(variant.priceHistory)) {
-            card.priceHistory = variant.priceHistory;
-        }
-    });
-    if (!updated) return;
+        closeFinishOptions();
+        return;
+    }
+
+    const variant = (card.variants || []).find(item => item.id === variantId) ||
+        (fallbackFinish ? {
+            id: variantId || '',
+            finish: fallbackFinish,
+            label: finishLabelValue(fallbackFinish),
+            price: 0,
+            priceSource: '',
+            priceCurrency: card.priceCurrency || 'USD'
+        } : null);
+    if (!variant) return;
+    applyVariantToCard(card, variant);
+
+    // Changing to a variant that is already in this binder merges the copies
+    // instead of creating two identical slots.
+    const newKey = cardEntryKey(card);
+    const duplicateIndex = binder.cards.findIndex(
+        (other, i) => i !== binderIndex && cardEntryKey(other) === newKey
+    );
+    let activeKey = newKey;
+    if (duplicateIndex >= 0) {
+        const duplicate = binder.cards[duplicateIndex];
+        duplicate.quantity = cardQuantity(duplicate) + cardQuantity(card);
+        duplicate.lastUpdated = new Date().toISOString();
+        binder.cards.splice(binderIndex, 1);
+        activeKey = cardEntryKey(duplicate);
+    }
 
     saveState();
+    cleanupOrphanData();
+    renderBinderSelector();
     renderBinder();
     if (document.getElementById('binder-modal').classList.contains('active')) {
         renderBinderPicker();
     }
-    refreshOpenCardDetail(cardId);
     closeFinishOptions();
-    showToast(`Prevedenie zmenené na ${sourceVariant?.label || finishLabelValue(fallbackFinish)}.`);
+    if (previewCardId === cardId) {
+        showCardDetails(cardId, true, activeKey);
+    }
+}
+
+function applyVariantToCard(card, variant) {
+    card.finish = variant.finish;
+    card.finishes = [variant.finish];
+    card.variantId = variant.id || '';
+    card.variantLabel = variant.label || finishLabelValue(variant.finish);
+    card.foil = variant.finish !== 'normal' && variant.finish !== 'firstEdition';
+    if (Number(variant.price) > 0) {
+        card.currentPrice = Number(variant.price);
+        card.price = Number(variant.price);
+        card.priceSource = variant.priceSource || 'cardmarket';
+        card.priceCurrency = variant.priceCurrency || 'EUR';
+    } else if (!variant.preservePrice) {
+        card.currentPrice = 0;
+        card.price = 0;
+        card.priceSource = '';
+    }
+    if (variant.image) card.imageUri = variant.image;
+    if (Array.isArray(variant.priceHistory)) {
+        card.priceHistory = variant.priceHistory;
+    }
 }
 
 let usdEurRate = (() => {
@@ -587,6 +727,9 @@ function sharedBinderSnapshot(binder) {
                 imageUri: imageUri.startsWith('data:') ? '' : imageUri,
                 finish: String(card.finish || ''),
                 finishes: Array.isArray(card.finishes) ? card.finishes : [],
+                variantId: String(card.variantId || ''),
+                variantLabel: String(card.variantLabel || ''),
+                quantity: cardQuantity(card),
                 number: String(card.number || ''),
                 artist: String(card.artist || ''),
                 addedAt: String(card.addedAt || '')
@@ -611,8 +754,8 @@ function syncSharedBinders() {
             localId: binder.id,
             name: binder.name,
             snapshot: sharedBinderSnapshot(binder),
-            cardCount: binder.cards.length,
-            totalValue: binder.cards.reduce((sum, card) => sum + cardEurValue(card), 0)
+            cardCount: binderCardCount(binder),
+            totalValue: binderTotalValue(binder)
         }));
     if (binders.length === 0) return;
     try {
@@ -624,7 +767,7 @@ function syncSharedBinders() {
 
 function openShared() {
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
     updateNav('nav-shared');
@@ -670,7 +813,7 @@ function setUnreadNotifications(count) {
 
 function openNotifications() {
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
     window.flutterBridge.postMessage('openNotifications:');
@@ -680,7 +823,7 @@ function shareBinderFromActions() {
     const binder = state.binders.find(item => item.id === binderActionsId);
     if (!binder) return;
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
     const snapshot = sharedBinderSnapshot(binder);
@@ -690,8 +833,8 @@ function shareBinderFromActions() {
         token: binder.sharedToken || '',
         name: binder.name,
         snapshot,
-        cardCount: binder.cards.length,
-        totalValue: binder.cards.reduce((sum, card) => sum + cardEurValue(card), 0)
+        cardCount: binderCardCount(binder),
+        totalValue: binderTotalValue(binder)
     }));
 }
 
@@ -733,7 +876,7 @@ function handleSharedStopped(sharedId) {
 }
 
 function handleSharedError(message) {
-    showToast(String(message || 'Zdieľanie zlyhalo.'));
+    showErrorToast(String(message || 'Zdieľanie zlyhalo.'));
 }
 
 function requestBinderLikes(force = false) {
@@ -777,7 +920,7 @@ function handleSharedBinderSummaries(list) {
 
 function openSharedBinderFromPicker(sharedId) {
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
     closeBinderPicker();
@@ -819,6 +962,17 @@ function normalizeCard(card) {
         ? normalizedHistory.filter(point =>
             point.price <= price * 20 && point.price >= price * 0.05)
         : normalizedHistory;
+    let normalizedFinish = normalizeFinish(card.finish);
+    const normalizedVariantId = String(card.variantId || '');
+    let normalizedVariantLabel = String(card.variantLabel || '');
+    const activeVariant = variants.find(variant => variant.id && variant.id === normalizedVariantId);
+    if (activeVariant) {
+        if (!normalizedFinish) normalizedFinish = activeVariant.finish;
+        if (!normalizedVariantLabel) normalizedVariantLabel = activeVariant.label;
+    }
+    if (normalizedFinish && !finishes.includes(normalizedFinish)) {
+        finishes.unshift(normalizedFinish);
+    }
     return {
         ...card,
         id: String(card.id || ''),
@@ -829,12 +983,13 @@ function normalizeCard(card) {
         currentPrice: Number.isFinite(price) ? price : 0,
         imageUri: String(card.imageUri || ''),
         rarity: normalizeRarity(card.rarity),
-        foil: card.foil === true || card.foil === 'true' || card.foil === 1 ||
-            finishes.some(finish => finish !== 'normal'),
-        finish: normalizeFinish(card.finish),
+        foil: normalizedFinish
+            ? normalizedFinish !== 'normal' && normalizedFinish !== 'firstEdition'
+            : finishes.some(finish => finish !== 'normal' && finish !== 'firstEdition'),
+        finish: normalizedFinish,
         finishes,
-        variantId: String(card.variantId || ''),
-        variantLabel: String(card.variantLabel || ''),
+        variantId: normalizedVariantId,
+        variantLabel: normalizedVariantLabel,
         variants,
         number: String(card.number || ''),
         artist: String(card.artist || ''),
@@ -855,7 +1010,8 @@ function normalizeCard(card) {
                     price: Number(grade.price)
                 }))
             : [],
-        priceHistory
+        priceHistory: normalizeHistory(card.priceHistory),
+        quantity: Math.max(1, Math.floor(Number(card.quantity) || 1))
     };
 }
 
@@ -1024,6 +1180,8 @@ function cardTileHtml(card, options = {}) {
     const index = Number(options.index) || 0;
     const total = Number(options.total) || 0;
     const cardId = escapeHtml(card.id);
+    const entryKey = escapeHtml(cardEntryKey(card));
+    const quantity = cardQuantity(card);
     const binder = getCurrentBinder();
     const binderLike = binder && binder.sharedId
         ? (state.binderLikes[binder.sharedId] || {})[card.id]
@@ -1035,11 +1193,13 @@ function cardTileHtml(card, options = {}) {
     return `
         <div class="card-item rarity-${rarity} ${glow ? 'glow' : ''} game-${gameClassValue} ${reorder ? 'reorder-mode' : ''}"
              data-card-id="${cardId}"
+             data-card-key="${entryKey}"
              style="--rarity-color:${color}"
              title="${escapeHtml(card.rarity || '')}">
             <div class="card-badges">
                 <div class="card-badges-left">
                     ${state.settings.gameBadges ? `<span class="badge-game ${gameClassValue}">${game}</span>` : ''}
+                    ${quantity > 1 ? `<span class="badge-quantity" title="Počet kusov" style="background:rgba(0,0,0,0.78);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:999px;padding:2px 7px;font-size:11px;font-weight:800;line-height:1.2;">×${quantity}</span>` : ''}
                     ${card.customImage ? '<span class="badge-custom">Custom</span>' : ''}
                     ${gradingValue > 0 ? `<span class="badge-graded" title="Ohodnotená karta">G ${formatGrade(gradingValue)}</span>` : (gradingBusy ? '<span class="badge-graded processing" title="Hodnotenie prebieha">G…</span>' : '')}
                 </div>
@@ -1082,9 +1242,7 @@ function cardTileHtml(card, options = {}) {
 
 function updateBinderTotal() {
     const binder = getCurrentBinder();
-    const total = binder
-        ? binder.cards.reduce((sum, card) => sum + cardEurValue(card), 0)
-        : 0;
+    const total = binder ? binderTotalValue(binder) : 0;
     const totalElement = document.getElementById('total-value');
     if (totalElement) totalElement.innerText = formatEur(total);
 }
@@ -1094,10 +1252,10 @@ function indexCardNodes() {
     const grid = document.getElementById('card-grid');
     if (!grid) return;
     grid.querySelectorAll('.card-item').forEach(node => {
-        const id = node.dataset.cardId;
-        if (!id) return;
-        if (!cardNodes.has(id)) cardNodes.set(id, []);
-        cardNodes.get(id).push(node);
+        const key = node.dataset.cardKey || node.dataset.cardId;
+        if (!key) return;
+        if (!cardNodes.has(key)) cardNodes.set(key, []);
+        cardNodes.get(key).push(node);
     });
 }
 
@@ -1432,8 +1590,8 @@ function renderBinderPicker() {
 
     container.innerHTML = state.binders.map(binder => {
         const isCurrent = binder.id === state.currentBinderId;
-        const count = binder.cards.length;
-        const total = binder.cards.reduce((sum, card) => sum + cardEurValue(card), 0);
+        const count = binderCardCount(binder);
+        const total = binderTotalValue(binder);
         const binderId = escapeHtml(binder.id);
 
         return `
@@ -1589,7 +1747,7 @@ function saveBinderName() {
     const input = document.getElementById('binder-name-input');
     const name = input ? input.value.trim() : '';
     if (!name) {
-        showToast('Zadaj názov balíka.');
+        showErrorToast('Zadaj názov balíka.');
         if (input) input.focus();
         return;
     }
@@ -1668,8 +1826,13 @@ function renderBinderActions() {
     const container = document.getElementById('binder-actions-content');
     if (!binder || !container) return;
 
-    const pokemonCount = binder.cards.filter(card => gameClass(card.game) === 'pokemon').length;
-    const mtgCount = binder.cards.filter(card => gameClass(card.game) === 'mtg').length;
+    const pokemonCount = binder.cards
+        .filter(card => gameClass(card.game) === 'pokemon')
+        .reduce((sum, card) => sum + cardQuantity(card), 0);
+    const mtgCount = binder.cards
+        .filter(card => gameClass(card.game) === 'mtg')
+        .reduce((sum, card) => sum + cardQuantity(card), 0);
+    const totalCount = binderCardCount(binder);
     container.innerHTML = `
         <div class="binder-actions-summary">
             <div class="binder-actions-name-row">
@@ -1681,7 +1844,7 @@ function renderBinderActions() {
                     </svg>
                 </button>
             </div>
-            <div class="binder-actions-meta">${binder.cards.length} ${cardCountLabel(binder.cards.length)} · ${pokemonCount} Pokémon · ${mtgCount} MTG</div>
+            <div class="binder-actions-meta">${totalCount} ${cardCountLabel(totalCount)} · ${pokemonCount} Pokémon · ${mtgCount} MTG</div>
         </div>
         <div class="settings-section">
             <div class="settings-section-title">Zdieľanie</div>
@@ -1760,7 +1923,7 @@ function addAllCardsByGame(game) {
     });
 
     if (added === 0) {
-        showToast(game === 'mtg' ? 'V kolekcii nie sú ďalšie MTG karty.' : 'V kolekcii nie sú ďalšie Pokémon karty.');
+        showErrorToast(game === 'mtg' ? 'V kolekcii nie sú ďalšie MTG karty.' : 'V kolekcii nie sú ďalšie Pokémon karty.');
         return;
     }
 
@@ -1778,7 +1941,7 @@ function moveCardsByGame(game) {
 
     const matching = binder.cards.filter(card => gameClass(card.game) === game);
     if (matching.length === 0) {
-        showToast(game === 'mtg' ? 'V balíku nie sú MTG karty.' : 'V balíku nie sú Pokémon karty.');
+        showErrorToast(game === 'mtg' ? 'V balíku nie sú MTG karty.' : 'V balíku nie sú Pokémon karty.');
         return;
     }
 
@@ -1815,7 +1978,7 @@ function emptyBinder() {
             renderBinderSelector();
             renderBinder();
             closeBinderActions();
-            showToast(`Balík ${binder.name} je prázdny.`);
+            showErrorToast(`Balík ${binder.name} je prázdny.`);
         }
     );
 }
@@ -2414,7 +2577,7 @@ function refreshOpenCardDetail(cardId) {
         const preview = state.searchResults.find(card => card.id === cardId);
         if (preview) renderPreview(preview);
     } else {
-        showCardDetails(cardId, true);
+        showCardDetails(cardId, true, previewCardKey);
     }
 }
 
@@ -2422,7 +2585,7 @@ function captureCustomCardImage(cardId) {
     const card = findCardForImage(cardId);
     if (!card) return;
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
 
@@ -2472,14 +2635,14 @@ function handleCustomCardImageCancelled(cardId) {
 
 function handleCustomCardImageError(cardId) {
     refreshOpenCardDetail(cardId);
-    showToast('Fotku sa nepodarilo upraviť. Skús to znova.');
+    showErrorToast('Fotku sa nepodarilo upraviť. Skús to znova.');
 }
 
 function reloadCardImage(cardId) {
     const card = findCardForImage(cardId);
     if (!card) return;
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
 
@@ -2531,7 +2694,7 @@ function handleCardImageReload(cardId, imageUri) {
                 const preview = state.searchResults.find(card => card.id === cardId);
                 if (preview) renderPreview(preview);
             } else {
-                showCardDetails(cardId, true);
+                showCardDetails(cardId, true, previewCardKey);
             }
         }
     }
@@ -2545,7 +2708,7 @@ function handleCardImageReloadError(cardId) {
         button.innerText = 'Obnoviť obrázok';
         button.classList.remove('hidden');
     }
-    showToast('Obrázok karty sa nepodarilo načítať.');
+    showErrorToast('Obrázok karty sa nepodarilo načítať.');
 }
 
 function renderGradePrices(card) {
@@ -2719,7 +2882,7 @@ function startCardGrading(cardId) {
     const card = findCardForImage(cardId) || state.binders.flatMap(b => b.cards).find(c => c.id === cardId);
     if (!card) return;
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
     if (!gradingConfigured) {
@@ -2765,7 +2928,7 @@ function handleGradingError(cardId, message) {
     saveState();
     renderBinder(true);
     refreshOpenCardDetail(cardId);
-    showToast(text);
+    showErrorToast(text);
 }
 
 let gradingReadyCardId = '';
@@ -2777,12 +2940,12 @@ function handleGradingResult(cardId, result, openDetail = false) {
         card.grading = { ...result, status: 'done', grade };
     });
     if (!updated) {
-        showToast('Karta už nie je v zbierke, hodnotenie sa neuložilo.');
+        showErrorToast('Karta už nie je v zbierke, hodnotenie sa neuložilo.');
         return;
     }
     saveState();
     renderBinder(true);
-    if (previewCardId === cardId) showCardDetails(cardId, true);
+    if (previewCardId === cardId) showCardDetails(cardId, true, previewCardKey);
     if (openDetail) {
         openGradedCard(cardId);
     } else {
@@ -2888,11 +3051,11 @@ function saveGradingToken() {
     const input = document.getElementById('grading-token-input');
     const token = input ? input.value.trim() : '';
     if (!token) {
-        showToast('Vlož Ximilar API token.');
+        showErrorToast('Vlož Ximilar API token.');
         return;
     }
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
     window.flutterBridge.postMessage('saveGradingToken:' + JSON.stringify({ token }));
@@ -3016,7 +3179,7 @@ function handlePriceCharting(cardId, data, language = null, game = null) {
     recordValueSnapshotsDebounced();
     saveStateDebounced();
 
-    const nodes = cardNodes.get(cardId) || [];
+    const nodes = cardNodesFor(cardId, previewCardKey);
     nodes.forEach(node => {
         const priceNode = node.querySelector('.card-price');
         if (priceNode) priceNode.innerText = formatCardPrice(updatedCard);
@@ -3038,7 +3201,7 @@ function handlePriceCharting(cardId, data, language = null, game = null) {
             const card = state.searchResults.find(item => item.id === cardId);
             if (card) renderPreview(card);
         } else {
-            showCardDetails(cardId, true);
+            showCardDetails(cardId, true, previewCardKey);
         }
     }
 
@@ -3073,7 +3236,7 @@ function handlePriceChartingError(cardId, language = null, game = null) {
             const card = state.searchResults.find(item => item.id === cardId);
             if (card) renderPreview(card);
         } else {
-            showCardDetails(cardId, true);
+            showCardDetails(cardId, true, previewCardKey);
         }
     }
 }
@@ -3148,12 +3311,17 @@ function attachHoloTilt() {
 }
 
 // --- Card Details ---
-function showCardDetails(cardId, preserveScroll = false) {
+function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
     const binder = getCurrentBinder();
     if (!binder) return;
 
-    const card = binder.cards.find(c => c.id === cardId);
+    let card = entryKey
+        ? binder.cards.find(c => c.id === cardId && cardEntryKey(c) === entryKey)
+        : null;
+    if (!card && !entryKey) card = binder.cards.find(c => c.id === cardId);
+    if (!card) card = binder.cards.find(c => c.id === cardId);
     if (!card) return;
+    const cardKeyValue = cardEntryKey(card);
 
     const modal = document.getElementById('card-modal');
     const modalContent = modal ? modal.querySelector('.modal-content') : null;
@@ -3167,6 +3335,7 @@ function showCardDetails(cardId, preserveScroll = false) {
         requestPriceCharting(card);
     }
 
+    const qtyButtonStyle = 'width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:inherit;font-size:16px;font-weight:800;line-height:1;cursor:pointer;';
     const content = document.getElementById('card-detail-content');
     content.innerHTML = `
         ${cardVisualHtml(card)}
@@ -3183,6 +3352,14 @@ function showCardDetails(cardId, preserveScroll = false) {
             <div class="detail-card"><span class="detail-card-label">Číslo</span><span class="detail-card-value">${escapeHtml(card.number || '-')}</span></div>
             <div class="detail-card"><span class="detail-card-label">Autor</span><span class="detail-card-value">${escapeHtml(card.artist || '-')}</span></div>
             <div class="detail-card"><span class="detail-card-label">Cena</span><span class="detail-card-value price" id="detail-price">${formatCardPrice(card)}</span></div>
+            <div class="detail-card detail-card-quantity">
+                <span class="detail-card-label">Počet kusov</span>
+                <span class="detail-card-value" style="display:flex;align-items:center;gap:8px;">
+                    <button type="button" aria-label="Znížiť počet" style="${qtyButtonStyle}" onclick="adjustCardQuantity('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}', -1)">−</button>
+                    <strong>${cardQuantity(card)}×</strong>
+                    <button type="button" aria-label="Zvýšiť počet" style="${qtyButtonStyle}" onclick="adjustCardQuantity('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}', 1)">+</button>
+                </span>
+            </div>
             <div class="detail-card"><span class="detail-card-label">Cena gradingu</span><span class="detail-card-value grading-max-value">${gradingPriceHtml(card)}</span></div>
             <div class="detail-card"><span class="detail-card-label">Zdroj ceny</span><span class="detail-card-value">${escapeHtml(priceSourceLabel(card))}</span></div>
         </div>
@@ -3193,11 +3370,12 @@ function showCardDetails(cardId, preserveScroll = false) {
             <div class="binder-picker-title">Zaradenie do balíkov</div>
             ${renderMembershipCheckboxes(card)}
         </div>
-        <button class="btn-danger" onclick="removeCardFromBinder('${card.id}')">Odstrániť z tohto balíka</button>
+        <button class="btn-danger" onclick="removeCardFromBinder('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}')">Odstrániť z tohto balíka</button>
     `;
 
     cardModalReturnTo = null;
     previewCardId = card.id;
+    previewCardKey = cardKeyValue;
 
     if (preserveScroll && wasActive) {
         // Re-rendering after a binder checkbox change should not throw the
@@ -3213,6 +3391,27 @@ function showCardDetails(cardId, preserveScroll = false) {
     }
 }
 
+function adjustCardQuantity(cardId, entryKey, delta) {
+    const binder = getCurrentBinder();
+    if (!binder) return;
+    const index = binder.cards.findIndex(
+        card => card.id === cardId && cardEntryKey(card) === entryKey
+    );
+    if (index < 0) return;
+    const card = binder.cards[index];
+    const next = cardQuantity(card) + Number(delta);
+    if (next < 1) {
+        removeCardFromBinder(cardId, entryKey);
+        return;
+    }
+    card.quantity = next;
+    card.lastUpdated = new Date().toISOString();
+    saveState();
+    renderBinderSelector();
+    renderBinder();
+    showCardDetails(cardId, true, entryKey);
+}
+
 function priceSourceLabel(card) {
     const source = String(card.priceSource || card.source || '').toLowerCase();
     if (source === 'pricecharting') return 'PriceCharting';
@@ -3224,47 +3423,79 @@ function priceSourceLabel(card) {
 }
 
 function renderMembershipCheckboxes(card) {
+    const entryKey = cardEntryKey(card);
     return state.binders.map(binder => {
-        const has = binder.cards.some(c => c.id === card.id);
+        const has = binder.cards.some(c => cardEntryKey(c) === entryKey);
         return `
             <label class="binder-check">
-                <input type="checkbox" class="binder-membership-check" data-binder-id="${binder.id}" ${has ? 'checked' : ''} onchange="toggleCardInBinder('${card.id}', '${binder.id}', this.checked)">
+                <input type="checkbox" class="binder-membership-check" data-binder-id="${binder.id}" ${has ? 'checked' : ''} onchange="toggleCardInBinder('${escapeHtml(card.id)}', '${binder.id}', this.checked, '${escapeHtml(entryKey)}')">
                 ${escapeHtml(binder.name)}
             </label>
         `;
     }).join('');
 }
 
-function removeCardFromBinder(cardId) {
+function removeCardFromBinder(cardId, entryKey = '') {
     const binder = getCurrentBinder();
     if (!binder) return;
-
-    binder.cards = binder.cards.filter(c => c.id !== cardId);
+    const key = entryKey || previewCardKey;
+    const index = binder.cards.findIndex(
+        card => card.id === cardId && (!key || cardEntryKey(card) === key)
+    );
+    if (index < 0) return;
+    const card = binder.cards[index];
+    const cardKeyValue = cardEntryKey(card);
+    if (cardQuantity(card) > 1) {
+        card.quantity = cardQuantity(card) - 1;
+        card.lastUpdated = new Date().toISOString();
+    } else {
+        binder.cards.splice(index, 1);
+    }
     cleanupOrphanData();
     saveState();
     renderBinderSelector();
     renderBinder();
-    closeCardModal();
-    showToast(`Odstránené z balíka ${binder.name}.`);
+    const stillThere = binder.cards.some(c => cardEntryKey(c) === cardKeyValue);
+    if (stillThere) {
+        showCardDetails(cardId, true, cardKeyValue);
+    } else {
+        closeCardModal();
+    }
 }
 
-function toggleCardInBinder(cardId, binderId, checked) {
+function toggleCardInBinder(cardId, binderId, checked, entryKey = '') {
     const currentBinder = getCurrentBinder();
-    const sourceCard =
-        (currentBinder && currentBinder.cards.find(c => c.id === cardId)) ||
-        state.binders.flatMap(b => b.cards).find(c => c.id === cardId);
+    const sourceKey = entryKey || previewCardKey;
+    let sourceCard = currentBinder && sourceKey
+        ? currentBinder.cards.find(c => cardEntryKey(c) === sourceKey)
+        : null;
+    if (!sourceCard && currentBinder) {
+        sourceCard = currentBinder.cards.find(c => c.id === cardId);
+    }
+    if (!sourceCard) {
+        const allCards = state.binders.flatMap(b => b.cards);
+        sourceCard = sourceKey
+            ? allCards.find(c => c.id === cardId && cardEntryKey(c) === sourceKey)
+            : null;
+        if (!sourceCard) sourceCard = allCards.find(c => c.id === cardId);
+    }
 
     if (!sourceCard) return;
+    const sourceEntryKey = cardEntryKey(sourceCard);
 
     const binder = state.binders.find(b => b.id === binderId);
     if (!binder) return;
 
     if (checked) {
-        if (!binder.cards.some(c => c.id === cardId)) {
-            binder.cards.push({ ...sourceCard, addedAt: new Date().toISOString() });
+        if (!binder.cards.some(c => cardEntryKey(c) === sourceEntryKey)) {
+            binder.cards.push({
+                ...sourceCard,
+                quantity: 1,
+                addedAt: new Date().toISOString()
+            });
         }
     } else {
-        binder.cards = binder.cards.filter(c => c.id !== cardId);
+        binder.cards = binder.cards.filter(c => cardEntryKey(c) !== sourceEntryKey);
     }
 
     saveState();
@@ -3275,7 +3506,7 @@ function toggleCardInBinder(cardId, binderId, checked) {
     if (!activeBinder || !activeBinder.cards.some(c => c.id === cardId)) {
         closeCardModal();
     } else {
-        showCardDetails(cardId, true);
+        showCardDetails(cardId, true, sourceEntryKey);
     }
 }
 
@@ -3409,12 +3640,15 @@ function handleSearchResults(results, usedQuery, requestId) {
 
 function renderAddBinderCheckboxes(card) {
     return state.binders.map(binder => {
-        const already = binder.cards.some(c => c.id === card.id);
+        const existingKey = cardEntryKey(card);
+        const existing = binder.cards.find(c => cardEntryKey(c) === existingKey);
+        const already = Boolean(existing);
         const checked = already || binder.id === state.currentBinderId;
+        const note = already ? ` (už ${cardQuantity(existing)}×)` : '';
         return `
-            <label class="binder-check ${already ? 'disabled' : ''}">
-                <input type="checkbox" class="binder-add-check" data-binder-id="${binder.id}" ${checked ? 'checked' : ''} ${already ? 'disabled' : ''}>
-                ${escapeHtml(binder.name)}${already ? ' (už je)' : ''}
+            <label class="binder-check">
+                <input type="checkbox" class="binder-add-check" data-binder-id="${binder.id}" ${checked ? 'checked' : ''}>
+                ${escapeHtml(binder.name)}${note}
             </label>
         `;
     }).join('');
@@ -3431,11 +3665,8 @@ function renderPreview(card) {
         requestPriceCharting(card);
     }
 
-    const allAlready = state.binders.every(binder => binder.cards.some(c => c.id === card.id));
     const addButton = card.detailsLoaded
-        ? (allAlready
-            ? `<button class="btn-primary" disabled style="opacity:0.5;">Karta je už vo všetkých balíkoch</button>`
-            : `<button class="btn-primary" onclick="addCardToSelectedBinders('${card.id}')">Pridať do vybraných balíkov</button>`)
+        ? `<button class="btn-primary" onclick="addCardToSelectedBinders('${card.id}')">Pridať do vybraných balíkov</button>`
         : `<button class="btn-primary" disabled style="opacity:0.5;">Načítavam detaily...</button>`;
 
     content.innerHTML = `
@@ -3471,6 +3702,7 @@ function showSearchPreview(cardId) {
     if (!card) return;
 
     previewCardId = cardId;
+    previewCardKey = cardEntryKey(card);
     cardModalReturnTo = 'search';
     renderPreview(card);
 
@@ -3531,7 +3763,7 @@ function handleCardDetails(details) {
 }
 
 function handleCardDetailsError(cardId) {
-    showToast('Nepodarilo sa načítať detaily karty.');
+    showErrorToast('Nepodarilo sa načítať detaily karty.');
     const index = state.searchResults.findIndex(c => c.id === cardId);
     if (index >= 0) {
         state.searchResults[index] = { ...state.searchResults[index], detailsLoaded: true };
@@ -3542,30 +3774,87 @@ function handleCardDetailsError(cardId) {
     }
 }
 
+function findBinderEntry(binder, card) {
+    if (!binder || !card) return null;
+    const key = cardEntryKey(card);
+    let existing = binder.cards.find(item => cardEntryKey(item) === key) || null;
+    if (existing) return existing;
+    // Older saved cards may have no variantId. Match them by finish when the
+    // match is unambiguous, so a previously added card gets +1 instead of a
+    // second slot.
+    const game = String(card.game || 'pokemon').toLowerCase() === 'mtg' ? 'mtg' : 'pokemon';
+    const finish = normalizeFinish(card.finish) || primaryFinish(card);
+    if (!finish) return null;
+    const legacy = binder.cards.filter(item =>
+        item.id === card.id &&
+        normalizeLanguage(item.language) === normalizeLanguage(card.language) &&
+        (String(item.game || 'pokemon').toLowerCase() === 'mtg' ? 'mtg' : 'pokemon') === game &&
+        !String(item.variantId || '').trim() &&
+        (normalizeFinish(item.finish) || primaryFinish(item)) === finish
+    );
+    return legacy.length === 1 ? legacy[0] : null;
+}
+
+function buildBinderCard(card) {
+    return {
+        ...card,
+        currentPrice: Number(card.price ?? card.currentPrice) || 0,
+        language: normalizeLanguage(card.language),
+        addedAt: new Date().toISOString(),
+        lastUpdated: new Date().toISOString(),
+        source: card.source || (card.game === 'mtg' ? 'scryfall' : 'tcgdex'),
+        quantity: 1
+    };
+}
+
+/**
+ * Adds one copy of a card variant to a binder. Same card + same variant
+ * increments the quantity; another variant (normal / holo / reverse / Poké
+ * Ball reverse...) gets its own slot.
+ */
+function addCardEntryToBinder(binder, card, { count = 1 } = {}) {
+    const amount = Math.max(1, Math.floor(Number(count) || 1));
+    const existing = findBinderEntry(binder, card);
+    if (existing) {
+        existing.quantity = cardQuantity(existing) + amount;
+        existing.lastUpdated = new Date().toISOString();
+        // Upgrade a legacy entry (without variantId) to the full variant info.
+        if (!String(existing.variantId || '').trim() && card.variantId) {
+            existing.variantId = card.variantId;
+            existing.finish = card.finish || existing.finish;
+            existing.finishes = Array.isArray(card.finishes) ? card.finishes : existing.finishes;
+            existing.variantLabel = card.variantLabel || existing.variantLabel;
+            if (Array.isArray(card.variants) && card.variants.length > 0) {
+                existing.variants = card.variants;
+            }
+        }
+        const incomingPrice = Number(card.currentPrice ?? card.price) || 0;
+        if (!(Number(existing.currentPrice) > 0) && incomingPrice > 0) {
+            existing.currentPrice = incomingPrice;
+            existing.priceCurrency = card.priceCurrency || existing.priceCurrency;
+            recordPriceSnapshot(existing, incomingPrice);
+        }
+        return { status: 'incremented', quantity: existing.quantity, card: existing };
+    }
+    const newCard = buildBinderCard(card);
+    newCard.quantity = amount;
+    recordPriceSnapshot(newCard, newCard.currentPrice);
+    binder.cards.push(newCard);
+    return { status: 'added', quantity: newCard.quantity, card: newCard };
+}
+
 function addScannedCard(payload) {
     try {
         const card = normalizeCard(payload);
         const binder = getCurrentBinder();
         if (!binder) return 'no-binder';
         if (!card.id) return 'error';
-        if (binder.cards.some(item => item.id === card.id)) {
-            return 'duplicate';
-        }
 
-        const newCard = {
-            ...card,
-            currentPrice: Number(card.price ?? card.currentPrice) || 0,
-            language: normalizeLanguage(card.language),
-            addedAt: new Date().toISOString(),
-            lastUpdated: new Date().toISOString(),
-            source: card.source || (card.game === 'mtg' ? 'scryfall' : 'tcgdex')
-        };
-        recordPriceSnapshot(newCard, newCard.currentPrice);
-        binder.cards.push(newCard);
+        const result = addCardEntryToBinder(binder, card);
         saveState();
         renderBinderSelector();
         renderBinder();
-        return 'added';
+        return `added:${result.quantity}`;
     } catch (e) {
         console.error('addScannedCard failed', e);
         return 'error';
@@ -3577,7 +3866,7 @@ function addCardToSelectedBinders(cardId) {
     if (!card) return;
 
     if (!card.detailsLoaded) {
-        showToast('Počkaj, načítavam detaily karty...');
+        showErrorToast('Počkaj, načítavam detaily karty...');
         return;
     }
 
@@ -3586,31 +3875,21 @@ function addCardToSelectedBinders(cardId) {
     ).map(input => input.dataset.binderId);
 
     if (selectedIds.length === 0) {
-        showToast('Vyber aspoň jeden balík.');
+        showErrorToast('Vyber aspoň jeden balík.');
         return;
     }
 
-    const newCard = {
-        ...card,
-        currentPrice: Number(card.price ?? card.currentPrice) || 0,
-        language: normalizeLanguage(card.language),
-        addedAt: new Date().toISOString(),
-        lastUpdated: new Date().toISOString(),
-        source: card.source || 'tcgdex'
-    };
-    recordPriceSnapshot(newCard, newCard.currentPrice);
-
+    const normalized = normalizeCard(card);
     let added = 0;
     selectedIds.forEach(binderId => {
         const binder = state.binders.find(b => b.id === binderId);
-        if (binder && !binder.cards.some(c => c.id === card.id)) {
-            binder.cards.push({ ...newCard });
-            added++;
-        }
+        if (!binder) return;
+        addCardEntryToBinder(binder, normalized);
+        added++;
     });
 
     if (added === 0) {
-        showToast('Karta už je vo vybraných balíkoch.');
+        showErrorToast('Karta sa nepodarila pridať do balíka.');
         return;
     }
 
@@ -3618,21 +3897,24 @@ function addCardToSelectedBinders(cardId) {
     const wasSearch = cardModalReturnTo === 'search';
 
     saveState();
+    cleanupOrphanData();
     renderBinderSelector();
     renderBinder();
+    if (document.getElementById('binder-modal').classList.contains('active')) {
+        renderBinderPicker();
+    }
 
-    // Remove from search results so the user does not add it twice.
+    // Remove from search results so the user does not add it twice by mistake.
     state.searchResults = state.searchResults.filter(c => c.id !== cardId);
     handleSearchResults(state.searchResults);
 
     document.getElementById('card-modal').classList.remove('active');
     document.getElementById('search-modal').classList.remove('active');
     previewCardId = null;
+    previewCardKey = '';
     cardModalReturnTo = null;
     searchFromScan = false;
     clearSearchInput(false);
-
-    showToast(`Karta pridaná do ${added} ${added === 1 ? 'balíka' : 'balíkov'}.`);
 
     if (wasScanSearch) {
         // A card added from a scan should immediately continue with the next
@@ -3660,20 +3942,24 @@ function scanCard() {
 let toastTimer = null;
 
 function showToast(msg) {
+    // Transient success/progress toasts were intentionally removed: they
+    // covered the binder and scanner for a few seconds. Real problems go
+    // through showErrorToast(), which stays until the user taps it.
+}
+
+function showErrorToast(msg) {
+    const text = String(msg || '').trim();
+    if (!text) return;
     const toast = document.getElementById('toast');
-    if (toast) {
-        toast.innerText = msg;
-        toast.style.display = 'block';
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3000);
-    } else {
-        alert(msg);
-    }
+    if (!toast) return;
+    toast.innerText = text;
+    toast.style.display = 'block';
+    toast.onclick = () => { toast.style.display = 'none'; };
 }
 
 function showError(msg) {
     isScanning = false;
-    showToast(msg);
+    showErrorToast(msg);
 }
 
 function handleScanResult(result) {
@@ -3774,17 +4060,19 @@ function manualRefreshPrices() {
     }, 15000);
 }
 
-function updatePriceInUI(cardId, price, language = null, game = null) {
+function updatePriceInUI(cardId, price, language = null, game = null, variantId = '', finish = '') {
     const wantedLanguage = language ? normalizeLanguage(language) : null;
     const wantedGame = game ? String(game).toLowerCase() : null;
     let updated = false;
     let updatedCard = null;
+    const updatedKeys = new Set();
 
     state.binders.forEach(binder => {
         binder.cards.forEach(card => {
             if (card.id === cardId &&
                 (!wantedLanguage || normalizeLanguage(card.language) === wantedLanguage) &&
-                (!wantedGame || String(card.game || 'pokemon').toLowerCase() === wantedGame)) {
+                (!wantedGame || String(card.game || 'pokemon').toLowerCase() === wantedGame) &&
+                cardMatchesVariant(card, variantId, finish)) {
                 card.currentPrice = price;
                 card.lastUpdated = new Date().toISOString();
                 if (!card.priceSource || card.priceSource === 'tcgdex' || card.priceSource === 'pricecharting') {
@@ -3796,6 +4084,7 @@ function updatePriceInUI(cardId, price, language = null, game = null) {
                         : 'EUR';
                 }
                 recordPriceSnapshot(card, price);
+                updatedKeys.add(cardEntryKey(card));
                 updatedCard = card;
                 updated = true;
             }
@@ -3807,13 +4096,15 @@ function updatePriceInUI(cardId, price, language = null, game = null) {
     recordValueSnapshotsDebounced();
     saveStateDebounced();
 
-    // Update only the tiles that show this card instead of rebuilding the
-    // whole grid. This is the main reason scrolling stays smooth while prices
-    // are arriving.
-    (cardNodes.get(cardId) || []).forEach(node => {
-        const priceNode = node.querySelector('.card-price');
-        if (priceNode) priceNode.innerText = formatCardPrice(updatedCard, price);
-        node.classList.toggle('glow', state.settings.glowEffect && isHighValue(updatedCard));
+    // Update only the tiles that show this exact variant instead of rebuilding
+    // the whole grid. This is the main reason scrolling stays smooth while
+    // prices are arriving.
+    updatedKeys.forEach(key => {
+        cardNodesFor(cardId, key).forEach(node => {
+            const priceNode = node.querySelector('.card-price');
+            if (priceNode) priceNode.innerText = formatCardPrice(updatedCard, price);
+            node.classList.toggle('glow', state.settings.glowEffect && isHighValue(updatedCard));
+        });
     });
     updateBinderTotal();
 
@@ -3880,9 +4171,9 @@ function onPriceRefreshFinished(success = 0, failed = 0) {
     if (failed === 0) {
         showToast('Ceny aktualizované.');
     } else if (success === 0) {
-        showToast('Ceny sa nepodarilo aktualizovať.');
+        showErrorToast('Ceny sa nepodarilo aktualizovať.');
     } else {
-        showToast(`Ceny aktualizované (${success}), ${failed} sa nenašlo.`);
+        showErrorToast(`Ceny aktualizované (${success}), ${failed} sa nenašlo.`);
     }
 }
 
@@ -3906,7 +4197,7 @@ function selectOverviewBinder(binderId) {
     renderOverview();
 }
 
-function openOverviewCard(binderId, cardId) {
+function openOverviewCard(binderId, cardId, entryKey = '') {
     const binder = state.binders.find(b => b.id === binderId);
     if (!binder || !binder.cards.some(c => c.id === cardId)) return;
 
@@ -3915,7 +4206,8 @@ function openOverviewCard(binderId, cardId) {
     closeOverview();
     renderBinderSelector();
     renderBinder();
-    showCardDetails(cardId);
+    const hasEntry = entryKey && binder.cards.some(c => cardEntryKey(c) === entryKey);
+    showCardDetails(cardId, false, hasEntry ? entryKey : '');
 }
 
 function renderOverviewTabs() {
@@ -3936,8 +4228,9 @@ function renderOverviewTabs() {
 
 function renderTopCards(entries) {
     const top = entries
-        .filter(entry => cardEurValue(entry.card) > 0)
-        .sort((a, b) => cardEurValue(b.card) - cardEurValue(a.card))
+        .map(entry => ({ ...entry, value: cardEurValue(entry.card) * cardQuantity(entry.card) }))
+        .filter(entry => entry.value > 0)
+        .sort((a, b) => b.value - a.value)
         .slice(0, 3);
 
     if (top.length === 0) {
@@ -3947,18 +4240,19 @@ function renderTopCards(entries) {
     return `
         <div class="overview-top-list">
             ${top.map((entry, index) => {
-                const price = cardEurValue(entry.card);
+                const price = entry.value;
                 const finish = finishLabel(entry.card);
+                const qty = cardQuantity(entry.card);
                 return `
                     <button class="overview-top-row"
-                            onclick="openOverviewCard('${escapeHtml(entry.binder.id)}', '${escapeHtml(entry.card.id)}')">
+                            onclick="openOverviewCard('${escapeHtml(entry.binder.id)}', '${escapeHtml(entry.card.id)}', '${escapeHtml(cardEntryKey(entry.card))}')">
                         <span class="overview-rank">${index + 1}</span>
                         <img src="${imageSource(entry.card.imageUri)}" alt=""
                              loading="lazy" decoding="async" referrerpolicy="no-referrer"
                              onerror="this.onerror=null;this.src=FALLBACK_IMAGE">
                         <span class="overview-top-main">
                             <span class="overview-top-name">${escapeHtml(entry.card.name)}</span>
-                            <span class="overview-top-sub">${escapeHtml(entry.card.set || '')} ${languageFlag(entry.card.language)}${finish ? ' · ' + escapeHtml(finish) : ''}</span>
+                            <span class="overview-top-sub">${escapeHtml(entry.card.set || '')} ${languageFlag(entry.card.language)}${finish ? ' · ' + escapeHtml(finish) : ''}${qty > 1 ? ` · ${qty}×` : ''}</span>
                         </span>
                         <span class="overview-top-price">${formatEur(price)}</span>
                     </button>
@@ -3995,7 +4289,7 @@ function renderOverview() {
         : allEntries;
 
     const collectionValue = allEntries.reduce(
-        (sum, { card }) => sum + cardEurValue(card),
+        (sum, { card }) => sum + cardEurValue(card) * cardQuantity(card),
         0
     );
 
@@ -4010,20 +4304,17 @@ function renderOverview() {
         return;
     }
 
-    const totalCards = entries.length;
+    const totalCards = entries.reduce((sum, { card }) => sum + cardQuantity(card), 0);
     const uniqueCards = new Set(entries.map(({ card }) => cardKey(card))).size;
     const totalValue = entries.reduce(
-        (sum, { card }) => sum + cardEurValue(card),
+        (sum, { card }) => sum + cardEurValue(card) * cardQuantity(card),
         0
     );
     const share = collectionValue > 0 ? (totalValue / collectionValue) * 100 : 0;
 
     const binderRows = selectedBinder ? '' : state.binders.map(binder => {
-        const count = binder.cards.length;
-        const value = binder.cards.reduce(
-            (sum, card) => sum + cardEurValue(card),
-            0
-        );
+        const count = binderCardCount(binder);
+        const value = binderTotalValue(binder);
         const binderShare = collectionValue > 0 ? (value / collectionValue) * 100 : 0;
         return `
             <button class="overview-row overview-binder-row"
@@ -4044,7 +4335,7 @@ function renderOverview() {
     const languageCounts = new Map();
     entries.forEach(({ card }) => {
         const language = normalizeLanguage(card.language);
-        languageCounts.set(language, (languageCounts.get(language) || 0) + 1);
+        languageCounts.set(language, (languageCounts.get(language) || 0) + cardQuantity(card));
     });
     const languageRows = Array.from(languageCounts.entries())
         .sort((a, b) => b[1] - a[1])
@@ -4065,29 +4356,29 @@ function renderOverview() {
 
     const averageValue = totalCards > 0 ? totalValue / totalCards : 0;
     const duplicateCount = Math.max(0, totalCards - uniqueCards);
-    const recentCount = entries.filter(({ card }) => {
+    const recentCount = entries.reduce((sum, { card }) => {
         const timestamp = Date.parse(card.addedAt || '');
         return Number.isFinite(timestamp) &&
-            Date.now() - timestamp <= 30 * 24 * 60 * 60 * 1000;
-    }).length;
+            Date.now() - timestamp <= 30 * 24 * 60 * 60 * 1000
+            ? sum + cardQuantity(card)
+            : sum;
+    }, 0);
     let holoCount = 0;
     let reverseCount = 0;
     entries.forEach(({ card }) => {
         const finishes = Array.isArray(card.finishes) ? card.finishes.join(' ') : '';
         const finishText = `${card.finish || ''} ${finishes}`.toLowerCase();
-        if (finishText.includes('reverse')) reverseCount++;
-        if (finishText.includes('holo') || card.foil === true) holoCount++;
+        const qty = cardQuantity(card);
+        if (finishText.includes('reverse')) reverseCount += qty;
+        if (finishText.includes('holo') || card.foil === true) holoCount += qty;
     });
 
     let largestBinder = null;
     let mostValuableBinder = null;
     if (!selectedBinder) {
         state.binders.forEach(binder => {
-            const count = binder.cards.length;
-            const value = binder.cards.reduce(
-                (sum, card) => sum + cardEurValue(card),
-                0
-            );
+            const count = binderCardCount(binder);
+            const value = binderTotalValue(binder);
             if (!largestBinder || count > largestBinder.count) {
                 largestBinder = { binder, count };
             }
@@ -4514,7 +4805,7 @@ function closeVersionHistory(event) {
 
 function checkForUpdates() {
     if (!window.flutterBridge) {
-        showToast('Bridge nie je dostupný.');
+        showErrorToast('Bridge nie je dostupný.');
         return;
     }
     window.flutterBridge.postMessage('checkUpdates:');
@@ -4546,13 +4837,13 @@ function onBackupResult(success, message) {
     dataBusy = false;
     setDataStatus(message);
     // The status under the backup button already shows the success message.
-    if (!success) showToast(message);
+    if (!success) showErrorToast(message);
 }
 
 function onRestoreResult(success, message) {
     dataBusy = false;
     setDataStatus(message);
-    showToast(message);
+    if (!success) showErrorToast(message);
     if (success && onboardingActive) {
         onboardingActive = false;
         document.body.classList.remove('onboarding-open');
@@ -4618,6 +4909,7 @@ function closeCardModal(event) {
     if (event && event.target !== event.currentTarget) return;
     document.getElementById('card-modal').classList.remove('active');
     previewCardId = null;
+    previewCardKey = '';
     resetHoloTilt();
 
     // Returning from a search preview goes back to the search results.
@@ -5008,7 +5300,7 @@ function init() {
             if (event.target.closest('.card-reorder')) return;
             const item = event.target.closest('.card-item');
             if (!item || !grid.contains(item)) return;
-            showCardDetails(item.dataset.cardId);
+            showCardDetails(item.dataset.cardId, false, item.dataset.cardKey || '');
         });
     }
 

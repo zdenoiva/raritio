@@ -8,13 +8,14 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **0.7.0** (beta)
+- **0.8.0** (beta)
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
 
 - Pokémon a MTG karty, ceny z Cardmarket / TCGdex / Scryfall
-- Skenovanie kariet kamerou a OCR
+- Skenovanie kariet kamerou bez spúšte (živý náhľad + OCR) a vizuálne rozpoznávanie
+- Prevedenia kariet oddelene (Normal / Holo / Reverse / Poké Ball / Master Ball / Etched, MTG Normal / Foil / Etched) a počty kusov (×2, ×3…)
 - Vlastné balíky, moderné radenie, presúvanie kariet
 - Zdieľané balíky priamo vo výbere balíkov
 - Celoobrazovkový skener s orezom karty pre lepšie OCR
@@ -33,12 +34,12 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Skenovanie kariet
 
-1. Fotka sa oreže na stredových 95 % šírky (pomer karty 2,5 : 3,5) a zmenší na 1600 px.
-2. ML Kit prečíta text; názov karty sa vyberá podľa najväčšieho písma v hornej časti (dlhé vety pravidiel ako Tera sa ignorujú).
-3. Spodná lišta karty sa číta samostatne (zväčšená na 1600 px, odtiene sivej): číslo karty `030/131` a kód setu `PRE`.
-4. Vyhľadáva sa na TCGdexe podľa názvu + čísla + setu (presná zhoda `localId`, bez číselných zámen 030 vs 130).
-5. Keď OCR nemá číslo alebo názov, fotí sa ešte až 2× a vezme sa najlepší výsledok.
-6. Záložné **vizuálne rozpoznávanie**: DINOv2-small (ONNX) + index všetkých ~22 000 anglických kariet TCGdexu. Model a index (~33 MB) sa stiahnu raz na pozadí; index sa dá prestavať cez `tool/build_visual_index.py`.
+1. Skener beží automaticky: snímky kamery sa spracúvajú v izoláte a ML Kit číta iba pás s názvom (podľa najväčšieho písma, bez viet pravidiel ako Tera) a spodnú lištu karty.
+2. Keď sa dvakrát po sebe prečíta rovnaký názov + číslo, snímka sa zamrzne, karta sa oreže na 95 % šírky (pomer 2,5 : 3,5) a vyhľadá sa.
+3. Spodná lišta (zväčšená na 1600 px, odtiene sivej) dá číslo `030/131` a kód setu `PRE`; hľadanie používa presnú zhodu `localId` a set (žiadne zámeny 030 vs 130).
+4. Spúšť je poistka na ručné odfotenie (a na galériu); obrazovka skenera je zamknutá na výšku.
+5. Záložné **vizuálne rozpoznávanie**: DINOv2-small (ONNX) + index všetkých ~22 000 anglických kariet TCGdexu. Model a index (~33 MB) sa stiahnu raz na pozadí a počítajú v izoláte; pri silnom OCR sa vizuál nespúšťa. Index sa dá prestavať cez `tool/build_visual_index.py`.
+6. Rovnaká karta s rovnakým prevedením sa pridaním počíta ako ďalší kus (×2, ×3…). Prevedenia (Normal, Holo, Reverse Holo, Poké Ball / Master Ball reverse, Etched, MTG Normal / Foil / Etched) sú oddelené položky.
 
 ## AI grading
 

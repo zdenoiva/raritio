@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -274,30 +275,46 @@ class VisualMatchService {
     }
   }
 
-  /// Card width relative to the photo width when the user fills the scan
-  /// frame. It depends on the preview/photo aspect ratio, so a few scales are
-  /// tried and the best matching one per card is kept.
-  static const List<double> _cropScales = [0.50, 0.64, 0.80];
+  /// The scan frame covers roughly half of the photo width, depending on the
+  /// preview/photo aspect ratio. A few inner crops of the (already 95 % wide)
+  /// photo crop are tried and the best matching one per card is kept.
+  static const List<double> _photoScales = [0.52, 0.66, 0.80];
   static const double _cardAspect = 2.5 / 3.5;
   static const double _frameCenterY = 0.46;
 
-  /// Returns the closest catalogue cards for a card photo, best first.
+  /// Returns the closest catalogue cards for a card image, best first.
   Future<List<VisualMatch>> matchFile(String path, {int limit = 6}) async {
     if (!isReady) return const [];
     try {
-      final bytes = await File(path).readAsBytes();
-      final photo = img.decodeImage(bytes);
-      if (photo == null) return const [];
+      // Decode once and build the normalized model inputs off the UI thread.
+      final prepared = await Isolate.run(
+        () => _prepareQueriesTask(<String, dynamic>{
+          'path': path,
+        }),
+      );
+      if (prepared == null || prepared.isEmpty) return const [];
+
       final bestById = <String, double>{};
-      for (final scale in _cropScales) {
-        final crop = _frameCrop(photo, scale);
-        if (crop == null) continue;
-        final query = await _embed(crop);
+      for (final input in prepared) {
+        final query = await _embedInput(input);
         if (query == null) continue;
-        for (final match in _search(query, limit + 2)) {
-          final previous = bestById[match.cardId];
-          if (previous == null || match.similarity > previous) {
-            bestById[match.cardId] = match.similarity;
+        // Dot products over the whole catalogue run in a background isolate.
+        final raw = await Isolate.run(
+          () => _searchTask(
+            query,
+            _vectors,
+            _scales,
+            _ids,
+            _count,
+            limit + 2,
+          ),
+        );
+        for (final item in raw) {
+          final cardId = item['cardId'] as String;
+          final similarity = item['similarity'] as double;
+          final previous = bestById[cardId];
+          if (previous == null || similarity > previous) {
+            bestById[cardId] = similarity;
           }
         }
       }
@@ -315,44 +332,7 @@ class VisualMatchService {
     }
   }
 
-  img.Image? _frameCrop(img.Image source, double widthFraction) {
-    var cropWidth = (source.width * widthFraction).round();
-    var cropHeight = (cropWidth / _cardAspect).round();
-    if (cropHeight > source.height) {
-      cropHeight = source.height;
-      cropWidth = (cropHeight * _cardAspect).round();
-    }
-    if (cropWidth < 8 || cropHeight < 8) return null;
-    final x = ((source.width - cropWidth) / 2).clamp(0, source.width - cropWidth).toInt();
-    final centerY = (source.height * _frameCenterY).round();
-    final y = (centerY - cropHeight ~/ 2).clamp(0, source.height - cropHeight).toInt();
-    return img.copyCrop(
-      source,
-      x: x,
-      y: y,
-      width: cropWidth,
-      height: cropHeight,
-    );
-  }
-
-  Future<Float32List?> _embed(img.Image crop) async {
-    final resized = img.copyResize(
-      crop,
-      width: _size,
-      height: _size,
-      interpolation: img.Interpolation.cubic,
-    );
-    final rgb = resized.getBytes(order: img.ChannelOrder.rgb);
-    final plane = _size * _size;
-    final input = Float32List(3 * plane);
-    for (var i = 0; i < plane; i++) {
-      final r = rgb[i * 3] / 255.0;
-      final g = rgb[i * 3 + 1] / 255.0;
-      final b = rgb[i * 3 + 2] / 255.0;
-      input[i] = (r - _meanR) / _stdR;
-      input[plane + i] = (g - _meanG) / _stdG;
-      input[2 * plane + i] = (b - _meanB) / _stdB;
-    }
+  Future<Float32List?> _embedInput(Float32List input) async {
     final tensor = await OrtValue.fromList(input, [1, 3, _size, _size]);
     final Map<String, OrtValue> outputs;
     try {
@@ -381,41 +361,6 @@ class VisualMatchService {
     return query;
   }
 
-  List<VisualMatch> _search(Float32List query, int limit) {
-    final count = _count;
-    final vectors = _vectors;
-    final scales = _scales;
-    final bestIdx = <int>[];
-    final bestSim = <double>[];
-    for (var i = 0; i < count; i++) {
-      final offset = i * _dim;
-      var dot = 0.0;
-      for (var d = 0; d < _dim; d++) {
-        dot += query[d] * vectors[offset + d];
-      }
-      final sim = dot * scales[i];
-      if (bestSim.length < limit) {
-        var pos = bestSim.length;
-        while (pos > 0 && bestSim[pos - 1] < sim) {
-          pos--;
-        }
-        bestSim.insert(pos, sim);
-        bestIdx.insert(pos, i);
-      } else if (sim > bestSim[limit - 1]) {
-        var pos = limit - 1;
-        while (pos > 0 && bestSim[pos - 1] < sim) {
-          pos--;
-        }
-        bestSim[pos] = sim;
-        bestIdx[pos] = i;
-      }
-    }
-    return [
-      for (var k = 0; k < bestIdx.length; k++)
-        VisualMatch(cardId: _ids[bestIdx[k]], similarity: bestSim[k]),
-    ];
-  }
-
   Future<void> dispose() async {
     final session = _session;
     _session = null;
@@ -426,4 +371,115 @@ class VisualMatchService {
       } catch (_) {}
     }
   }
+}
+
+/// Builds normalized DINOv2 inputs (NCHW, ImageNet mean/std) from a card
+/// photo. A few inner card crops cover different camera aspect ratios.
+List<Float32List>? _prepareQueriesTask(Map<String, dynamic> args) {
+  try {
+    const meanR = VisualMatchService._meanR;
+    const meanG = VisualMatchService._meanG;
+    const meanB = VisualMatchService._meanB;
+    const stdR = VisualMatchService._stdR;
+    const stdG = VisualMatchService._stdG;
+    const stdB = VisualMatchService._stdB;
+    const size = VisualMatchService._size;
+    final path = args['path'] as String;
+    final bytes = File(path).readAsBytesSync();
+    final photo = img.decodeImage(bytes);
+    if (photo == null) return null;
+
+    const scales = VisualMatchService._photoScales;
+    final centerY = VisualMatchService._frameCenterY;
+    final plane = size * size;
+    final result = <Float32List>[];
+    for (final scale in scales) {
+      final crop = _frameCrop(photo, scale, centerY);
+      if (crop == null) continue;
+      final resized = img.copyResize(
+        crop,
+        width: size,
+        height: size,
+        interpolation: img.Interpolation.cubic,
+      );
+      final rgb = resized.getBytes(order: img.ChannelOrder.rgb);
+      final input = Float32List(3 * plane);
+      for (var i = 0; i < plane; i++) {
+        final r = rgb[i * 3] / 255.0;
+        final g = rgb[i * 3 + 1] / 255.0;
+        final b = rgb[i * 3 + 2] / 255.0;
+        input[i] = (r - meanR) / stdR;
+        input[plane + i] = (g - meanG) / stdG;
+        input[2 * plane + i] = (b - meanB) / stdB;
+      }
+      result.add(input);
+    }
+    return result;
+  } catch (_) {
+    return null;
+  }
+}
+
+img.Image? _frameCrop(img.Image source, double widthFraction, double centerYFraction) {
+  const cardAspect = VisualMatchService._cardAspect;
+  var cropWidth = (source.width * widthFraction).round();
+  var cropHeight = (cropWidth / cardAspect).round();
+  if (cropHeight > source.height) {
+    cropHeight = source.height;
+    cropWidth = (cropHeight * cardAspect).round();
+  }
+  if (cropWidth < 8 || cropHeight < 8) return null;
+  final x = ((source.width - cropWidth) / 2).clamp(0, source.width - cropWidth).toInt();
+  final centerY = (source.height * centerYFraction).round();
+  final y = (centerY - cropHeight ~/ 2).clamp(0, source.height - cropHeight).toInt();
+  return img.copyCrop(
+    source,
+    x: x,
+    y: y,
+    width: cropWidth,
+    height: cropHeight,
+  );
+}
+
+List<Map<String, dynamic>> _searchTask(
+  Float32List query,
+  Int8List vectors,
+  Float32List scales,
+  List<String> ids,
+  int count,
+  int limit,
+) {
+  const dim = VisualMatchService._dim;
+  final bestIdx = <int>[];
+  final bestSim = <double>[];
+  for (var i = 0; i < count; i++) {
+    final offset = i * dim;
+    var dot = 0.0;
+    for (var d = 0; d < dim; d++) {
+      dot += query[d] * vectors[offset + d];
+    }
+    final sim = dot * scales[i];
+    if (bestSim.length < limit) {
+      var pos = bestSim.length;
+      while (pos > 0 && bestSim[pos - 1] < sim) {
+        pos--;
+      }
+      bestSim.insert(pos, sim);
+      bestIdx.insert(pos, i);
+    } else if (sim > bestSim[limit - 1]) {
+      var pos = limit - 1;
+      while (pos > 0 && bestSim[pos - 1] < sim) {
+        pos--;
+      }
+      bestSim[pos] = sim;
+      bestIdx[pos] = i;
+    }
+  }
+  return [
+    for (var k = 0; k < bestIdx.length; k++)
+      <String, dynamic>{
+        'cardId': ids[bestIdx[k]],
+        'similarity': bestSim[k],
+      },
+  ];
 }

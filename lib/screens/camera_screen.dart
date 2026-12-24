@@ -8,6 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../services/card_text_parser.dart';
+import '../services/live_frame_service.dart';
+import '../services/ocr_service.dart';
+
 class ScanRecognition {
   const ScanRecognition({
     required this.query,
@@ -86,10 +90,28 @@ class _CameraScreenState extends State<CameraScreen> {
   bool _currentPathIsTemporary = false;
   ScanRecognition? _recognition;
   Map<String, dynamic>? _selectedCandidate;
+  String? _addError;
+  String? _lastAddedLabel;
+
+  // Live scanning (no shutter needed): camera stream frames are analyzed in
+  // the background; two matching reads freeze the frame and open the sheet.
+  final OCRService _liveOcr = OCRService();
+  final CardTextParser _liveParser = CardTextParser();
+  bool _liveStreaming = false;
+  bool _liveBusy = false;
+  String? _liveHint;
+  String _liveStableKey = '';
+  int _liveStableCount = 0;
+  Uint8List? _lastLiveFrameJpeg;
 
   @override
   void initState() {
     super.initState();
+    // Card scanning is portrait-only; the card frame and OCR bands assume a
+    // portrait image. Restore all orientations when leaving the scanner.
+    unawaited(
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    );
     _initializeCamera();
   }
 
@@ -119,9 +141,9 @@ class _CameraScreenState extends State<CameraScreen> {
         try {
           controller = CameraController(
             camera,
-            ResolutionPreset.max,
+            ResolutionPreset.high,
             enableAudio: false,
-            imageFormatGroup: ImageFormatGroup.jpeg,
+            imageFormatGroup: ImageFormatGroup.nv21,
           );
           await controller.initialize().timeout(
             const Duration(seconds: 20),
@@ -146,6 +168,9 @@ class _CameraScreenState extends State<CameraScreen> {
             _controller = controller;
             _error = null;
           });
+          if (!widget.captureOnly) {
+            unawaited(_startLiveStream());
+          }
           return;
         } catch (e) {
           lastError = e;
@@ -179,16 +204,18 @@ class _CameraScreenState extends State<CameraScreen> {
     }
     setState(() => _isTakingPicture = true);
     try {
+      await _stopLiveStream();
       final file = await controller.takePicture().timeout(
         const Duration(seconds: 25),
       );
       if (!mounted) return;
       setState(() => _isTakingPicture = false);
-      await _recognizePath(file.path, temporary: true, extraFrames: 2);
+      await _recognizePath(file.path, temporary: true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isTakingPicture = false);
       _showCaptureMessage('Nepodarilo sa odfotiť. Skús to znova.');
+      unawaited(_startLiveStream());
     }
   }
 
@@ -223,12 +250,16 @@ class _CameraScreenState extends State<CameraScreen> {
 
   Future<void> _pickGallery() async {
     if (_processing || _resultVisible || _isTakingPicture) return;
+    await _stopLiveStream();
     final picked = await FilePicker.pickFile(
       dialogTitle: 'Vybrať fotku karty',
       type: FileType.image,
     );
     final path = picked?.path;
-    if (path == null || path.isEmpty || !mounted) return;
+    if (path == null || path.isEmpty || !mounted) {
+      unawaited(_startLiveStream());
+      return;
+    }
     if (widget.captureOnly) {
       Navigator.pop(context, CameraResult(path: path, game: _game));
       return;
@@ -236,14 +267,163 @@ class _CameraScreenState extends State<CameraScreen> {
     await _recognizePath(path);
   }
 
+  /// Starts the continuous camera stream used for shutter-less scanning.
+  /// If the device cannot stream, the shutter button keeps working.
+  Future<void> _startLiveStream() async {
+    if (widget.captureOnly) return;
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    if (_processing || _resultVisible || _isTakingPicture) return;
+    if (!controller.supportsImageStreaming()) return;
+    if (controller.value.isStreamingImages) {
+      _liveStreaming = true;
+      return;
+    }
+    _liveStreaming = true;
+    try {
+      await controller.startImageStream(_onLiveImage);
+    } catch (e) {
+      _liveStreaming = false;
+      print('Live scan not available: $e');
+    }
+  }
+
+  Future<void> _stopLiveStream() async {
+    _liveStreaming = false;
+    _liveStableKey = '';
+    _liveStableCount = 0;
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      if (controller.value.isStreamingImages) {
+        await controller.stopImageStream();
+      }
+    } catch (_) {}
+  }
+
+  void _onLiveImage(CameraImage image) {
+    if (!_liveStreaming ||
+        _liveBusy ||
+        _processing ||
+        _resultVisible ||
+        _isTakingPicture) {
+      return;
+    }
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    if (image.planes.isEmpty) return;
+    final width = image.width;
+    final height = image.height;
+    if (width <= 0 || height <= 0) return;
+    final plane = image.planes.first;
+    final expected = width * height;
+    if (plane.bytes.length < expected) return;
+    // The camera plugin reuses its frame buffers, so copy the luminance plane
+    // before handing it to the background isolate.
+    final luminance = Uint8List(expected);
+    luminance.setRange(0, expected, plane.bytes);
+    _liveBusy = true;
+    unawaited(
+      _processLiveFrame(luminance, width, height, controller),
+    );
+  }
+
+  Future<void> _processLiveFrame(
+    Uint8List luminance,
+    int width,
+    int height,
+    CameraController controller,
+  ) async {
+    try {
+      final prepared = await prepareLiveFrame(
+        luminance: luminance,
+        width: width,
+        height: height,
+        rotationDegrees: controller.description.sensorOrientation,
+      );
+      if (prepared == null || !mounted) return;
+      _lastLiveFrameJpeg = prepared.frameJpeg;
+      if (!_liveStreaming || _processing || _resultVisible) return;
+
+      final dir = await getTemporaryDirectory();
+      final nameFile = File(p.join(dir.path, 'raritio-live-name.jpg'));
+      final stripFile = File(p.join(dir.path, 'raritio-live-strip.jpg'));
+      await nameFile.writeAsBytes(prepared.nameJpeg, flush: true);
+
+      final nameResult = await _liveOcr.scanName(
+        nameFile,
+        imageWidth: prepared.nameWidth.toDouble(),
+        imageHeight: prepared.nameHeight.toDouble(),
+      );
+      final name = (nameResult?.name ?? '').trim();
+      if (name.isEmpty) {
+        _liveStableKey = '';
+        _liveStableCount = 0;
+        if (mounted && _liveHint != null) setState(() => _liveHint = null);
+        return;
+      }
+      if (!_liveStreaming || _processing || _resultVisible) return;
+
+      await stripFile.writeAsBytes(prepared.stripJpeg, flush: true);
+      final stripText = await _liveOcr.scanText(stripFile);
+      if (!mounted) return;
+      final number = _liveParser.parseNumberFromText(stripText) ?? '';
+      final setCode = _liveParser.parseSetCodeFromText(stripText) ?? '';
+      final hint = number.isNotEmpty ? '$name • $number' : name;
+      if (hint != _liveHint) setState(() => _liveHint = hint);
+
+      final key = '${name.toLowerCase()}|$number|$setCode';
+      if (key == _liveStableKey) {
+        _liveStableCount += 1;
+      } else {
+        _liveStableKey = key;
+        _liveStableCount = 1;
+      }
+      final needed = number.isNotEmpty ? 2 : 3;
+      if (_liveStableCount >= needed &&
+          _liveStreaming &&
+          !_processing &&
+          !_resultVisible) {
+        await _triggerLiveRecognition();
+      }
+    } catch (_) {
+      // A single bad frame must not stop live scanning.
+    } finally {
+      _liveBusy = false;
+    }
+  }
+
+  Future<void> _triggerLiveRecognition() async {
+    final frame = _lastLiveFrameJpeg;
+    if (frame == null || _processing || _resultVisible) return;
+    _liveStableKey = '';
+    _liveStableCount = 0;
+    await _stopLiveStream();
+    if (!mounted) return;
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        p.join(
+          dir.path,
+          'raritio-live-frame-${DateTime.now().microsecondsSinceEpoch}.jpg',
+        ),
+      );
+      await file.writeAsBytes(frame, flush: true);
+      await _recognizePath(file.path, temporary: true);
+    } catch (_) {
+      unawaited(_startLiveStream());
+    }
+  }
+
   Future<void> _recognizePath(
     String path, {
     bool temporary = false,
-    int extraFrames = 0,
   }) async {
     final recognize = widget.onRecognize;
     if (recognize == null || !mounted) return;
 
+    await _stopLiveStream();
+    if (!mounted) return;
     setState(() {
       _processing = true;
       _resultVisible = true;
@@ -253,53 +433,12 @@ class _CameraScreenState extends State<CameraScreen> {
       _selectedCandidate = null;
       _currentPath = path;
       _currentPathIsTemporary = temporary;
+      _addError = null;
+      _lastAddedLabel = null;
     });
 
     try {
-      var result = await recognize(path, _game);
-      var bestPath = path;
-
-      // Burst fallback: when the first frame gives no usable name or no
-      // collector number (glare, holo pattern, slight blur), take a couple
-      // more frames and keep the most complete read.
-      if (extraFrames > 0 && !_isStrongRecognition(result)) {
-        final controller = _controller;
-        if (controller != null && controller.value.isInitialized) {
-          final skipped = <String>[];
-          for (var i = 0; i < extraFrames; i++) {
-            try {
-              final file = await controller.takePicture().timeout(
-                const Duration(seconds: 25),
-              );
-              if (!mounted) return;
-              final next = await recognize(file.path, _game);
-              final better =
-                  _isStrongRecognition(next) ||
-                  (result.candidates.isEmpty && next.candidates.isNotEmpty);
-              if (better) {
-                skipped.add(bestPath);
-                result = next;
-                bestPath = file.path;
-                if (_isStrongRecognition(next)) break;
-              } else {
-                skipped.add(file.path);
-              }
-            } catch (_) {
-              // Camera busy or timed out: keep the frames we already have.
-              break;
-            }
-          }
-          if (temporary) {
-            for (final stale in skipped) {
-              if (stale == bestPath) continue;
-              try {
-                final f = File(stale);
-                if (await f.exists()) await f.delete();
-              } catch (_) {}
-            }
-          }
-        }
-      }
+      final result = await recognize(path, _game);
       if (!mounted) return;
 
       setState(() {
@@ -311,7 +450,7 @@ class _CameraScreenState extends State<CameraScreen> {
         if (result.candidates.isEmpty) {
           _error = result.error ?? 'Kartu sa nepodarilo rozpoznať.';
         }
-        _currentPath = bestPath;
+        _currentPath = path;
         _currentPathIsTemporary = temporary;
       });
       if (_selectedCandidate != null) {
@@ -324,15 +463,6 @@ class _CameraScreenState extends State<CameraScreen> {
         _error = 'Kartu sa nepodarilo rozpoznať: $e';
       });
     }
-  }
-
-  /// A strong read has at least one candidate and a collector number in the
-  /// query. Only then is another burst frame not worth taking.
-  bool _isStrongRecognition(ScanRecognition result) {
-    if (result.candidates.isEmpty) return false;
-    return RegExp(
-      r'\d{1,3}\s*/\s*[A-Za-z0-9]{1,4}',
-    ).hasMatch(result.query);
   }
 
   Future<void> _resolveSelected() async {
@@ -383,7 +513,10 @@ class _CameraScreenState extends State<CameraScreen> {
       if (card == null) return;
     }
 
-    setState(() => _adding = true);
+    setState(() {
+      _adding = true;
+      _addError = null;
+    });
     var added = false;
     try {
       added = await add(card);
@@ -391,17 +524,38 @@ class _CameraScreenState extends State<CameraScreen> {
       added = false;
     }
     if (!mounted) return;
+    if (!added) {
+      setState(() {
+        _adding = false;
+        _addError = 'Kartu nebolo možné pridať. Skús to znova.';
+      });
+      return;
+    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          added
-              ? 'Karta pridaná do aktuálneho balíka.'
-              : 'Kartu nebolo možné pridať. Možno už je v balíku.',
-        ),
-      ),
-    );
-    await _finishResult();
+    // Keep an inline confirmation in the scanner (no transient toast): the
+    // card stays visible in the live view until the next scan starts.
+    final label = _addedLabel(card);
+    setState(() {
+      _adding = false;
+      _lastAddedLabel = label;
+    });
+    await _finishResult(resumeLive: true);
+  }
+
+  String _addedLabel(Map<String, dynamic> card) {
+    final name = (card['name'] ?? '').toString().trim();
+    final number = (card['number'] ?? '').toString().trim();
+    var variant = (card['variantLabel'] ?? '').toString().trim();
+    if (variant.isEmpty) {
+      variant = _finishLabel((card['finish'] ?? '').toString());
+    }
+    if (variant == 'Normal') variant = '';
+    final parts = <String>[
+      if (name.isNotEmpty) name,
+      if (number.isNotEmpty) '#$number',
+      if (variant.isNotEmpty) variant,
+    ];
+    return parts.join(' • ');
   }
 
   Future<void> _manualSearch() async {
@@ -434,7 +588,7 @@ class _CameraScreenState extends State<CameraScreen> {
     );
   }
 
-  Future<void> _finishResult() async {
+  Future<void> _finishResult({bool resumeLive = true}) async {
     final path = _currentPath;
     final temporary = _currentPathIsTemporary;
     if (!mounted) return;
@@ -447,12 +601,19 @@ class _CameraScreenState extends State<CameraScreen> {
       _selectedCandidate = null;
       _currentPath = null;
       _currentPathIsTemporary = false;
+      _addError = null;
+      _liveHint = null;
+      _liveStableKey = '';
+      _liveStableCount = 0;
     });
     if (temporary && path != null) {
       try {
         final file = File(path);
         if (await file.exists()) await file.delete();
       } catch (_) {}
+    }
+    if (resumeLive && mounted) {
+      unawaited(_startLiveStream());
     }
   }
 
@@ -462,13 +623,7 @@ class _CameraScreenState extends State<CameraScreen> {
     try {
       await controller.setFlashMode(_torchOn ? FlashMode.off : FlashMode.torch);
       if (mounted) setState(() => _torchOn = !_torchOn);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Blesk nie je dostupný.')));
-      }
-    }
+    } catch (_) {}
   }
 
   Future<void> _setZoom(double value) async {
@@ -550,8 +705,8 @@ class _CameraScreenState extends State<CameraScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: Text(
-                'Umiestni celú kartu do rámika a stlač spúšť. '
-                'Pri slabom svetle zapni blesk.',
+                'Kartu stačí držať v rámiku – rozpozná sa sama. '
+                'Spúšť použi na ručné odfotenie. Pri slabom svetle zapni blesk.',
                 style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
               ),
             ),
@@ -563,7 +718,12 @@ class _CameraScreenState extends State<CameraScreen> {
 
   @override
   void dispose() {
+    _liveStreaming = false;
     _controller?.dispose();
+    _liveOcr.dispose();
+    unawaited(
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values),
+    );
     super.dispose();
   }
 
@@ -650,31 +810,76 @@ class _CameraScreenState extends State<CameraScreen> {
           ),
         ),
         Positioned(
-          top: frameRect.top - 36,
+          top: frameRect.top - 62,
           left: 20,
           right: 20,
-          child: const Text(
-            'Umiestni kartu do rámika',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              shadows: [Shadow(color: Colors.black87, blurRadius: 10)],
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Drž kartu v rámiku',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  shadows: [Shadow(color: Colors.black87, blurRadius: 10)],
+                ),
+              ),
+              if (_lastAddedLabel != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xCC000000),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: _neon.withValues(alpha: 0.6)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.check_circle_rounded, color: _neon, size: 14),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Pridané: ${_lastAddedLabel!}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: _neon,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         Positioned(
           top: frameRect.bottom + 10,
           left: 20,
           right: 20,
-          child: const Text(
-            'Karta musí byť celá v rámiku.',
+          child: Text(
+            _liveHint != null && _liveHint!.isNotEmpty
+                ? _liveHint!
+                : 'Rozpoznám ju automaticky',
             textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: Colors.white70,
-              fontSize: 11,
-              shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
+              color: _liveHint != null && _liveHint!.isNotEmpty
+                  ? _neon
+                  : Colors.white70,
+              fontSize: _liveHint != null && _liveHint!.isNotEmpty ? 14 : 11,
+              fontWeight: FontWeight.w800,
+              shadows: const [Shadow(color: Colors.black87, blurRadius: 8)],
             ),
           ),
         ),
@@ -855,22 +1060,40 @@ class _CameraScreenState extends State<CameraScreen> {
                 if (_processing)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(0, 8, 0, 22),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: _neon,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: _neon,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Text(
+                              'Rozpoznávam kartu…',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                        if (_liveHint != null && _liveHint!.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _liveHint!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _neon,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        SizedBox(width: 12),
-                        Text(
-                          'Rozpoznávam kartu…',
-                          style: TextStyle(color: Colors.white),
-                        ),
+                        ],
                       ],
                     ),
                   )
@@ -1036,6 +1259,19 @@ class _CameraScreenState extends State<CameraScreen> {
                       ),
                     ),
                   ),
+                  if (_addError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _addError!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFFFF8A80),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -1044,7 +1280,7 @@ class _CameraScreenState extends State<CameraScreen> {
                         child: const Text('Hľadať ručne'),
                       ),
                       TextButton(
-                        onPressed: _finishResult,
+                        onPressed: () => _finishResult(resumeLive: true),
                         child: const Text('Skúsiť znova'),
                       ),
                     ],
@@ -1080,7 +1316,7 @@ class _CameraScreenState extends State<CameraScreen> {
                 child: const Text('Hľadať ručne'),
               ),
               FilledButton(
-                onPressed: _finishResult,
+                onPressed: () => _finishResult(resumeLive: true),
                 style: FilledButton.styleFrom(
                   backgroundColor: _neon,
                   foregroundColor: Colors.black,
@@ -1178,12 +1414,19 @@ class _CameraScreenState extends State<CameraScreen> {
 
   String _finishLabel(String raw) {
     return switch (raw.toLowerCase()) {
-      'normal' => 'Normal',
-      'holo' => 'Holo',
-      'reverse' => 'Reverse Holo',
-      'reverseholofoil' => 'Reverse Holo',
+      'normal' || 'nonfoil' || 'non-foil' => 'Normal',
+      'holo' || 'holofoil' || 'holo foil' => 'Holo',
+      'reverse' || 'reverseholofoil' || 'reverse holo' => 'Reverse Holo',
       'foil' => 'Foil',
-      'nonfoil' => 'Normal',
+      'etched' => 'Etched',
+      'glossy' => 'Glossy',
+      'textured' || 'texture' => 'Texture',
+      'cosmos' => 'Cosmos',
+      'rainbow' => 'Rainbow',
+      'gold' => 'Gold',
+      'pokeball' => 'Poké Ball',
+      'masterball' => 'Master Ball',
+      'cracked-ice' || 'crackedice' => 'Cracked Ice',
       '1st edition' || 'firstedition' => '1st Edition',
       _ => raw,
     };

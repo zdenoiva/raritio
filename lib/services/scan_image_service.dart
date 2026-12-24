@@ -1,126 +1,186 @@
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// Crops a camera photo to the area covered by the scan frame before OCR.
-/// This removes most of the table/background and gives ML Kit a larger,
-/// cleaner card view.
+/// Result of one decode of a card photo: the card crop (for OCR + visual
+/// matching) and an upscaled grayscale strip of the bottom edge (collector
+/// number + set code).
+class ScanPreparation {
+  const ScanPreparation({
+    required this.cropJpeg,
+    required this.stripJpeg,
+    required this.cropWidth,
+    required this.cropHeight,
+  });
+
+  final Uint8List cropJpeg;
+  final Uint8List stripJpeg;
+  final int cropWidth;
+  final int cropHeight;
+
+  factory ScanPreparation.fromMap(Map<String, dynamic> map) {
+    return ScanPreparation(
+      cropJpeg: map['crop'] as Uint8List,
+      stripJpeg: map['strip'] as Uint8List,
+      cropWidth: map['width'] as int,
+      cropHeight: map['height'] as int,
+    );
+  }
+}
+
+/// Crops a camera photo to the area covered by the scan frame and prepares
+/// the OCR inputs.
+///
+/// Everything CPU-heavy runs in a background isolate, and the photo is decoded
+/// exactly once per scan. The card crop is reused for the bottom strip and as
+/// the visual-matching input.
 class ScanImageService {
-  static const double _cardAspect = 2.5 / 3.5;
-
-  /// Crops the central card area (aspect 2.5:3.5) from the photo. The default
-  /// width fraction of 0.95 keeps the collector number at the bottom edge.
-  Future<File?> prepareForOcr(
+  Future<ScanPreparation?> prepareImages(
     String path, {
     double widthFraction = 0.95,
-    bool grayscale = false,
   }) async {
     try {
-      final oriented = await _decodeOriented(path);
-      if (oriented == null) return null;
-      final rect = _cardRect(oriented.width, oriented.height, widthFraction);
-      var cropped = img.copyCrop(
-        oriented,
-        x: rect.x,
-        y: rect.y,
-        width: rect.width,
-        height: rect.height,
+      final map = await Isolate.run(
+        () => _prepareImagesTask(<String, dynamic>{
+          'path': path,
+          'widthFraction': widthFraction,
+        }),
       );
-      if (cropped.width > 1600) {
-        cropped = img.copyResize(
-          cropped,
-          width: 1600,
-          interpolation: img.Interpolation.average,
-        );
-      }
-      if (grayscale) {
-        cropped = img.adjustColor(
-          img.grayscale(cropped),
-          contrast: 1.3,
-          brightness: 1.05,
-        );
-      }
-      final jpeg = img.encodeJpg(cropped, quality: 92);
-      final file = File('$path.crop${grayscale ? '.gray' : ''}.jpg');
-      await file.writeAsBytes(jpeg, flush: true);
-      return file;
+      if (map == null) return null;
+      return ScanPreparation.fromMap(map);
     } catch (_) {
       return null;
     }
   }
 
-  /// Crops the bottom strip of the card (set code + collector number) and
-  /// upscales it, so small print becomes readable even on holo cards.
-  Future<File?> prepareStrip(
-    String path, {
-    double widthFraction = 0.95,
-    double bottomFraction = 0.16,
-  }) async {
+  /// Grayscale + contrast pass over an already cropped JPEG (glare fallback).
+  Future<Uint8List?> grayscaleJpeg(Uint8List cropJpeg) async {
     try {
-      final oriented = await _decodeOriented(path);
-      if (oriented == null) return null;
-      final rect = _cardRect(oriented.width, oriented.height, widthFraction);
-      final fraction = bottomFraction.clamp(0.06, 0.4);
-      final stripHeight = (rect.height * fraction).round().clamp(
-        1,
-        rect.height,
-      );
-      final stripY = rect.y + rect.height - stripHeight;
-      var strip = img.copyCrop(
-        oriented,
-        x: rect.x,
-        y: stripY,
-        width: rect.width,
-        height: stripHeight,
-      );
-      // Upscale small strips to 1600 px wide so ML Kit can read the digits.
-      final targetWidth = strip.width < 1600 ? 1600 : strip.width;
-      if (targetWidth != strip.width) {
-        strip = img.copyResize(
-          strip,
-          width: targetWidth,
-          interpolation: img.Interpolation.cubic,
-        );
-      }
-      strip = img.adjustColor(
-        img.grayscale(strip),
-        contrast: 1.4,
-        brightness: 1.05,
-      );
-      final jpeg = img.encodeJpg(strip, quality: 93);
-      final file = File('$path.strip.jpg');
-      await file.writeAsBytes(jpeg, flush: true);
-      return file;
+      return await Isolate.run(() => _grayscaleTask(cropJpeg));
     } catch (_) {
       return null;
     }
   }
+}
 
-  Future<img.Image?> _decodeOriented(String path) async {
-    final bytes = await File(path).readAsBytes();
+Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
+  try {
+    final path = args['path'] as String;
+    final widthFraction = (args['widthFraction'] as num).toDouble();
+
+    final bytes = File(path).readAsBytesSync();
     final decoded = img.decodeImage(bytes);
     if (decoded == null) return null;
-    return img.bakeOrientation(decoded);
-  }
+    final oriented = img.bakeOrientation(decoded);
+    final rect = _cardRect(oriented.width, oriented.height, widthFraction);
+    final card = img.copyCrop(
+      oriented,
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+    );
 
-  ({int x, int y, int width, int height}) _cardRect(
-    int width,
-    int height,
-    double widthFraction,
-  ) {
-    var cropWidth = (width * widthFraction.clamp(0.35, 1.0)).round();
-    var cropHeight = (cropWidth / _cardAspect).round();
-    final maxHeight = (height * 0.99).round();
-    if (cropHeight > maxHeight) {
-      cropHeight = maxHeight;
-      cropWidth = (cropHeight * _cardAspect).round();
+    var ocrCrop = card;
+    if (ocrCrop.width > 1600) {
+      ocrCrop = img.copyResize(
+        ocrCrop,
+        width: 1600,
+        interpolation: img.Interpolation.average,
+      );
     }
-    cropWidth = cropWidth.clamp(1, width);
-    cropHeight = cropHeight.clamp(1, height);
-    final x = ((width - cropWidth) / 2).round();
-    final y = ((height - cropHeight) / 2)
-        .clamp(0, height - cropHeight)
-        .toInt();
-    return (x: x, y: y, width: cropWidth, height: cropHeight);
+    final cropJpeg = img.encodeJpg(ocrCrop, quality: 90);
+
+    // Bottom strip with the collector number and printed set code, read from
+    // the already cropped card (no second decode of the full photo).
+    //
+    // The crop is 95 % of the photo width. The card inside the scan frame is
+    // centered at 46 % of the screen height, which lands at different relative
+    // heights inside this crop depending on the photo aspect:
+    //  * 16:9 camera frames -> the crop is shorter than the photo, the card
+    //    bottom sits around 72-90 % of the crop height,
+    //  * 4:3 photos -> the crop spans the full photo height, card bottom sits
+    //    around 60-84 % of the crop height.
+    // Sampling the wrong band used to read the table below the card.
+    final cropHeightFraction = rect.height / oriented.height;
+    final bandStart = cropHeightFraction >= 0.9 ? 0.60 : 0.70;
+    final bandEnd = cropHeightFraction >= 0.9 ? 0.84 : 0.92;
+    final stripTop = (ocrCrop.height * bandStart).round().clamp(
+      0,
+      ocrCrop.height - 1,
+    );
+    final stripBottom = (ocrCrop.height * bandEnd).round().clamp(
+      stripTop + 1,
+      ocrCrop.height,
+    );
+    var strip = img.copyCrop(
+      ocrCrop,
+      x: 0,
+      y: stripTop,
+      width: ocrCrop.width,
+      height: stripBottom - stripTop,
+    );
+    if (strip.width < 1600) {
+      strip = img.copyResize(
+        strip,
+        width: 1600,
+        interpolation: img.Interpolation.cubic,
+      );
+    }
+    strip = img.adjustColor(
+      img.grayscale(strip),
+      contrast: 1.4,
+      brightness: 1.05,
+    );
+    final stripJpeg = img.encodeJpg(strip, quality: 92);
+
+    return <String, dynamic>{
+      'crop': cropJpeg,
+      'strip': stripJpeg,
+      'width': ocrCrop.width,
+      'height': ocrCrop.height,
+    };
+  } catch (_) {
+    return null;
   }
+}
+
+Uint8List? _grayscaleTask(Uint8List cropJpeg) {
+  try {
+    final decoded = img.decodeImage(cropJpeg);
+    if (decoded == null) return null;
+    final gray = img.adjustColor(
+      img.grayscale(decoded),
+      contrast: 1.3,
+      brightness: 1.05,
+    );
+    return img.encodeJpg(gray, quality: 90);
+  } catch (_) {
+    return null;
+  }
+}
+
+const double _cardAspect = 2.5 / 3.5;
+
+({int x, int y, int width, int height}) _cardRect(
+  int width,
+  int height,
+  double widthFraction,
+) {
+  var cropWidth = (width * widthFraction.clamp(0.35, 1.0)).round();
+  var cropHeight = (cropWidth / _cardAspect).round();
+  final maxHeight = (height * 0.99).round();
+  if (cropHeight > maxHeight) {
+    cropHeight = maxHeight;
+    cropWidth = (cropHeight * _cardAspect).round();
+  }
+  cropWidth = cropWidth.clamp(1, width);
+  cropHeight = cropHeight.clamp(1, height);
+  final x = ((width - cropWidth) / 2).round();
+  final y = ((height - cropHeight) / 2)
+      .clamp(0, height - cropHeight)
+      .toInt();
+  return (x: x, y: y, width: cropWidth, height: cropHeight);
 }
