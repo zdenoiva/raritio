@@ -1,11 +1,16 @@
 {
-  "version": "0.6.6",
-  "versionCode": 606,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.6.6/raritio-0.6.6.apk",
-  "sha256": "8c6de0e0a7be965890451c64867fb1aca339dea67e7cec34408152bfe31728e5",
-  "size": 119973656,
-  "publishedAt": "2026-12-13T16:35:42Z",
+  "version": "0.7.0",
+  "versionCode": 700,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.7.0/raritio-0.7.0.apk",
+  "sha256": "1c07beece5e02855f336eb0c69998bc2663b3502119845e523596ab2d60a5333",
+  "size": 169470124,
+  "publishedAt": "2026-12-24T19:36:41Z",
   "changelog": [
-    "Opravené nečitateľné štítky (rarita, počet kariet) v zdieľanom balíku pri svetlých témach (Glass, Poke, Magic, Stone)."
+    "Opravené skenovanie nových kariet: názov sa už nemýli s textom schopnosti (Tera pravidlo) — Jolteon ex z Prismatic Evolutions a ďalšie Tera ex karty sa rozpoznajú.",
+    "Číslo karty a kód setu (napr. „PRE EN 030/131“) sa čítajú samostatným prechodom OCR na spodnej lište karty; presné porovnanie čísla odstránilo zámeny 030 vs 130.",
+    "Hľadanie využíva kód setu (PRE → Prismatic Evolutions) a pri nečitateľnom čísle uprednostní najnovší print namiesto starého.",
+    "Fotka sa orezáva na 95 % šírky; keď prvý odhad nemá číslo alebo názov, appka potichu odfotí až 2 ďalšie snímky a vyberie najlepšiu.",
+    "Pribudlo vizuálne rozpoznávanie (DINOv2-small + index všetkých anglických kariet z TCGdexu): pri odleskoch, holo/reverse vzoroch alebo nečitateľnom texte nájde kartu podľa obrázka a pri úspešnom OCR potvrdí správny print.",
+    "Vizuálny model a index (~33 MB) sa stiahnu raz na pozadí a uložia v appke."
   ]
 }
