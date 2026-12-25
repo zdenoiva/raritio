@@ -1,13 +1,15 @@
 {
-  "version": "0.8.9",
-  "versionCode": 809,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.9/raritio-0.8.9.apk",
-  "sha256": "deab6d446443f67aa001a146a6ae5a3c736667b787e3d47d6797ab3b79a6f83b",
-  "size": 170071908,
-  "publishedAt": "2026-12-25T15:01:25Z",
+  "version": "0.8.10",
+  "versionCode": 810,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.10/raritio-0.8.10.apk",
+  "sha256": "e8293f6baa077c8d2cc877ec9788e46b7bb185aeb721bf70c6fd2edf67d82736",
+  "size": 170101192,
+  "publishedAt": "2026-12-25T15:21:48Z",
   "changelog": [
-    "Opravená kontrola aktualizácií: `appBuildNumber` sa už aktualizuje spolu s verziou (predtým zostal na 700, takže appka ponúkala „novú“ verziu aj keď bola aktuálna). Pri rovnakej/novejšej nainštalovanej verzii sa zobrazí „Máš aktuálnu verziu 0.8.9.“",
-    "Automatická aktualizácia cien po štarte už neotravuje chybovou hláškou, keď jedna karta nemá cenu. Pri ručnej aktualizácii cien sa pri zlyhaní zobrazí **nepriehľadná čitateľná hláška**, po kliknutí otvorí zoznam kariet, ktoré sa nepodarilo aktualizovať; kliknutím na kartu sa otvorí jej detail.",
-    "Pridané testy/overenie JS logiky (66 Flutter testov, JS testy prechádzajú)."
+    "V detaile karty pribudlo tlačidlo **Popis karty** (aj v náhľade výsledku hľadania): zobrazí text karty a vysvetlenie mechaník.",
+    "MTG: typ karty, mana cost, oracle text, flavor text, sila/odolnosť, obe strany multi-face kariet (adventure, split a pod.) a slovenské vysvetlivky ku kľúčovým slovám a mechanikám (Deathtouch, Flying, Trample, Kicker, Saga, Treasure, Ward, Scry, Mill a ďalšie).",
+    "Pokémon: schopnosti, útoky, pravidlá, efekt trénera/energie, text karty a základné vysvetlivky (ex, V, VMAX, VSTAR, Tera, Rule Box, Prize card a pod.).",
+    "Staršie uložené karty bez textu si po kliknutí dotiahnu popis zo Scryfallu / TCGdexu a uložia si ho.",
+    "Pridané testy/overenie pre pravidlá kariet (66 Flutter testov, JS testy prechádzajú)."
   ]
 }
