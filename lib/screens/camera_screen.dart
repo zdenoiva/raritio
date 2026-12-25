@@ -443,8 +443,24 @@ class _CameraScreenState extends State<CameraScreen> {
       await stripFile.writeAsBytes(prepared.stripJpeg, flush: true);
       final stripText = await _liveOcr.scanText(stripFile);
       if (!mounted) return;
-      final number = _liveParser.parseNumberFromText(stripText) ?? '';
-      final setCode = _liveParser.parseSetCodeFromText(stripText) ?? '';
+      final slashNumber = _liveParser.parseNumberFromText(stripText);
+      final standalone = slashNumber == null
+          ? _liveParser.parseSetAndStandaloneNumber(stripText)
+          : null;
+      final mtgInfo = slashNumber == null && standalone == null
+          ? _liveParser.parseMtgCollectorInfo(stripText)
+          : null;
+      final number =
+          slashNumber ??
+          standalone?.number ??
+          mtgInfo?.number ??
+          _liveParser.parseStandaloneNumber(stripText) ??
+          '';
+      final setCode =
+          _liveParser.parseSetCodeFromText(stripText) ??
+          standalone?.setCode ??
+          mtgInfo?.setCode ??
+          '';
       final hint = number.isNotEmpty ? '$name • $number' : name;
       if (hint != _liveHint) setState(() => _liveHint = hint);
 

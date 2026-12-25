@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.6] - 2026-12-25
+
+- Detekcia kariet z blízka (MTG sagy, full-art a iné karty vyplňajúce takmer celú fotku): appka už nezachytí vnútorný potlačený rám karty namiesto vonkajšieho okraja. Skúša viac odhadov veľkosti karty (bežný rámik, rámik kamery a prior pre veľkú kartu) a vyberie najlepšie podloženú vonkajšiu hranicu, takže spodná čierna lišta s číslom karty a kódom setu zostane v orezaní.
+- Opravené čítanie názvov s 5 a viac slovami (`Burn, Burn, Tree and Fern`) a názvov s výkričníkom (`The Eagles Are Coming!`), ktoré parser predtým odmietal ako text pravidiel.
+- Číslo karty sa už neberie z pravidiel v strede karty (napr. `6/6` z „a 6/6 red Dragon token“) – hľadá sa iba v spodnej časti karty.
+- MTG parser zvládne OCR tvary `HOB★EN`, `HOBEN`, `U0990`, `10090`, `P0321 Bundle`; dopyt sa čistí od zvyškov typu `6/6`. Pri sage `The Misty Mountains Cold #321` sa teraz presne vyberie Bundle print a pri `Burn, Burn, Tree and Fern #90` správny HOB print namiesto iných kariet. Rovnaké parsovanie čísla/setu sa používa aj pri živom skenovaní (automatické zachytenie).
+- Pridané testy na detekciu vonkajšieho okraja pri blízkej fotke, 5-slovné názvy, `6/6` v pravidlách a MTG spodnú lištu (66 testov).
+
 ## [0.8.5] - 2026-12-25
 
 - Opravené hľadanie kariet s číslom bez „/total“ (Basic Energy, základné energie, špeciálne sety, MTG): spodná lišta sa parsuje aj na samostatné číslo a kód setu vrátane OCR zlepených tvarov (napr. `MEE EN 014`, `SVEEN014`, `SV7a 014`, `L 0314 HOB EN`, `H 0014`). Číslo sa pridá do dopytu, takže karta sa nájde aj vtedy, keď sa jej vytlačený názov líši od katalógového (Basic Energy / Basic Fighting Energy vs Fighting Energy).

@@ -84,6 +84,44 @@ void main() {
     expect(corner.g, greaterThan(170));
   });
 
+  test('close-up card prefers the outer boundary over the inner frame', () {
+    final image = img.Image(width: 600, height: 1000, numChannels: 3);
+    img.fill(image, color: img.ColorRgb8(40, 70, 120));
+    // Outer card boundary (about 92 % of photo width).
+    img.fillRect(
+      image,
+      x1: 25,
+      y1: 130,
+      x2: 575,
+      y2: 900,
+      color: img.ColorRgb8(230, 220, 200),
+    );
+    // Printed inner frame that the narrow prior used to lock onto.
+    img.fillRect(
+      image,
+      x1: 50,
+      y1: 155,
+      x2: 550,
+      y2: 875,
+      color: img.ColorRgb8(190, 40, 40),
+    );
+    img.fillRect(
+      image,
+      x1: 90,
+      y1: 200,
+      x2: 510,
+      y2: 830,
+      color: img.ColorRgb8(220, 215, 205),
+    );
+
+    final quad = CardDetector.detectBest(image);
+    expect(quad, isNotNull, reason: 'outer card boundary should be found');
+    expect((quad!.topLeft.x - 25).abs(), lessThan(12));
+    expect((quad.topLeft.y - 130).abs(), lessThan(12));
+    expect((quad.topRight.x - 575).abs(), lessThan(12));
+    expect((quad.bottomLeft.y - 900).abs(), lessThan(12));
+  });
+
   test('returns null when no card edges are visible', () {
     final image = img.Image(width: 400, height: 560, numChannels: 3);
     img.fill(image, color: img.ColorRgb8(80, 80, 80));

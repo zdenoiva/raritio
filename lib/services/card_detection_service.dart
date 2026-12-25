@@ -46,6 +46,24 @@ class _EdgeLine {
   final double meanStrength;
 }
 
+class _GradientData {
+  const _GradientData(
+    this.gw,
+    this.gh,
+    this.gx,
+    this.gy,
+    this.sx,
+    this.sy,
+  );
+
+  final int gw;
+  final int gh;
+  final Float32List gx;
+  final Float32List gy;
+  final double sx;
+  final double sy;
+}
+
 /// Finds the card quadrilateral around the scan frame and warps it to a
 /// straight 2.5 : 3.5 card image, so both OCR bands and DINOv2 see the same
 /// canonical card regardless of tilt, perspective or how much table is around.
@@ -60,117 +78,278 @@ class CardDetector {
     required double expectedBottom,
   }) {
     try {
-      final ow = source.width;
-      final oh = source.height;
-      if (ow < 40 || oh < 40) return null;
-      const maxSide = 720.0;
-      final scale = math.min(1.0, maxSide / math.max(ow, oh));
-      final gw = math.max(32, (ow * scale).round());
-      final gh = math.max(32, (oh * scale).round());
-      final small = (gw == ow && gh == oh)
-          ? source
-          : img.copyResize(
-              source,
-              width: gw,
-              height: gh,
-              interpolation: img.Interpolation.average,
-            );
-
-      final color = _blurredColor(small, gw, gh);
-      final ex0 = expectedLeft.clamp(0.0, 1.0) * gw;
-      final ey0 = expectedTop.clamp(0.0, 1.0) * gh;
-      final ex1 = expectedRight.clamp(0.0, 1.0) * gw;
-      final ey1 = expectedBottom.clamp(0.0, 1.0) * gh;
-      final rectW = ex1 - ex0;
-      final rectH = ey1 - ey0;
-      if (rectW < 16 || rectH < 16) return null;
-
-      final gx = Float32List(gw * gh);
-      final gy = Float32List(gw * gh);
-      for (var y = 1; y < gh - 1; y++) {
-        final row = y * gw;
-        for (var x = 1; x < gw - 1; x++) {
-          final idx = row + x;
-          final i = idx * 3;
-          final dxr = color[i + 3] - color[i - 3];
-          final dxg = color[i + 4] - color[i - 2];
-          final dxb = color[i + 5] - color[i - 1];
-          gx[idx] = math.max(
-            dxr.abs(),
-            math.max(dxg.abs(), dxb.abs()),
-          );
-          final j = (idx + gw) * 3;
-          final k = (idx - gw) * 3;
-          final dyr = color[j] - color[k];
-          final dyg = color[j + 1] - color[k + 1];
-          final dyb = color[j + 2] - color[k + 2];
-          gy[idx] = math.max(
-            dyr.abs(),
-            math.max(dyg.abs(), dyb.abs()),
-          );
-        }
-      }
-
-      final xHalf = math.max(0.055 * gw, 0.13 * rectW);
-      final yHalf = math.max(0.045 * gh, 0.11 * rectH);
-      final tol = math.max(1.7, gw * 0.0048);
-
-      final yStart = ey0 + 0.14 * rectH;
-      final yEnd = ey1 - 0.14 * rectH;
-      final xStart = ex0 + 0.14 * rectW;
-      final xEnd = ex1 - 0.14 * rectW;
-
-      final leftPts = _verticalEdgePoints(gx, gw, gh, ex0, xHalf, yStart, yEnd);
-      final rightPts = _verticalEdgePoints(gx, gw, gh, ex1, xHalf, yStart, yEnd);
-      final topPts = _horizontalEdgePoints(gy, gw, gh, ey0, yHalf, xStart, xEnd);
-      final bottomPts = _horizontalEdgePoints(gy, gw, gh, ey1, yHalf, xStart, xEnd);
-
-      final left = _fitLine(leftPts, yStart, yEnd, ex0, xHalf, tol, 0.42);
-      final right = _fitLine(rightPts, yStart, yEnd, ex1, xHalf, tol, 0.42);
-      final top = _fitLine(topPts, xStart, xEnd, ey0, yHalf, tol, 0.42);
-      final bottom = _fitLine(bottomPts, xStart, xEnd, ey1, yHalf, tol, 0.42);
-      if (left == null || right == null || top == null || bottom == null) {
-        return null;
-      }
-
-      final tl = _intersect(left, top);
-      final tr = _intersect(right, top);
-      final br = _intersect(right, bottom);
-      final bl = _intersect(left, bottom);
-      if (tl == null || tr == null || br == null || bl == null) return null;
-
-      final quadGray = CardQuad(
-        topLeft: CardPoint(tl.$1, tl.$2),
-        topRight: CardPoint(tr.$1, tr.$2),
-        bottomRight: CardPoint(br.$1, br.$2),
-        bottomLeft: CardPoint(bl.$1, bl.$2),
-        confidence: math.min(
-          math.min(left.inlierRatio, right.inlierRatio),
-          math.min(top.inlierRatio, bottom.inlierRatio),
-        ),
+      final prep = _prepareGradients(source);
+      if (prep == null) return null;
+      final quad = _detectQuadSmall(
+        prep.gx,
+        prep.gy,
+        prep.gw,
+        prep.gh,
+        expectedLeft,
+        expectedTop,
+        expectedRight,
+        expectedBottom,
       );
-      if (!_validQuad(quadGray, gw, gh, ex0, ey0, ex1, ey1, rectW, rectH)) {
-        return null;
-      }
-
-      final sx = ow / gw;
-      final sy = oh / gh;
-      return CardQuad(
-        topLeft: CardPoint(quadGray.topLeft.x * sx, quadGray.topLeft.y * sy),
-        topRight: CardPoint(quadGray.topRight.x * sx, quadGray.topRight.y * sy),
-        bottomRight: CardPoint(
-          quadGray.bottomRight.x * sx,
-          quadGray.bottomRight.y * sy,
-        ),
-        bottomLeft: CardPoint(
-          quadGray.bottomLeft.x * sx,
-          quadGray.bottomLeft.y * sy,
-        ),
-        confidence: quadGray.confidence,
-      );
+      if (quad == null) return null;
+      return _scaleQuad(quad, prep.sx, prep.sy);
     } catch (_) {
       return null;
     }
+  }
+
+  /// Detects the card using several expected frames (the normal gallery
+  /// prior, the on-screen scan frame and a large-card prior). This matters
+  /// when a card fills more of the photo than usual: the narrow prior can
+  /// latch onto the printed inner frame and cut off the collector-number
+  /// strip, while the large prior finds the true outer card boundary.
+  static CardQuad? detectBest(img.Image source) {
+    try {
+      final prep = _prepareGradients(source);
+      if (prep == null) return null;
+      final priors = <({double left, double top, double right, double bottom})>[];
+      void addPrior(
+        ({double left, double top, double right, double bottom}) candidate,
+      ) {
+        for (final existing in priors) {
+          if ((existing.left - candidate.left).abs() < 0.01 &&
+              (existing.top - candidate.top).abs() < 0.01 &&
+              (existing.right - candidate.right).abs() < 0.01 &&
+              (existing.bottom - candidate.bottom).abs() < 0.01) {
+            return;
+          }
+        }
+        priors.add(candidate);
+      }
+
+      addPrior(expectedFrameForPhoto(source.width, source.height));
+      addPrior(standardFrameForPhoto(source.width, source.height));
+      if (source.height >= source.width) {
+        addPrior(largeCardFrameForPhoto(source.width, source.height));
+      }
+
+      CardQuad? best;
+      var bestScore = -1.0;
+      CardQuad? fallback;
+      for (final prior in priors) {
+        final quad = _detectQuadSmall(
+          prep.gx,
+          prep.gy,
+          prep.gw,
+          prep.gh,
+          prior.left,
+          prior.top,
+          prior.right,
+          prior.bottom,
+        );
+        if (quad == null) continue;
+        fallback ??= quad;
+        final quality = _quadQuality(
+          quad,
+          prep.gx,
+          prep.gy,
+          prep.gw,
+          prep.gh,
+        );
+        if (!quality.valid) continue;
+        if (quality.score > bestScore) {
+          bestScore = quality.score;
+          best = quad;
+        }
+      }
+      final chosen = best ?? fallback;
+      if (chosen == null) return null;
+      return _scaleQuad(chosen, prep.sx, prep.sy);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static _GradientData? _prepareGradients(img.Image source) {
+    final ow = source.width;
+    final oh = source.height;
+    if (ow < 40 || oh < 40) return null;
+    const maxSide = 720.0;
+    final scale = math.min(1.0, maxSide / math.max(ow, oh));
+    final gw = math.max(32, (ow * scale).round());
+    final gh = math.max(32, (oh * scale).round());
+    final small = (gw == ow && gh == oh)
+        ? source
+        : img.copyResize(
+            source,
+            width: gw,
+            height: gh,
+            interpolation: img.Interpolation.average,
+          );
+
+    final color = _blurredColor(small, gw, gh);
+    final gx = Float32List(gw * gh);
+    final gy = Float32List(gw * gh);
+    for (var y = 1; y < gh - 1; y++) {
+      final row = y * gw;
+      for (var x = 1; x < gw - 1; x++) {
+        final idx = row + x;
+        final i = idx * 3;
+        final dxr = color[i + 3] - color[i - 3];
+        final dxg = color[i + 4] - color[i - 2];
+        final dxb = color[i + 5] - color[i - 1];
+        gx[idx] = math.max(dxr.abs(), math.max(dxg.abs(), dxb.abs()));
+        final j = (idx + gw) * 3;
+        final k = (idx - gw) * 3;
+        final dyr = color[j] - color[k];
+        final dyg = color[j + 1] - color[k + 1];
+        final dyb = color[j + 2] - color[k + 2];
+        gy[idx] = math.max(dyr.abs(), math.max(dyg.abs(), dyb.abs()));
+      }
+    }
+    return _GradientData(gw, gh, gx, gy, ow / gw, oh / gh);
+  }
+
+  static CardQuad? _detectQuadSmall(
+    Float32List gx,
+    Float32List gy,
+    int gw,
+    int gh,
+    double expectedLeft,
+    double expectedTop,
+    double expectedRight,
+    double expectedBottom,
+  ) {
+    final ex0 = expectedLeft.clamp(0.0, 1.0) * gw;
+    final ey0 = expectedTop.clamp(0.0, 1.0) * gh;
+    final ex1 = expectedRight.clamp(0.0, 1.0) * gw;
+    final ey1 = expectedBottom.clamp(0.0, 1.0) * gh;
+    final rectW = ex1 - ex0;
+    final rectH = ey1 - ey0;
+    if (rectW < 16 || rectH < 16) return null;
+
+    final xHalf = math.max(0.055 * gw, 0.13 * rectW);
+    final yHalf = math.max(0.045 * gh, 0.11 * rectH);
+    final tol = math.max(1.7, gw * 0.0048);
+
+    final yStart = ey0 + 0.14 * rectH;
+    final yEnd = ey1 - 0.14 * rectH;
+    final xStart = ex0 + 0.14 * rectW;
+    final xEnd = ex1 - 0.14 * rectW;
+
+    final leftPts = _verticalEdgePoints(gx, gw, gh, ex0, xHalf, yStart, yEnd);
+    final rightPts = _verticalEdgePoints(gx, gw, gh, ex1, xHalf, yStart, yEnd);
+    final topPts = _horizontalEdgePoints(gy, gw, gh, ey0, yHalf, xStart, xEnd);
+    final bottomPts = _horizontalEdgePoints(gy, gw, gh, ey1, yHalf, xStart, xEnd);
+
+    final left = _fitLine(leftPts, yStart, yEnd, ex0, xHalf, tol, 0.42);
+    final right = _fitLine(rightPts, yStart, yEnd, ex1, xHalf, tol, 0.42);
+    final top = _fitLine(topPts, xStart, xEnd, ey0, yHalf, tol, 0.42);
+    final bottom = _fitLine(bottomPts, xStart, xEnd, ey1, yHalf, tol, 0.42);
+    if (left == null || right == null || top == null || bottom == null) {
+      return null;
+    }
+
+    final tl = _intersect(left, top);
+    final tr = _intersect(right, top);
+    final br = _intersect(right, bottom);
+    final bl = _intersect(left, bottom);
+    if (tl == null || tr == null || br == null || bl == null) return null;
+
+    final quad = CardQuad(
+      topLeft: CardPoint(tl.$1, tl.$2),
+      topRight: CardPoint(tr.$1, tr.$2),
+      bottomRight: CardPoint(br.$1, br.$2),
+      bottomLeft: CardPoint(bl.$1, bl.$2),
+      confidence: math.min(
+        math.min(left.inlierRatio, right.inlierRatio),
+        math.min(top.inlierRatio, bottom.inlierRatio),
+      ),
+    );
+    if (!_validQuad(quad, gw, gh, ex0, ey0, ex1, ey1, rectW, rectH)) {
+      return null;
+    }
+    return quad;
+  }
+
+  static CardQuad _scaleQuad(CardQuad quad, double sx, double sy) {
+    return CardQuad(
+      topLeft: CardPoint(quad.topLeft.x * sx, quad.topLeft.y * sy),
+      topRight: CardPoint(quad.topRight.x * sx, quad.topRight.y * sy),
+      bottomRight: CardPoint(
+        quad.bottomRight.x * sx,
+        quad.bottomRight.y * sy,
+      ),
+      bottomLeft: CardPoint(quad.bottomLeft.x * sx, quad.bottomLeft.y * sy),
+      confidence: quad.confidence,
+    );
+  }
+
+  static ({bool valid, double score}) _quadQuality(
+    CardQuad quad,
+    Float32List gx,
+    Float32List gy,
+    int gw,
+    int gh,
+  ) {
+    ({double mean, double support}) sideScore(
+      CardPoint a,
+      CardPoint b,
+      bool vertical,
+    ) {
+      const samples = 32;
+      var sum = 0.0;
+      var strong = 0;
+      for (var i = 0; i < samples; i++) {
+        final t = 0.15 + 0.7 * i / (samples - 1);
+        final px = (a.x + (b.x - a.x) * t).round().clamp(2, gw - 3);
+        final py = (a.y + (b.y - a.y) * t).round().clamp(2, gh - 3);
+        final idx = py * gw + px;
+        final value = vertical
+            ? gx[idx] + 0.35 * (gx[idx - gw].abs() + gx[idx + gw].abs())
+            : gy[idx] + 0.35 * (gy[idx - 1].abs() + gy[idx + 1].abs());
+        sum += value;
+        if (value > 12) strong++;
+      }
+      return (mean: sum / samples, support: strong / samples);
+    }
+
+    final tl = quad.topLeft;
+    final tr = quad.topRight;
+    final br = quad.bottomRight;
+    final bl = quad.bottomLeft;
+    final sides = [
+      sideScore(tl, tr, false),
+      sideScore(bl, br, false),
+      sideScore(tl, bl, true),
+      sideScore(tr, br, true),
+    ];
+    final minSupport = sides.map((s) => s.support).reduce(math.min);
+    final minMean = sides.map((s) => s.mean).reduce(math.min);
+    final avgMean =
+        sides.map((s) => s.mean).reduce((a, b) => a + b) / sides.length;
+    final avgW = ((tl.x - tr.x).abs() + (bl.x - br.x).abs()) / 2;
+    final avgH = ((tl.y - bl.y).abs() + (tr.y - br.y).abs()) / 2;
+    if (avgH <= 0) return (valid: false, score: 0);
+    final aspect = avgW / avgH;
+    final aspectOk = aspect >= 0.58 && aspect <= 0.84;
+    final valid = minSupport >= 0.85 && minMean >= 34 && aspectOk;
+    final area = (avgW * avgH) / (gw * gh);
+    final score = area * (0.5 + 0.5 * (avgMean / 120).clamp(0.0, 1.0));
+    return (valid: valid, score: score);
+  }
+
+  /// A large-card prior for photos where the card fills most of the frame
+  /// (close-up gallery shots). The normal wide prior assumes about 78 % of
+  /// the photo width; a close-up card is closer to 90-93 %.
+  static ({double left, double top, double right, double bottom})
+  largeCardFrameForPhoto(int width, int height) {
+    final aspect = width / height;
+    const widthFraction = 0.93;
+    const centerY = 0.50;
+    final heightFraction = (widthFraction * aspect / cardAspect).clamp(
+      0.42,
+      0.92,
+    );
+    final left = (0.5 - widthFraction / 2).clamp(0.0, 0.9);
+    final right = (0.5 + widthFraction / 2).clamp(0.1, 1.0);
+    final top = (centerY - heightFraction / 2).clamp(0.0, 0.9);
+    final bottom = (centerY + heightFraction / 2).clamp(0.1, 1.0);
+    return (left: left, top: top, right: right, bottom: bottom);
   }
 
   /// Warps the quadrilateral to a canonical upright card image.

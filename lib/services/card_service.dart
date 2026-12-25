@@ -1172,7 +1172,12 @@ class CardService {
 
   static String _mtgCleanQuery(String raw) {
     var text = raw.trim();
-    // Drop trailing OCR collector number / set marker.
+    // Drop trailing OCR collector number / set marker, and rules-text stats
+    // such as "6/6" that the generic parser may append to a title.
+    text = text.replaceAll(
+      RegExp(r'\s+\d{1,3}\s*/\s*\d{1,3}\s*$'),
+      '',
+    );
     text = text.replaceAll(
       RegExp(r'\s+(?:[CLURMPHS]\s*)?\d{2,4}\s*$', caseSensitive: false),
       '',

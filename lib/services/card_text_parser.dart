@@ -246,9 +246,19 @@ class CardTextParser {
     if (setMatch != null && _validSetCode(setMatch.group(1)!)) {
       setCode = setMatch.group(1);
     }
+    if (setCode == null) {
+      // OCR may glue the language mark to the set code ("HOBEN").
+      for (final token in normalized.split(' ')) {
+        final code = _stripLanguageSuffix(token);
+        if (code != null && code != token) {
+          setCode = code;
+          break;
+        }
+      }
+    }
     String? number;
     final prefixed = RegExp(
-      r'(?:^|\s)([CLURMPHS])\s*(\d{2,4})(?=\s|$)',
+      r'(?:^|\s)([CLURMPHS1])\s*(\d{2,4})(?=\s|$)',
     ).allMatches(normalized);
     for (final match in prefixed) {
       final digits = match.group(2)!;
@@ -327,6 +337,10 @@ class CardTextParser {
     String? best;
     double bestScore = -1;
     for (final line in lines) {
+      // Collector numbers live in the bottom band. Rules text can contain
+      // fractions such as "a 6/6 red Dragon token" in the middle of the card;
+      // those must never be mistaken for a collector number.
+      if (line.boundingBox.top / maxY < 0.68) continue;
       final match = _numberPattern.firstMatch(line.text);
       if (match == null) continue;
       // Prefer the match closest to the bottom of the image.
@@ -407,9 +421,11 @@ class CardTextParser {
         .where((word) => word.isNotEmpty)
         .length;
     if (text.length > 42) return true;
-    if (words >= 5) return true;
+    // Card names may have five or more words ("Burn, Burn, Tree and Fern",
+    // "The Eagles Are Coming!"), so word count alone is not a rule-text
+    // signal. Sentence punctuation and rules-like markers are.
     if (RegExp(r'[,;:]$').hasMatch(text)) return true;
-    if (words >= 3 && RegExp(r'[.!?]$').hasMatch(text)) return true;
+    if (words >= 3 && RegExp(r'\.$').hasMatch(text)) return true;
     if (words >= 3) {
       final lower = ' ${text.toLowerCase()} ';
       const markers = [

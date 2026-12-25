@@ -138,33 +138,22 @@ img.Image? _detectAndWarpCard(
   img.Image source, {
   bool largeCard = false,
 }) {
-  var expected = largeCard
-      ? _largeCardFrame(source.width, source.height)
-      : CardDetector.expectedFrameForPhoto(source.width, source.height);
-  var quad = CardDetector.detect(
-    source,
-    expectedLeft: expected.left,
-    expectedTop: expected.top,
-    expectedRight: expected.right,
-    expectedBottom: expected.bottom,
-  );
-  if (quad == null && !largeCard) {
-    final fallback = CardDetector.standardFrameForPhoto(
-      source.width,
-      source.height,
+  CardQuad? quad;
+  if (largeCard) {
+    final expected = _largeCardFrame(source.width, source.height);
+    quad = CardDetector.detect(
+      source,
+      expectedLeft: expected.left,
+      expectedTop: expected.top,
+      expectedRight: expected.right,
+      expectedBottom: expected.bottom,
     );
-    if ((fallback.left - expected.left).abs() > 0.005 ||
-        (fallback.top - expected.top).abs() > 0.005 ||
-        (fallback.right - expected.right).abs() > 0.005 ||
-        (fallback.bottom - expected.bottom).abs() > 0.005) {
-      quad = CardDetector.detect(
-        source,
-        expectedLeft: fallback.left,
-        expectedTop: fallback.top,
-        expectedRight: fallback.right,
-        expectedBottom: fallback.bottom,
-      );
-    }
+  } else {
+    // Try the normal gallery prior, the on-screen scan frame and a large-card
+    // prior, then keep the best-supported outer card boundary. Close-up
+    // photos (common for MTG sagas and foil cards) otherwise lock onto the
+    // printed inner frame and lose the bottom collector-number line.
+    quad = CardDetector.detectBest(source);
   }
   if (quad == null) return null;
   return CardDetector.warpCard(source, quad, outWidth: 840);

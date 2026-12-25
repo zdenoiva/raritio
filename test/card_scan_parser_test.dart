@@ -149,6 +149,39 @@ void main() {
     );
   });
 
+  test('ignores a 6/6 rules-text fraction when finding the collector number', () {
+    final lines = [
+      line('The Misty Mountains Cold', 70, 66, 520, 48),
+      line('Create a Treasure', 120, 418, 270, 32),
+      line('a 6/6 red Dragon', 120, 626, 260, 35),
+      line('Enchantment — Saga', 70, 1002, 350, 46),
+    ];
+    expect(
+      parser.parseLines(lines, imageWidth: 840, imageHeight: 1176),
+      'The Misty Mountains Cold',
+    );
+  });
+
+  test('keeps five-word and exclamation card titles', () {
+    final lines = [
+      line('Burn, Burn, Tree and Fern', 77, 33, 510, 49),
+      line('(As this Saga enters', 82, 132, 287, 38),
+      line('This Saga deals', 113, 363, 242, 36),
+    ];
+    expect(
+      parser.parseLines(lines, imageWidth: 840, imageHeight: 1176),
+      'Burn, Burn, Tree and Fern',
+    );
+    final eagles = [
+      line('The Eagles Are Coming!', 90, 40, 480, 46),
+      line('Draw a card.', 90, 140, 200, 30),
+    ];
+    expect(
+      parser.parseLines(eagles, imageWidth: 840, imageHeight: 1176),
+      'The Eagles Are Coming',
+    );
+  });
+
   test('reads MTG collector number and set code from the bottom line', () {
     final smaug = parser.parseMtgCollectorInfo(
       'C 0109\nHOB • EN\nCHRIS COLD\nTM & © 2026 Wizards of the Coast',
@@ -167,5 +200,20 @@ void main() {
     );
     expect(token?.setCode, 'HOB');
     expect(token?.number, '0014');
+
+    final saga = parser.parseMtgCollectorInfo(
+      'Enchantment -- Saga\nP0321\nBundle\nHOB★EN ROVINA CAI',
+    );
+    expect(saga?.setCode, 'HOB');
+    expect(saga?.number, '0321');
+
+    final glued = parser.parseMtgCollectorInfo('U0990\nHOBEN ROVINA CAI');
+    expect(glued?.setCode, 'HOB');
+    expect(glued?.number, '0990');
+
+    final misreadPrefix = parser.parseMtgCollectorInfo(
+      '10090\nHOB EN ROVINA CAI',
+    );
+    expect(misreadPrefix?.number, '0090');
   });
 }
