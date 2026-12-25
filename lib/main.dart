@@ -1005,7 +1005,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
     final known = {for (final card in pool) card['id']?.toString() ?? ''};
     // Add the strongest visual matches that OCR did not return.
     for (final match in visual.take(3)) {
-      if (match.similarity < 0.72) break;
+      if (match.similarity < 0.66) break;
       if (known.contains(match.cardId)) continue;
       final details = await _cardService.getPokemonDetails(
         match.cardId,

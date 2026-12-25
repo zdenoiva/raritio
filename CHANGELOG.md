@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.2] - 2026-12-25
+
+- Dlhé podržanie karty: výber s ikonou koša sa zruší kliknutím kamkoľvek mimo dlaždice danej karty. Klik na inú dlaždicu výber zruší bez otvorenia detailu.
+- Ak je od karty iba 1 kus, kôš (aj tlačidlo v detaile) kartu zmaže okamžite bez otázky na počet. Pri viacerých kusoch sa zobrazí výber 1, 2, 3… alebo posuvník od 1 po maximum.
+- Live skenovanie po stabilnom zachytení karty automaticky spraví kvalitnú snímku s autofocusom a expozíciou – rovnakú, ako pri stlačení spúšte – a rozpozná ju plným postupom. Stream snímka s živým čítaním zostáva ako záloha, keď sa snímka nezachytí.
+- Oprava OCR názvov: zámena „ek“ namiesto „ex“ (napr. „Jolteon ek“) sa pri hľadaní automaticky skúša aj ako „Jolteon ex“.
+- Vizuálne zhody sa pri neistom OCR zapájajú ochotnejšie (hranica podobnosti 0,66 namiesto 0,72), takže odlesky a špeciálne vzory častejšie prepnú na správny print.
+
 ## [0.8.1] - 2026-12-25
 
 - Odoberanie kariet priamo zo zoznamu: dlhé podržanie dlaždice zobrazí v rohu ikonu koša. Dialóg ponúkne koľko kusov odobrať – tlačidlá 1, 2, 3 (pri viac kusoch podľa počtu), a ak je kariet viac ako 5, číselný posuvník od 1 po maximálny počet.

@@ -488,12 +488,50 @@ class _CameraScreenState extends State<CameraScreen> {
     required String language,
   }) async {
     final frame = _lastLiveFrameJpeg;
-    if (frame == null || _processing || _resultVisible) return;
+    final controller = _controller;
+    if (frame == null ||
+        controller == null ||
+        !controller.value.isInitialized ||
+        _processing ||
+        _resultVisible) {
+      return;
+    }
     _liveStableKey = '';
     _liveStableCount = 0;
     _liveStableNameKey = '';
     _liveStableNameCount = 0;
     await _stopLiveStream();
+    if (!mounted) return;
+
+    // Freeze immediately so the user sees that recognition started.
+    setState(() {
+      _processing = true;
+      _resultVisible = true;
+      _adding = false;
+      _resolvingDetails = false;
+      _recognition = null;
+      _selectedCandidate = null;
+      _currentPath = null;
+      _currentPathIsTemporary = false;
+      _addError = null;
+      _lastAddedLabel = null;
+    });
+    // Short haptic confirmation that the card was caught.
+    unawaited(HapticFeedback.mediumImpact());
+
+    // A hardware still frame goes through autofocus/exposure and has the
+    // same quality as pressing the shutter manually — stream frames alone
+    // were misreading stylised names ("ex" as "ek") and small digits.
+    try {
+      final file = await controller.takePicture().timeout(
+        const Duration(seconds: 12),
+      );
+      if (!mounted) return;
+      await _recognizePath(file.path, temporary: true);
+      return;
+    } catch (_) {
+      // Camera busy or capture failed: fall back to the tight stream frame.
+    }
     if (!mounted) return;
     try {
       final dir = await getTemporaryDirectory();
@@ -513,6 +551,11 @@ class _CameraScreenState extends State<CameraScreen> {
         liveLanguage: language,
       );
     } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _processing = false;
+        _resultVisible = false;
+      });
       unawaited(_startLiveStream());
     }
   }

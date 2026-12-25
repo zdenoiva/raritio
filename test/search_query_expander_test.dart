@@ -66,5 +66,12 @@ void main() {
 
     expect(variants, contains('超夢'));
   });
+
+  test('repairs OCR misread of modern ex suffix (ek -> ex)', () {
+    final variants = SearchQueryExpander.expand('Jolteon ek 030/131');
+
+    expect(variants, contains('Jolteon ex 030'));
+    expect(variants, contains('Jolteon ex'));
+  });
 }
 

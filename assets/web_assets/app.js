@@ -1212,7 +1212,8 @@ function cardTileHtml(card, options = {}) {
             </div>
             <button type="button" class="card-trash-btn"
                     title="Odobrať karty" aria-label="Odobrať karty"
-                    onclick="event.stopPropagation(); openRemoveDialog('${cardId}', '${entryKey}')">
+                    onclick="event.stopPropagation(); openRemoveDialog('${cardId}', '${entryKey}')"
+                    ontouchstart="event.stopPropagation()">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
                 </svg>
@@ -3501,9 +3502,14 @@ function openRemoveDialog(cardId, entryKey = '') {
     if (!card) return;
     const key = cardEntryKey(card);
     const max = cardQuantity(card);
+    clearTileDelete();
+    // With a single copy there is nothing to choose — remove it right away.
+    if (max <= 1) {
+        removeCopiesFromBinder(cardId, key, 1);
+        return;
+    }
     removeCopiesTarget = { cardId, entryKey: key, max };
     removeCopiesCount = 1;
-    clearTileDelete();
 
     const sub = document.getElementById('remove-copies-sub');
     if (sub) {
@@ -3571,19 +3577,14 @@ function closeRemoveCopiesModal(event) {
     removeCopiesCount = 1;
 }
 
-function confirmRemoveCopies() {
-    const target = removeCopiesTarget;
-    if (!target) return;
+function removeCopiesFromBinder(cardId, entryKey, amount) {
     const binder = getCurrentBinder();
     if (!binder) return;
-    const index = binder.cards.findIndex(c => cardEntryKey(c) === target.entryKey);
-    if (index < 0) {
-        closeRemoveCopiesModal();
-        return;
-    }
+    const index = binder.cards.findIndex(c => cardEntryKey(c) === entryKey);
+    if (index < 0) return;
     const card = binder.cards[index];
-    const amount = Math.max(1, Math.min(target.max, removeCopiesCount));
-    const remaining = cardQuantity(card) - amount;
+    const count = Math.max(1, Math.floor(Number(amount) || 1));
+    const remaining = cardQuantity(card) - count;
     if (remaining > 0) {
         card.quantity = remaining;
         card.lastUpdated = new Date().toISOString();
@@ -3601,17 +3602,24 @@ function confirmRemoveCopies() {
     if (document.getElementById('overview-modal').classList.contains('active')) {
         renderOverview();
     }
-    closeRemoveCopiesModal();
 
-    if (previewCardId === target.cardId && cardModalReturnTo !== 'search') {
-        const nextCard = binder.cards.find(c => cardEntryKey(c) === target.entryKey) ||
-            binder.cards.find(c => c.id === target.cardId);
+    if (previewCardId === cardId && cardModalReturnTo !== 'search') {
+        const nextCard = binder.cards.find(c => cardEntryKey(c) === entryKey) ||
+            binder.cards.find(c => c.id === cardId);
         if (nextCard) {
-            showCardDetails(target.cardId, true, cardEntryKey(nextCard));
+            showCardDetails(cardId, true, cardEntryKey(nextCard));
         } else {
             closeCardModal();
         }
     }
+}
+
+function confirmRemoveCopies() {
+    const target = removeCopiesTarget;
+    if (!target) return;
+    const amount = Math.max(1, Math.min(target.max, removeCopiesCount));
+    removeCopiesFromBinder(target.cardId, target.entryKey, amount);
+    closeRemoveCopiesModal();
 }
 
 function toggleCardInBinder(cardId, binderId, checked, entryKey = '') {
@@ -5512,12 +5520,26 @@ function init() {
             }
             if (deleteRevealKey) {
                 const sameItem = item.dataset.cardKey === deleteRevealKey;
-                clearTileDelete();
                 if (sameItem) return;
+                clearTileDelete();
+                return;
             }
             showCardDetails(item.dataset.cardId, false, item.dataset.cardKey || '');
         });
     }
+
+    const cancelDeleteOutside = event => {
+        if (!deleteRevealKey) return;
+        const target = event.target;
+        if (target && target.closest) {
+            if (target.closest('.card-trash-btn')) return;
+            const item = target.closest('.card-item');
+            if (item && item.dataset.cardKey === deleteRevealKey) return;
+        }
+        clearTileDelete();
+    };
+    document.addEventListener('touchstart', cancelDeleteOutside, { passive: true });
+    document.addEventListener('click', cancelDeleteOutside);
 
     setInterval(() => {
         if (document.hidden) return;

@@ -49,6 +49,20 @@ class SearchQueryExpander {
     'juniper', 'sycamore', 'kukui', 'magnolia', 'willow', 'cedric', 'surge',
   };
 
+  static final _ocrSuffixFix = RegExp(
+    r'\b([A-Za-zÀ-ž]{2,})\s+(?:ek|e\s*k)\b',
+    caseSensitive: false,
+  );
+
+  /// Repairs common OCR misreads of the stylised modern suffixes
+  /// ("Jolteon ek" -> "Jolteon ex").
+  static String _fixOcrSuffixes(String value) {
+    return _collapse(value.replaceAllMapped(
+      _ocrSuffixFix,
+      (match) => '${match.group(1)} ex',
+    ));
+  }
+
   static List<String> expand(String rawQuery, {int maxVariants = 10}) {
     final normalized = _normalize(rawQuery);
     if (normalized.isEmpty) return const <String>[];
@@ -64,6 +78,7 @@ class SearchQueryExpander {
 
     final apostropheName = _normalizeApostrophes(name);
     final fixedName = _fixPossessives(apostropheName);
+    final ocrFixedName = _fixOcrSuffixes(fixedName);
     final noApostrophes = _removeApostrophes(apostropheName);
     final apostropheToSpace = _collapse(apostropheName.replaceAll("'", ' '));
     final withoutPossessive = _removePossessives(apostropheName);
@@ -78,6 +93,7 @@ class SearchQueryExpander {
     final names = <String>[
       apostropheName,
       fixedName,
+      ocrFixedName,
       noApostrophes,
       apostropheToSpace,
       withoutPossessive,
