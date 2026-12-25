@@ -1,16 +1,16 @@
 {
-  "version": "0.8.0",
-  "versionCode": 800,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.0/raritio-0.8.0.apk",
-  "sha256": "3c63e50cf72c594b99265842846cf367bd907be0ad93349e80b7198452ac8c6f",
-  "size": 169753060,
-  "publishedAt": "2026-12-24T20:44:03Z",
+  "version": "0.8.1",
+  "versionCode": 801,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.1/raritio-0.8.1.apk",
+  "sha256": "0997bd9db9c5d8f299255d93bb24170fa02e59b68328ab292aeaf3c2fb992033",
+  "size": 169821156,
+  "publishedAt": "2026-12-25T08:02:57Z",
   "changelog": [
-    "Skenovanie je bez spúšte: kartu stačí držať v rámiku a appka ju rozpozná sama. Dve zhodné čítania zamrznú snímku a otvoria návrh; spúšť zostáva ako poistka a na výber z galérie.",
-    "Skenovanie je rýchlejšie a neseka: fotka sa dekóduje raz v izoláte, OCR číta iba pásy s názvom a spodnou lištou, vizuálne hľadanie beží na pozadí a pri silnom OCR sa už nespúšťa.",
-    "Obrazovka skenera je zamknutá na výšku (portrét), otáčanie telefónu kartu nerozhodí.",
-    "Rovnaká karta s rovnakým prevedením sa po ďalšom naskenovaní pripočíta ako ďalší kus (×2, ×3…). Počet kusov sa dá upraviť v detaile karty tlačidlami − a +.",
-    "Karty rôznych prevedení sa ukladajú oddelene: Normal, Holo, Reverse Holo, Reverse Holo s Poké Ball / Master Ball, Etched a ďalšie špeciálne vzory. MTG karty majú samostatné prevedenia Normal / Foil / Etched s vlastnými cenami.",
-    "Dočasné hlášky (ceny aktualizované, karta pridaná, skenujem…) boli zrušené. Chyby zostávajú na obrazovke, kým ich neklikneš."
+    "Odoberanie kariet priamo zo zoznamu: dlhé podržanie dlaždice zobrazí v rohu ikonu koša. Dialóg ponúkne koľko kusov odobrať – tlačidlá 1, 2, 3 (pri viac kusoch podľa počtu), a ak je kariet viac ako 5, číselný posuvník od 1 po maximálny počet.",
+    "Rovnaký dialóg na odobratie sa otvára aj z detailu karty (tlačidlo „Odstrániť z tohto balíka“).",
+    "Live skenovanie je presnejšie a rýchlejšie: karta sa oreže presne podľa rámika na obrazovke, OCR číta iba zväčšený vrch karty (názov) a spodok (číslo + kód setu), nie celú kartu.",
+    "Výsledok z živého čítania sa použije hneď na vyhľadanie bez druhého OCR prechodu; vizuálne overenie sa spustí iba pri neistej zhode. Pri nečitateľnom čísle stačí stabilný názov 3 snímky.",
+    "Ak sa kód setu prečíta chybne, hľadanie skúsi kartu nájsť aj bez neho.",
+    "Vizuálne porovnanie dostane presný orez karty (celú kartu bez okolia), čo zvyšuje presnosť pri odleskoch a špeciálnych vzoroch."
   ]
 }
