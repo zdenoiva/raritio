@@ -5,6 +5,24 @@ import 'package:raritio/services/card_text_parser.dart';
 import 'package:raritio/services/ocr_service.dart';
 import 'package:raritio/services/scan_image_service.dart';
 
+class _ScanOutcome {
+  const _ScanOutcome({
+    required this.result,
+    required this.text,
+    required this.stripText,
+    required this.setCode,
+    required this.number,
+    required this.cropBytes,
+  });
+
+  final OcrScanResult? result;
+  final String text;
+  final String stripText;
+  final String setCode;
+  final String number;
+  final Uint8List? cropBytes;
+}
+
 class BridgeService {
   final OCRService _ocrService = OCRService();
   final ScanImageService _scanImageService = ScanImageService();
@@ -16,7 +34,8 @@ class BridgeService {
   /// The photo is decoded once in a background isolate. The collector number
   /// and the printed set code are read in a separate pass over the bottom
   /// strip of the card, where small print is hard to read on holo and reverse
-  /// holo cards.
+  /// holo cards. If the first pass sees a sideways/upside-down card, rotated
+  /// variants of the same crop are retried before giving up.
   Future<Map<String, dynamic>?> scanImagePath(
     String path, {
     bool cropToFrame = true,
@@ -25,104 +44,94 @@ class BridgeService {
     bool tightCard = false,
   }) async {
     File? cropFile;
-    File? grayFile;
     File? stripFile;
     try {
-      Uint8List? cropJpeg;
+      ScanPreparation? prepared;
       var cropTight = false;
       if (cropToFrame) {
-        final prepared = await _scanImageService.prepareImages(
+        prepared = await _scanImageService.prepareImages(
           path,
           widthFraction: widthFraction,
           tightCard: tightCard,
         );
         if (prepared != null) {
-          cropJpeg = prepared.cropJpeg;
           cropTight = prepared.tight;
           cropFile = File('$path.crop.jpg');
-          await cropFile.writeAsBytes(prepared.cropJpeg, flush: true);
           stripFile = File('$path.strip.jpg');
-          await stripFile.writeAsBytes(prepared.stripJpeg, flush: true);
         }
       }
-      final source = cropFile ?? File(path);
-      final sourcePath = source.path;
 
-      OcrScanResult? result;
-      try {
-        result = await _ocrService.scanImage(File(sourcePath));
-      } catch (e) {
-        print('OCR main pass failed: $e');
-      }
-      var text = result?.text ?? '';
-
-      // Glare or holo patterns can hide the name in the colour pass. One
-      // grayscale pass over the already cropped card recovers many of those.
-      if (text.isEmpty && cropToFrame && cropJpeg != null) {
-        final grayBytes = await _scanImageService.grayscaleJpeg(cropJpeg);
-        if (grayBytes != null) {
-          grayFile = File('$path.gray.jpg');
-          await grayFile.writeAsBytes(grayBytes, flush: true);
-          try {
-            final grayResult = await _ocrService.scanImage(grayFile);
-            if (grayResult != null && grayResult.text.isNotEmpty) {
-              result = grayResult;
-              text = grayResult.text;
+      late _ScanOutcome best;
+      if (prepared != null) {
+        best = await _runPreparedPass(
+          prepared.cropJpeg,
+          prepared.stripJpeg,
+          cropFile!.path,
+          stripFile!.path,
+          '${path}.gray.jpg',
+        );
+        if (!_isUsefulOutcome(best)) {
+          // A sideways or upside-down card produces little or no usable text
+          // in the first pass. Retry the already-cropped card rotated; the
+          // first good orientation wins.
+          for (final degrees in const [180, 90, 270]) {
+            final rotated = await _scanImageService.rotateImages(
+              prepared.cropJpeg,
+              degrees,
+            );
+            if (rotated == null) continue;
+            final outcome = await _runPreparedPass(
+              rotated.cropJpeg,
+              rotated.stripJpeg,
+              cropFile.path,
+              stripFile.path,
+              '${path}.gray.jpg',
+            );
+            if (_qualityOf(outcome) > _qualityOf(best)) {
+              best = outcome;
             }
-          } catch (_) {}
+            if (_isUsefulOutcome(best)) break;
+          }
+          // Restore the chosen crop for visual matching (the last retry may
+          // have overwritten cropFile with a rejected orientation).
+          if (best.cropBytes != null) {
+            await cropFile.writeAsBytes(best.cropBytes!, flush: true);
+          }
         }
-      }
-
-      // Dedicated pass on the bottom strip: set code + collector number.
-      var stripText = '';
-      if (stripFile != null) {
+      } else {
+        // No crop available (frame crop disabled or decode failed): OCR the
+        // original image directly.
+        OcrScanResult? result;
         try {
-          stripText = await _ocrService.scanText(stripFile);
-        } catch (_) {
-          // The strip pass is optional; the main OCR still works.
+          result = await _ocrService.scanImage(File(path));
+        } catch (e) {
+          print('OCR main pass failed: $e');
         }
+        best = _buildOutcome(result, result?.text ?? '', '');
       }
 
-      final stripNumber = _parser.parseNumberFromText(stripText);
-      final setCode = _parser.parseSetCodeFromText(stripText) ?? '';
-      var number = stripNumber ?? _parser.parseNumberFromText(text) ?? '';
-      if (stripNumber != null && stripNumber.isNotEmpty) {
-        final mainNumber = _parser.parseNumberFromText(text);
-        if (mainNumber == null) {
-          text = text.isEmpty ? stripNumber : '$text $stripNumber';
-        } else if (mainNumber != stripNumber) {
-          text = text.replaceFirst(
-            RegExp(
-              r'([A-Z]{0,3}[0-9OoIl]{1,3}\s*[/|\\]\s*[A-Z0-9OoIl-]{1,8})',
-              caseSensitive: false,
-            ),
-            stripNumber,
-          );
-        }
-        number = stripNumber;
+      if (best.result == null && best.number.isEmpty && best.text.isEmpty) {
+        return null;
       }
-
-      if (result == null && number.isEmpty && text.isEmpty) return null;
       return <String, dynamic>{
-        'text': text,
-        'rawText': result?.rawText ?? '',
-        'language': result?.language ?? 'en',
-        'stripText': stripText,
-        'setCode': setCode,
-        'number': number,
+        'text': best.text,
+        'rawText': best.result?.rawText ?? '',
+        'language': best.result?.language ?? 'en',
+        'stripText': best.stripText,
+        'setCode': best.setCode,
+        'number': best.number,
         'cropTight': cropTight,
-        if (keepCrop && cropFile != null) 'cropPath': cropFile.path,
+        if (keepCrop && cropFile != null && await cropFile.exists())
+          'cropPath': cropFile.path,
       };
     } catch (e) {
       print("Error during OCR: $e");
       return <String, dynamic>{'error': e.toString()};
     } finally {
-      for (final file in [grayFile, stripFile]) {
-        if (file != null) {
-          try {
-            if (await file.exists()) await file.delete();
-          } catch (_) {}
-        }
+      if (stripFile != null) {
+        try {
+          if (await stripFile.exists()) await stripFile.delete();
+        } catch (_) {}
       }
       if (cropFile != null && !keepCrop) {
         try {
@@ -130,5 +139,160 @@ class BridgeService {
         } catch (_) {}
       }
     }
+  }
+
+  Future<_ScanOutcome> _runPreparedPass(
+    Uint8List cropBytes,
+    Uint8List stripBytes,
+    String cropPath,
+    String stripPath,
+    String grayPath,
+  ) async {
+    await File(cropPath).writeAsBytes(cropBytes, flush: true);
+    await File(stripPath).writeAsBytes(stripBytes, flush: true);
+
+    OcrScanResult? result;
+    try {
+      result = await _ocrService.scanImage(File(cropPath));
+    } catch (e) {
+      print('OCR main pass failed: $e');
+    }
+    var text = result?.text ?? '';
+
+    // Glare or holo patterns can hide the name in the colour pass. One
+    // grayscale pass over the already cropped card recovers many of those.
+    if (text.isEmpty) {
+      final grayBytes = await _scanImageService.grayscaleJpeg(cropBytes);
+      if (grayBytes != null) {
+        final grayFile = File(grayPath);
+        try {
+          await grayFile.writeAsBytes(grayBytes, flush: true);
+          final grayResult = await _ocrService.scanImage(grayFile);
+          if (grayResult != null && grayResult.text.isNotEmpty) {
+            result = grayResult;
+            text = grayResult.text;
+          }
+        } catch (_) {
+        } finally {
+          try {
+            if (await grayFile.exists()) await grayFile.delete();
+          } catch (_) {}
+        }
+      }
+    }
+
+    // Dedicated pass on the bottom strip: set code + collector number.
+    var stripText = '';
+    try {
+      stripText = await _ocrService.scanText(File(stripPath));
+    } catch (_) {
+      // The strip pass is optional; the main OCR still works.
+    }
+    final outcome = _buildOutcome(result, text, stripText);
+    return _ScanOutcome(
+      result: outcome.result,
+      text: outcome.text,
+      stripText: outcome.stripText,
+      setCode: outcome.setCode,
+      number: outcome.number,
+      cropBytes: cropBytes,
+    );
+  }
+
+  _ScanOutcome _buildOutcome(
+    OcrScanResult? result,
+    String mainText,
+    String stripText,
+  ) {
+    final rawMain = mainText.trim();
+    final slashNumber =
+        _parser.parseNumberFromText(stripText) ??
+        _parser.parseNumberFromText(rawMain);
+    // Cards without a "/total" number (basic energies, special sets and
+    // most MTG cards) print a standalone collector number on the bottom
+    // line. Read it together with the set code so the exact printing can be
+    // looked up even when the printed title differs from the catalogue name.
+    final standalone = slashNumber == null
+        ? _parser.parseSetAndStandaloneNumber(stripText)
+        : null;
+    final mtgInfo = slashNumber == null && standalone == null
+        ? _parser.parseMtgCollectorInfo(stripText)
+        : null;
+    var number =
+        slashNumber ??
+        standalone?.number ??
+        mtgInfo?.number ??
+        _parser.parseSetAndStandaloneNumber(rawMain)?.number ??
+        '';
+    if (number.isEmpty) {
+      number = _parser.parseStandaloneNumber(stripText) ?? '';
+    }
+    final setCode =
+        _parser.parseSetCodeFromText(stripText) ??
+        standalone?.setCode ??
+        mtgInfo?.setCode ??
+        _parser.parseSetCodeFromText(rawMain) ??
+        _parser.parseSetAndStandaloneNumber(rawMain)?.setCode ??
+        '';
+
+    var text = rawMain;
+    if (number.isNotEmpty) {
+      final mainNumber = _parser.parseNumberFromText(rawMain);
+      if (mainNumber == null) {
+        final alreadyHasNumber = RegExp(
+          '(?:^|\\s)${RegExp.escape(number)}(?:\\s|\$)',
+        ).hasMatch(text);
+        if (!alreadyHasNumber) {
+          text = text.isEmpty ? number : '$text $number';
+        }
+      } else if (mainNumber != number) {
+        text = text.replaceFirst(
+          RegExp(
+            r'([A-Z]{0,3}[0-9OoIl]{1,3}\s*[/|\\]\s*[A-Z0-9OoIl-]{1,8})',
+            caseSensitive: false,
+          ),
+          number,
+        );
+      }
+    }
+
+    return _ScanOutcome(
+      result: result,
+      text: text,
+      stripText: stripText,
+      setCode: setCode,
+      number: number,
+      cropBytes: null,
+    );
+  }
+
+  static final RegExp _letters = RegExp(
+    r'[A-Za-z\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]',
+  );
+  static final RegExp _boilerplate = RegExp(
+    r'\b(?:pokemon|pokémon|nintendo|creatures|game\s*freak|wizards|coast|copyright|illust(?:rator)?)\b',
+    caseSensitive: false,
+  );
+
+  static int _meaningfulLetters(String text) {
+    final cleaned = text
+        .replaceAll(_boilerplate, ' ')
+        .replaceAll(RegExp(r'\d{4}'), ' ');
+    return _letters.allMatches(cleaned).length;
+  }
+
+  static bool _isUsefulOutcome(_ScanOutcome outcome) {
+    if (outcome.number.isEmpty) return false;
+    return _meaningfulLetters(outcome.text) >= 3;
+  }
+
+  static int _qualityOf(_ScanOutcome outcome) {
+    var score = 0;
+    if (outcome.number.isNotEmpty) score += 100;
+    if (outcome.setCode.isNotEmpty) score += 20;
+    final letters = _letters.allMatches(outcome.text).length;
+    if (letters >= 3) score += 40;
+    score += letters.clamp(0, 40);
+    return score;
   }
 }

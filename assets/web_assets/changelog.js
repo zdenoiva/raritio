@@ -1,6 +1,20 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.5",
+    "date": "2026-12-25",
+    "changes": [
+      "Opravené hľadanie kariet s číslom bez „/total“ (Basic Energy, základné energie, špeciálne sety, MTG): spodná lišta sa parsuje aj na samostatné číslo a kód setu vrátane OCR zlepených tvarov (napr. MEE EN 014, SVEEN014, SV7a 014, L 0314 HOB EN, H 0014). Číslo sa pridá do dopytu, takže karta sa nájde aj vtedy, keď sa jej vytlačený názov líši od katalógového (Basic Energy / Basic Fighting Energy vs Fighting Energy).",
+      "Fotky z galérie v landscape režime a karty natočené nabok/naopak: fotka sa pred detekciou otočí do portrait tvaru, karta sa vyrovná a ak prvý OCR prechod nevidí číslo alebo názov, skúšajú sa aj otočené varianty výrezu (180°, 90°, 270°). Opravuje prípad Basic Fighting Energy #014 (SVE), ktorý sa v landscape fotke predtým orezal len na stredný symbol energie.",
+      "OCR zlepšenia: rozdeľovanie zlepených slov (BasicEnergy → Basic Energy), variant dopytu bez „Basic“ prefixu pre energie a presné hľadanie podľa kódu setu + čísla karty, keď sa vytlačený názov líši od katalógového (SVE 014 → sve-014).",
+      "Ak TCGdex nemá pre kartu obrázok (napr. sada SVE), appka ho doťahuje z Pokémon TCG API CDN (images.pokemontcg.io).",
+      "MTG: Scryfall sa pýta na všetky printy a extra karty (unique=prints&include_extras=true) a presný print sa pinuje podľa set: + number: z OCR. Pribudlo rozpoznanie liečby Full Art, Borderless, Bundle, Token/Helper, Showcase, Extended Art a Adventure – zobrazuje sa v podtitule a full-art karty sa už nájdu ako samostatná možnosť (napr. Plains #314 / #194, Island #190, Bundle #321, token Enduring Story). Pri 429 od Scryfallu sa dopyt automaticky zopakuje.",
+      "MTG cena sa doťahuje podľa presného Scryfall ID printu a finishu (normal / foil / etched), nie podľa fuzzy mena.",
+      "Testovacia sada: Plains #194 je nonfoil Full Art; pridaná fotka Basic Fighting Energy - 014 - Normal - 20261225_122406.jpg.",
+      "Pridané testy na standalone/zlépené čísla, landscape rotáciu karty, MTG collector info a Basic Energy query varianty (63 testov)."
+    ]
+  },
+  {
     "version": "0.8.4",
     "date": "2026-12-25",
     "changes": [

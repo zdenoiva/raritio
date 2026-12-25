@@ -797,6 +797,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         requestedGame: game,
         fromOcr: true,
         setCode: setCode,
+        collectorNumber: (ocr['number'] ?? '').toString(),
       );
 
       var candidates = outcome.results;
@@ -1201,6 +1202,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
     required String requestedGame,
     required bool fromOcr,
     String setCode = '',
+    String collectorNumber = '',
   }) async {
     final language = _resolveSearchLanguage(query, requestedLanguage);
     final variants = SearchQueryExpander.expand(query, maxVariants: 6);
@@ -1223,18 +1225,33 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (language == 'en') {
         if (requestedGame != 'mtg') {
           found.addAll(
-            await _cardService.searchPokemon(variant, setCode: setCode),
+            await _cardService.searchPokemon(
+              variant,
+              setCode: setCode,
+              collectorNumber: collectorNumber,
+            ),
           );
         }
         if (requestedGame != 'pokemon') {
-          found.addAll(await _cardService.searchMtg(variant));
+          found.addAll(
+            await _cardService.searchMtg(
+              variant,
+              setCode: setCode,
+              collectorNumber: collectorNumber,
+            ),
+          );
         }
       } else if (requestedGame == 'mtg') {
         continue;
       } else {
         for (final searchLanguage in cjkLanguages) {
           found.addAll(
-            await _cardService.searchPokemon(variant, language: searchLanguage),
+            await _cardService.searchPokemon(
+              variant,
+              language: searchLanguage,
+              setCode: setCode,
+              collectorNumber: collectorNumber,
+            ),
           );
           if (found.isNotEmpty) break;
         }
@@ -1287,6 +1304,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         requestedLanguage: requestedLanguage,
         requestedGame: requestedGame,
         fromOcr: fromOcr,
+        collectorNumber: collectorNumber,
       );
     }
 
@@ -1913,7 +1931,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       double price = 0.0;
       if (game == 'mtg') {
-        price = await _priceService.getMtgPrice(cardName, finish: finish);
+        price = await _priceService.getMtgPrice(
+          cardName,
+          finish: finish,
+          cardId: cardId,
+        );
       } else {
         // Always query TCGdex for Pokemon because its Cardmarket pricing is
         // the primary source. PriceCharting remains a last-resort fallback.

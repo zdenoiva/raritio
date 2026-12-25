@@ -82,6 +82,9 @@ class SearchQueryExpander {
     final noApostrophes = _removeApostrophes(apostropheName);
     final apostropheToSpace = _collapse(apostropheName.replaceAll("'", ' '));
     final withoutPossessive = _removePossessives(apostropheName);
+    // "Basic Fighting Energy" is catalogued as "Fighting Energy" in some
+    // sets, and OCR often glues the words to "BasicEnergy".
+    final withoutBasic = _withoutBasicPrefix(apostropheName);
     final words = _words(apostropheName);
     final longestWord = words.isEmpty
         ? null
@@ -97,6 +100,7 @@ class SearchQueryExpander {
       noApostrophes,
       apostropheToSpace,
       withoutPossessive,
+      ?withoutBasic,
       ?firstTwo,
       ?lastTwo,
       ?longestWord,
@@ -123,7 +127,15 @@ class SearchQueryExpander {
         .replaceAll('´', "'")
         .replaceAll('ʼ', "'")
         .replaceAll('“', '"')
-        .replaceAll('”', '"')
+        .replaceAll('”', '"');
+    // OCR frequently merges adjacent words into camel case ("BasicEnergy",
+    // "GyaradosGX"). Splitting lower-to-upper boundaries restores the words
+    // before the collector number is extracted.
+    text = text.replaceAllMapped(
+      RegExp(r'([a-zà-ž])([A-ZÀ-Ž])'),
+      (match) => '${match.group(1)} ${match.group(2)}',
+    );
+    text = text
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 
@@ -184,6 +196,13 @@ class SearchQueryExpander {
 
   static String _removeApostrophes(String value) {
     return _collapse(value.replaceAll("'", ''));
+  }
+
+  static String? _withoutBasicPrefix(String name) {
+    final lower = name.toLowerCase();
+    if (!lower.startsWith('basic ') || !lower.contains('energy')) return null;
+    final rest = name.substring(6).trim();
+    return rest.isEmpty ? null : rest;
   }
 
   static String _removePossessives(String value) {

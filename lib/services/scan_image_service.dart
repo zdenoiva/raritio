@@ -74,6 +74,120 @@ class ScanImageService {
       return null;
     }
   }
+
+  /// Rotates an already cropped card JPEG clockwise by [degrees] and rebuilds
+  /// its bottom strip. Used when the first OCR pass sees a sideways or
+  /// upside-down card (manual gallery photos).
+  Future<ScanPreparation?> rotateImages(Uint8List cropJpeg, int degrees) async {
+    try {
+      final map = await Isolate.run(
+        () => _rotateImagesTask(<String, dynamic>{
+          'crop': cropJpeg,
+          'degrees': degrees,
+        }),
+      );
+      if (map == null) return null;
+      return ScanPreparation.fromMap(map);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+Map<String, dynamic>? _rotateImagesTask(Map<String, dynamic> args) {
+  try {
+    final decoded = img.decodeImage(args['crop'] as Uint8List);
+    if (decoded == null) return null;
+    final degrees = (args['degrees'] as num).toInt();
+    final rotated = img.copyRotate(decoded, angle: degrees);
+    final width = rotated.width;
+    final height = rotated.height;
+    final stripTop = (height * 0.76).round().clamp(0, height - 1);
+    var strip = img.copyCrop(
+      rotated,
+      x: 0,
+      y: stripTop,
+      width: width,
+      height: height - stripTop,
+    );
+    if (strip.width < 1600) {
+      strip = img.copyResize(
+        strip,
+        width: 1600,
+        interpolation: img.Interpolation.cubic,
+      );
+    }
+    strip = img.adjustColor(
+      img.grayscale(strip),
+      contrast: 1.4,
+      brightness: 1.05,
+    );
+    return <String, dynamic>{
+      'crop': img.encodeJpg(rotated, quality: 90),
+      'strip': img.encodeJpg(strip, quality: 92),
+      'width': width,
+      'height': height,
+      'tight': true,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+img.Image? _detectAndWarpCard(
+  img.Image source, {
+  bool largeCard = false,
+}) {
+  var expected = largeCard
+      ? _largeCardFrame(source.width, source.height)
+      : CardDetector.expectedFrameForPhoto(source.width, source.height);
+  var quad = CardDetector.detect(
+    source,
+    expectedLeft: expected.left,
+    expectedTop: expected.top,
+    expectedRight: expected.right,
+    expectedBottom: expected.bottom,
+  );
+  if (quad == null && !largeCard) {
+    final fallback = CardDetector.standardFrameForPhoto(
+      source.width,
+      source.height,
+    );
+    if ((fallback.left - expected.left).abs() > 0.005 ||
+        (fallback.top - expected.top).abs() > 0.005 ||
+        (fallback.right - expected.right).abs() > 0.005 ||
+        (fallback.bottom - expected.bottom).abs() > 0.005) {
+      quad = CardDetector.detect(
+        source,
+        expectedLeft: fallback.left,
+        expectedTop: fallback.top,
+        expectedRight: fallback.right,
+        expectedBottom: fallback.bottom,
+      );
+    }
+  }
+  if (quad == null) return null;
+  return CardDetector.warpCard(source, quad, outWidth: 840);
+}
+
+/// A large portrait-card prior for photos where the card fills most of the
+/// frame (e.g. a sideways card in a portrait photo after rotating the photo).
+({double left, double top, double right, double bottom}) _largeCardFrame(
+  int width,
+  int height,
+) {
+  final aspect = width / height;
+  const heightFraction = 0.80;
+  const centerY = 0.48;
+  final widthFraction = (heightFraction * _cardAspect / aspect).clamp(
+    0.22,
+    0.92,
+  );
+  final left = (0.5 - widthFraction / 2).clamp(0.0, 0.9);
+  final right = (0.5 + widthFraction / 2).clamp(0.1, 1.0);
+  final top = (centerY - heightFraction / 2).clamp(0.0, 0.9);
+  final bottom = (centerY + heightFraction / 2).clamp(0.1, 1.0);
+  return (left: left, top: top, right: right, bottom: bottom);
 }
 
 Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
@@ -111,35 +225,45 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
       // Detect the card quadrilateral around the expected scan frame and
       // warp it to an upright 2.5 : 3.5 card. This removes table background,
       // tilt and perspective before OCR and DINOv2.
-      final expected = CardDetector.expectedFrameForPhoto(
-        oriented.width,
-        oriented.height,
-      );
-      var quad = CardDetector.detect(
-        oriented,
-        expectedLeft: expected.left,
-        expectedTop: expected.top,
-        expectedRight: expected.right,
-        expectedBottom: expected.bottom,
-      );
-      // Cards held closer to the camera or smaller inside the frame can miss
-      // the primary prior; try the app's own scan-frame geometry as fallback.
-      if (quad == null && oriented.width / oriented.height <= 0.62) {
-        final fallback = CardDetector.standardFrameForPhoto(
-          oriented.width,
-          oriented.height,
-        );
-        quad = CardDetector.detect(
-          oriented,
-          expectedLeft: fallback.left,
-          expectedTop: fallback.top,
-          expectedRight: fallback.right,
-          expectedBottom: fallback.bottom,
-        );
+      //
+      // Photos taken with the system camera can be landscape with the card
+      // lying sideways (and manual gallery photos can be rotated at any
+      // angle). Try a portrait conversion first when the photo is landscape,
+      // and fall back to the other orientation if no card is found.
+      img.Image working = oriented;
+      img.Image? warped;
+      if (oriented.width > oriented.height) {
+        final rotatedCw = img.copyRotate(oriented, angle: 90);
+        warped = _detectAndWarpCard(rotatedCw);
+        working = rotatedCw;
+        if (warped == null) {
+          final originalWarp = _detectAndWarpCard(oriented, largeCard: true);
+          if (originalWarp != null) {
+            warped = originalWarp;
+            working = oriented;
+          }
+        }
+        if (warped == null) {
+          final rotatedCcw = img.copyRotate(oriented, angle: 270);
+          final ccwWarp = _detectAndWarpCard(rotatedCcw);
+          if (ccwWarp != null) {
+            warped = ccwWarp;
+            working = rotatedCcw;
+          }
+        }
+      } else {
+        warped = _detectAndWarpCard(oriented);
+        if (warped == null) {
+          // Sideways card in a portrait photo: rotate the whole photo and
+          // use the large-card prior on the resulting landscape image.
+          final rotatedCw = img.copyRotate(oriented, angle: 90);
+          final rotatedWarp = _detectAndWarpCard(rotatedCw, largeCard: true);
+          if (rotatedWarp != null) {
+            warped = rotatedWarp;
+            working = rotatedCw;
+          }
+        }
       }
-      final warped = quad == null
-          ? null
-          : CardDetector.warpCard(oriented, quad, outWidth: 840);
       if (warped != null) {
         tight = true;
         ocrCrop = warped;
@@ -149,9 +273,9 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
         );
         stripBottom = ocrCrop.height;
       } else {
-        final rect = _cardRect(oriented.width, oriented.height, widthFraction);
+        final rect = _cardRect(working.width, working.height, widthFraction);
         final card = img.copyCrop(
-          oriented,
+          working,
           x: rect.x,
           y: rect.y,
           width: rect.width,
@@ -174,7 +298,7 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
         //  * 4:3 photos -> the crop spans the full photo height, card bottom
         //    sits around 60-84 % of the crop height.
         // Sampling the wrong band used to read the table below the card.
-        final cropHeightFraction = rect.height / oriented.height;
+        final cropHeightFraction = rect.height / working.height;
         final bandStart = cropHeightFraction >= 0.9 ? 0.60 : 0.70;
         final bandEnd = cropHeightFraction >= 0.9 ? 0.84 : 0.92;
         stripTop = (ocrCrop.height * bandStart).round().clamp(

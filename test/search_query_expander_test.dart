@@ -73,5 +73,21 @@ void main() {
     expect(variants, contains('Jolteon ex 030'));
     expect(variants, contains('Jolteon ex'));
   });
+
+  test('keeps a standalone collector number for cards without /total', () {
+    final variants = SearchQueryExpander.expand('Basic Energy 014');
+    expect(variants, contains('Energy 014'));
+    expect(variants, contains('Energy'));
+  });
+
+  test('splits OCR-glued BasicEnergy and drops the Basic prefix', () {
+    final glued = SearchQueryExpander.expand('BasicEnergy 014');
+    expect(glued, contains('Basic Energy 014'));
+    expect(glued, contains('Energy 014'));
+
+    final fighting = SearchQueryExpander.expand('Basic Fighting Energy 014');
+    expect(fighting, contains('Fighting Energy 014'));
+    expect(fighting, contains('Fighting Energy'));
+  });
 }
 

@@ -3774,7 +3774,12 @@ function handleSearchResults(results, usedQuery, requestId) {
         div.dataset.cardId = card.id;
         div.onclick = () => showSearchPreview(card.id);
 
-        const subtitle = [card.set, card.number ? '#' + card.number : '']
+        const treatment = String(card.treatment || '').trim();
+        const subtitle = [
+            card.set,
+            card.number ? '#' + card.number : '',
+            treatment && treatment !== 'Normal' ? treatment : ''
+        ]
             .filter(Boolean)
             .join(' • ');
         const priceLine = card.detailsLoaded

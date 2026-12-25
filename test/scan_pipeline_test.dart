@@ -67,6 +67,65 @@ void main() {
     expect(img.decodeImage(gray!), isNotNull);
   });
 
+  test('landscape photo with a sideways card is rotated upright', () async {
+    final dir = await Directory.systemTemp.createTemp('raritio_sideways_test');
+    addTearDown(() async {
+      try {
+        await dir.delete(recursive: true);
+      } catch (_) {}
+    });
+    // Portrait card with distinct corner colours so we can verify orientation.
+    // It fills ~78 % of the rotated photo width, like a real card photo.
+    final card = img.Image(width: 640, height: 896);
+    img.fillRect(card, x1: 0, y1: 0, x2: 640, y2: 448, color: img.ColorRgb8(220, 30, 30));
+    img.fillRect(card, x1: 0, y1: 448, x2: 640, y2: 896, color: img.ColorRgb8(30, 60, 220));
+    img.fillRect(card, x1: 320, y1: 0, x2: 640, y2: 448, color: img.ColorRgb8(30, 200, 60));
+    img.fillRect(card, x1: 320, y1: 448, x2: 640, y2: 896, color: img.ColorRgb8(230, 210, 30));
+    // Card top points left in the landscape photo (rotated counter-clockwise).
+    final sideways = img.copyRotate(card, angle: 270);
+    final photo = img.Image(width: 1600, height: 900);
+    img.fill(photo, color: img.ColorRgb8(70, 70, 75));
+    img.compositeImage(
+      photo,
+      sideways,
+      dstX: (1600 - sideways.width) ~/ 2,
+      dstY: (900 - sideways.height) ~/ 2,
+    );
+    final path = '${dir.path}/landscape.jpg';
+    await File(path).writeAsBytes(img.encodeJpg(photo, quality: 92));
+
+    final prepared = await ScanImageService().prepareImages(path);
+    expect(prepared, isNotNull);
+    expect(prepared!.tight, isTrue);
+    final crop = img.decodeImage(prepared.cropJpeg);
+    expect(crop, isNotNull);
+    expect(crop!.width, 840);
+    expect(crop.height, 1176);
+    // Top-left should be red, top-right green, bottom-left blue, bottom-right yellow.
+    final tl = crop.getPixel(120, 160);
+    final tr = crop.getPixel(720, 160);
+    final bl = crop.getPixel(120, 1000);
+    final br = crop.getPixel(720, 1000);
+    expect(tl.r, greaterThan(tl.b));
+    expect(tl.r, greaterThan(tl.g));
+    expect(tr.g, greaterThan(tr.r));
+    expect(tr.g, greaterThan(tr.b));
+    expect(bl.b, greaterThan(bl.r));
+    expect(bl.b, greaterThan(bl.g));
+    expect(br.r, greaterThan(120));
+    expect(br.g, greaterThan(120));
+    expect(br.b, lessThan(120));
+
+    // Rotation helper rebuilds a usable bottom strip.
+    final rotated = await ScanImageService().rotateImages(
+      prepared.cropJpeg,
+      180,
+    );
+    expect(rotated, isNotNull);
+    expect(img.decodeImage(rotated!.cropJpeg)!.width, 840);
+    expect(img.decodeImage(rotated.stripJpeg)!.width, 1600);
+  });
+
   test('bottom strip lands on the card bottom for 16:9 and 4:3 photos', () async {
     final dir = await Directory.systemTemp.createTemp('raritio_strip_test');
     addTearDown(() async {

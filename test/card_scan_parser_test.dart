@@ -116,5 +116,56 @@ void main() {
     expect(parser.parseSetCodeFromText('MEW EN 001/165'), 'MEW');
     expect(parser.parseSetCodeFromText('EN 030/131'), isNull);
     expect(parser.parseSetCodeFromText('030/131'), isNull);
+    expect(parser.parseSetCodeFromText('MEE EN 014'), 'MEE');
+  });
+
+  test('reads set code and standalone collector number (no slash)', () {
+    final basicEnergy = parser.parseSetAndStandaloneNumber('MEE EN 014');
+    expect(basicEnergy?.setCode, 'MEE');
+    expect(basicEnergy?.number, '014');
+
+    final japanese = parser.parseSetAndStandaloneNumber('SV7a 014');
+    expect(japanese?.setCode, 'SV7A');
+    expect(japanese?.number, '014');
+
+    final glued = parser.parseSetAndStandaloneNumber(
+      'SVEEN014\nO2024Pokemon/Nintendo/Creatures/GAMEFREAK',
+    );
+    expect(glued?.setCode, 'SVE');
+    expect(glued?.number, '014');
+
+    final gluedNumber = parser.parseSetAndStandaloneNumber('SVE014');
+    expect(gluedNumber?.setCode, 'SVE');
+    expect(gluedNumber?.number, '014');
+    expect(parser.parseSetCodeFromText('SVEEN014'), 'SVE');
+
+    expect(parser.parseStandaloneNumber('014\n©2024 Pokémon'), '014');
+    expect(parser.parseStandaloneNumber('2024 Pokemon/Nintendo'), isNull);
+
+    expect(parser.parseSetAndStandaloneNumber('HP 260'), isNull);
+    expect(
+      parser.parseSetAndStandaloneNumber('C 0109 HOB EN CHRIS COLD TM 2026'),
+      isNull,
+    );
+  });
+
+  test('reads MTG collector number and set code from the bottom line', () {
+    final smaug = parser.parseMtgCollectorInfo(
+      'C 0109\nHOB • EN\nCHRIS COLD\nTM & © 2026 Wizards of the Coast',
+    );
+    expect(smaug?.setCode, 'HOB');
+    expect(smaug?.number, '0109');
+
+    final plains = parser.parseMtgCollectorInfo(
+      'L 0314\nHOB ★ EN DAVID PETERSEN',
+    );
+    expect(plains?.setCode, 'HOB');
+    expect(plains?.number, '0314');
+
+    final token = parser.parseMtgCollectorInfo(
+      'H 0014\nHOB · EN KIM DINGWALL',
+    );
+    expect(token?.setCode, 'HOB');
+    expect(token?.number, '0014');
   });
 }

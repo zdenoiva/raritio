@@ -17,17 +17,19 @@ class CardService {
 
   String _apiBase(String language) => 'https://api.tcgdex.net/v2/$language';
 
-  /// Retries transient 5xx errors (TCGdex occasionally answers "no available server").
+  /// Retries transient 5xx errors (TCGdex occasionally answers "no available
+  /// server") and Scryfall 429 rate limits.
   Future<http.Response> _getWithRetry(
     Uri uri, {
     Map<String, String>? headers,
   }) async {
     http.Response? lastResponse;
-    for (var attempt = 0; attempt < 3; attempt++) {
+    for (var attempt = 0; attempt < 4; attempt++) {
       lastResponse = await http.get(uri, headers: headers);
-      if (lastResponse.statusCode < 500) return lastResponse;
-      if (attempt < 2) {
-        await Future.delayed(const Duration(milliseconds: 700));
+      final status = lastResponse.statusCode;
+      if (status < 500 && status != 429) return lastResponse;
+      if (attempt < 3) {
+        await Future.delayed(Duration(milliseconds: 600 * (attempt + 1)));
       }
     }
     return lastResponse!;
@@ -189,6 +191,7 @@ class CardService {
     String query, {
     String language = 'en',
     String? setCode,
+    String collectorNumber = '',
   }) async {
     try {
       String name = query.trim();
@@ -220,6 +223,16 @@ class CardService {
         }
       }
 
+      // The bottom strip OCR is more reliable than the title; keep its printed
+      // collector number even when a query variant dropped the number
+      // ("BasicEnergy" / "Basic Energy").
+      final explicitNumber = collectorNumber.trim().split('/').first.trim();
+      final numberFromStrip = explicitNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+      if (numberFromStrip.isNotEmpty &&
+          RegExp(r'\d').hasMatch(numberFromStrip)) {
+        number = numberFromStrip;
+      }
+
       if (name.isEmpty && number == null) return [];
 
       final base = _apiBase(language);
@@ -237,20 +250,34 @@ class CardService {
         return '$base/cards?${params.join('&')}';
       }
 
-      var setHint = '';
-      if (setCode != null && setCode.trim().isNotEmpty) {
-        setHint = await resolveSetId(setCode, language: language) ?? '';
-      }
+      final resolvedSetId = setCode != null && setCode.trim().isNotEmpty
+          ? await resolveSetId(setCode, language: language) ?? ''
+          : '';
 
       var summaries = await _fetchCards(
-        cardsUrl(cardName: name, localId: number, setId: setHint),
+        cardsUrl(cardName: name, localId: number, setId: resolvedSetId),
       );
-      // The printed set code may be misread; fall back to a plain search.
-      if (summaries.isEmpty && setHint.isNotEmpty) {
-        setHint = '';
+      // The printed title often differs from the catalogue name ("Basic
+      // Energy" vs "Fighting Energy", or an OCR-garbled title). The printed
+      // set code + collector number identify the exact printing, so try that
+      // combination before dropping the set hint.
+      if (summaries.isEmpty &&
+          number != null &&
+          number.isNotEmpty &&
+          resolvedSetId.isNotEmpty) {
+        summaries = await _fetchCards(
+          cardsUrl(localId: number, setId: resolvedSetId),
+        );
+      }
+      // The printed set code may be misread; fall back to a plain name+number
+      // search before trying a number-only lookup.
+      if (summaries.isEmpty && resolvedSetId.isNotEmpty) {
         summaries = await _fetchCards(
           cardsUrl(cardName: name, localId: number),
         );
+      }
+      if (summaries.isEmpty && number != null && number.isNotEmpty) {
+        summaries = await _fetchCards(cardsUrl(localId: number));
       }
 
       // If an exact number was requested but nothing matched (e.g. "49" vs "049"),
@@ -264,9 +291,15 @@ class CardService {
         variants.remove(number);
         for (final variant in variants) {
           if (variant.isEmpty) continue;
-          final found = await _fetchCards(
-            cardsUrl(cardName: name, localId: variant, setId: setHint),
-          );
+          var found = <dynamic>[];
+          if (resolvedSetId.isNotEmpty) {
+            found = await _fetchCards(
+              cardsUrl(localId: variant, setId: resolvedSetId),
+            );
+          }
+          if (found.isEmpty) {
+            found = await _fetchCards(cardsUrl(localId: variant));
+          }
           if (found.isNotEmpty) {
             summaries.addAll(found);
             break;
@@ -939,6 +972,55 @@ class CardService {
         // A missing alternate image must never prevent the card from loading.
       }
     }
+
+    // TCGdex occasionally has a card entry without an image (e.g. the SVE
+    // basic energy set). Fall back to the Pokémon TCG API image CDN.
+    final setMap = card['set'];
+    final setId = setMap is Map
+        ? (setMap['id']?.toString() ?? '')
+        : _setIdFromCardId(card['id']?.toString() ?? '');
+    final fallback = await _pokemonTcgImage(setId, localId);
+    if (fallback.isNotEmpty) return fallback;
+    return '';
+  }
+
+  Future<String> _pokemonTcgImage(String setId, String localId) async {
+    final rawNumber = localId.replaceFirst(RegExp(r'^0+'), '');
+    final number = rawNumber.isEmpty ? localId : rawNumber;
+    if (setId.isEmpty || number.isEmpty) return '';
+    const headers = {'User-Agent': 'RaritioTCG/1.0'};
+    final direct =
+        'https://images.pokemontcg.io/$setId/${number}_hires.png';
+    try {
+      final response = await http
+          .head(Uri.parse(direct), headers: headers)
+          .timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200) return direct;
+    } catch (_) {}
+    try {
+      final query = 'set.id:$setId number:$number';
+      final response = await http
+          .get(
+            Uri.parse(
+              'https://api.pokemontcg.io/v2/cards?q=${Uri.encodeComponent(query)}&pageSize=1',
+            ),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = data is Map ? data['data'] : null;
+        if (list is List && list.isNotEmpty && list.first is Map) {
+          final images = (list.first as Map)['images'];
+          if (images is Map) {
+            final large = images['large']?.toString() ?? '';
+            if (large.isNotEmpty) return large;
+            final small = images['small']?.toString() ?? '';
+            if (small.isNotEmpty) return small;
+          }
+        }
+      }
+    } catch (_) {}
     return '';
   }
 
@@ -975,23 +1057,205 @@ class CardService {
     return points;
   }
 
-  Future<List<Map<String, dynamic>>> searchMtg(String query) async {
+  /// Searches Scryfall for MTG cards.
+  ///
+  /// [setCode] and [collectorNumber] come from the printed bottom line of the
+  /// card (e.g. "L 0314  HOB • EN"). Scryfall's default search collapses every
+  /// card to one representative printing and hides tokens/extra cards, which
+  /// is why alternate arts (Full Art, Borderless, Bundle…) and token/helper
+  /// cards were previously missing. We ask for all printings plus extras, pin
+  /// the exact set+number when known and keep only name matches so a generic
+  /// word like "Plains" cannot return unrelated cards.
+  Future<List<Map<String, dynamic>>> searchMtg(
+    String query, {
+    String setCode = '',
+    String collectorNumber = '',
+  }) async {
     try {
-      final encodedQuery = Uri.encodeComponent(query);
-      final response = await _getWithRetry(
-        Uri.parse('$mtgApiBase/cards/search?q=$encodedQuery'),
-        headers: {'User-Agent': 'RaritioTCG/1.0', 'Accept': 'application/json'},
+      final headers = {
+        'User-Agent': 'RaritioTCG/1.0',
+        'Accept': 'application/json',
+      };
+      final cleanQuery = _mtgCleanQuery(query);
+      final hints = _mtgCollectorHints(query);
+      final wantedSet = _normalizeMtgSet(
+        setCode.isNotEmpty ? setCode : (hints.setCode ?? ''),
       );
-      if (response.statusCode == 200) {
+      final wantedNumber = _normalizeMtgNumber(
+        collectorNumber.isNotEmpty ? collectorNumber : (hints.number ?? ''),
+      );
+      final nameQuery = cleanQuery.isNotEmpty ? cleanQuery : query.trim();
+      if (nameQuery.isEmpty && wantedNumber.isEmpty) return [];
+
+      final cards = <Map<String, dynamic>>[];
+      final seen = <String>{};
+
+      Future<void> addResponse(
+        http.Response response, {
+        String? requireName,
+        bool requireExact = false,
+      }) async {
+        if (response.statusCode != 200) return;
         final data = jsonDecode(response.body);
-        return List<Map<String, dynamic>>.from(
-          data['data'].map(_mtgCardMap),
-        );
+        if (data is! Map || data['data'] is! List) return;
+        for (final raw in data['data'] as List) {
+          if (raw is! Map) continue;
+          final id = raw['id']?.toString() ?? '';
+          if (id.isEmpty || seen.contains(id)) continue;
+          final cardName = raw['name']?.toString() ?? '';
+          if (requireExact) {
+            if (requireName != null &&
+                requireName.isNotEmpty &&
+                !_mtgExactNameMatches(cardName, requireName)) {
+              continue;
+            }
+          } else if (requireName != null &&
+              requireName.isNotEmpty &&
+              !_mtgNameMatches(cardName, requireName)) {
+            continue;
+          }
+          seen.add(id);
+          cards.add(_mtgCardMap(raw));
+        }
       }
+
+      Future<void> searchExact() async {
+        if (wantedSet.isEmpty || wantedNumber.isEmpty) return;
+        final q = 'set:$wantedSet number:$wantedNumber';
+        final uri = Uri.parse(
+          '$mtgApiBase/cards/search?q=${Uri.encodeComponent(q)}'
+          '&unique=prints&include_extras=true',
+        );
+        try {
+          final response = await _getWithRetry(uri, headers: headers);
+          await addResponse(
+            response,
+            requireName: nameQuery,
+            requireExact: true,
+          );
+        } catch (_) {}
+      }
+
+      // Exact printing first (full-art lands, alternate treatments, promos…).
+      await searchExact();
+
+      if (nameQuery.isNotEmpty) {
+        Future<void> searchNameQuery(String q) async {
+          final uri = Uri.parse(
+            '$mtgApiBase/cards/search?q=${Uri.encodeComponent(q)}'
+            '&unique=prints&include_extras=true&order=released',
+          );
+          try {
+            final response = await _getWithRetry(uri, headers: headers);
+            await addResponse(response, requireName: nameQuery);
+          } catch (_) {}
+        }
+
+        // Prefer the scanned set: it keeps alternate treatments (Full Art,
+        // Borderless, Bundle) but avoids fetching every historical printing
+        // of common names like Plains/Island. Fall back to all sets when the
+        // set-filtered search finds nothing (e.g. tokens living in THOB).
+        if (wantedSet.isNotEmpty) {
+          await searchNameQuery('$nameQuery set:$wantedSet');
+        }
+        if (wantedSet.isEmpty || cards.isEmpty) {
+          await searchNameQuery(nameQuery);
+        }
+      }
+
+      return cards;
     } catch (e) {
       print("MTG search error: $e");
     }
     return [];
+  }
+
+  static String _mtgCleanQuery(String raw) {
+    var text = raw.trim();
+    // Drop trailing OCR collector number / set marker.
+    text = text.replaceAll(
+      RegExp(r'\s+(?:[CLURMPHS]\s*)?\d{2,4}\s*$', caseSensitive: false),
+      '',
+    );
+    text = text.replaceAll(
+      RegExp(
+        r'\s+[A-Za-z]{2,4}\s+(?:EN|DE|FR|IT|ES|JA|KO|ZH)\s*$',
+        caseSensitive: false,
+      ),
+      '',
+    );
+    text = text.replaceAll(RegExp(r'^[!]+'), '').trim();
+    return text;
+  }
+
+  static ({String? setCode, String? number}) _mtgCollectorHints(String raw) {
+    final normalized = raw
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]+'), ' ')
+        .trim();
+    String? setCode;
+    String? number;
+    final setMatch = RegExp(
+      r'(?:^|\s)([A-Z]{2,4}[0-9]?)\s+(?:[A-Z]{1,3}\s+)?EN(?=\s|$)',
+    ).firstMatch(normalized);
+    if (setMatch != null) setCode = setMatch.group(1);
+    final numMatch = RegExp(
+      r'(?:^|\s)(?:[CLURMPHS]\s*)?(\d{2,4})(?=\s|$)',
+    ).allMatches(normalized);
+    for (final match in numMatch) {
+      final digits = match.group(1)!;
+      final value = int.tryParse(digits);
+      if (value == null || value <= 0 || value > 999) continue;
+      number = _normalizeMtgNumber(digits);
+      break;
+    }
+    return (setCode: setCode, number: number);
+  }
+
+  static String _normalizeMtgSet(String code) {
+    final value = code.trim().toLowerCase();
+    if (value.length < 2 || value.length > 5) return '';
+    if (!RegExp(r'^[a-z0-9]+$').hasMatch(value)) return '';
+    return value;
+  }
+
+  static String _normalizeMtgNumber(String number) {
+    final digits = number.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return '';
+    final value = int.tryParse(digits);
+    if (value == null || value <= 0 || value > 999) return '';
+    return value.toString();
+  }
+
+  static String _mtgNormalizeName(String value) {
+    // OCR often drops apostrophes ("Enchanted Rivers Grasp"); removing them on
+    // both sides makes "River's" and "Rivers" compare equal.
+    return value
+        .toLowerCase()
+        .replaceAll('’', "'")
+        .replaceAll("'", '')
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  static bool _mtgExactNameMatches(String cardName, String queryName) {
+    final full = _mtgNormalizeName(cardName);
+    final front = _mtgNormalizeName(cardName.split('//').first);
+    final query = _mtgNormalizeName(queryName);
+    if (query.isEmpty) return true;
+    return full == query || front == query;
+  }
+
+  static bool _mtgNameMatches(String cardName, String queryName) {
+    final full = _mtgNormalizeName(cardName);
+    final front = _mtgNormalizeName(cardName.split('//').first);
+    final query = _mtgNormalizeName(queryName);
+    if (query.isEmpty) return true;
+    if (full == query || front == query) return true;
+    if (full.contains(query) || front.contains(query)) return true;
+    if (query.contains(full) || query.contains(front)) return true;
+    return false;
   }
 
   /// Reloads the Scryfall image for a stored MTG card id.
@@ -1047,16 +1311,39 @@ class CardService {
     return '';
   }
 
+  String _mtgTreatment(dynamic card) {
+    if (card is! Map) return 'Normal';
+    final layout = card['layout']?.toString().toLowerCase() ?? '';
+    final setName = card['set_name']?.toString().toLowerCase() ?? '';
+    if (layout == 'token' || setName.contains('token')) return 'Token';
+    final promos = card['promo_types'] is List
+        ? (card['promo_types'] as List).map((e) => e.toString()).toList()
+        : const <String>[];
+    if (promos.contains('bundle')) return 'Bundle';
+    if (card['full_art'] == true) return 'Full Art';
+    if (card['border_color']?.toString() == 'borderless') return 'Borderless';
+    final effects = card['frame_effects'] is List
+        ? (card['frame_effects'] as List).map((e) => e.toString()).toList()
+        : const <String>[];
+    if (effects.contains('showcase')) return 'Showcase';
+    if (effects.contains('extendedart')) return 'Extended Art';
+    if (layout == 'adventure') return 'Adventure';
+    return 'Normal';
+  }
+
   Map<String, dynamic> _mtgCardMap(dynamic card) {
     final variants = _mtgVariants(card);
     final primary = _primaryMtgVariant(variants);
     final finish = (primary?['finish'] ?? 'normal').toString();
+    final treatment = _mtgTreatment(card);
     return <String, dynamic>{
       'id': card['id'],
       'name': card['name'],
       'game': 'mtg',
       'language': 'en',
       'set': card['set_name'] ?? '',
+      'setId': card['set'] ?? '',
+      'setRelease': card['released_at'] ?? '',
       'imageUri': _mtgImage(card),
       'price': (primary?['price'] as num?)?.toDouble() ?? 0.0,
       'priceSource': 'scryfall',
@@ -1070,6 +1357,9 @@ class CardService {
       'variantLabel': primary?['label']?.toString() ?? 'Normal',
       'number': card['collector_number'] ?? '',
       'artist': card['artist'] ?? '',
+      'treatment': treatment,
+      'fullArt': card['full_art'] == true,
+      'borderless': card['border_color']?.toString() == 'borderless',
       'cardType': 'mtg',
       'detailsLoaded': true,
     };

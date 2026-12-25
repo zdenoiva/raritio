@@ -89,13 +89,187 @@ class CardTextParser {
     return _formatNumberMatch(matches.last);
   }
 
-  /// Printed set code from the bottom strip, e.g. "PRE" from "PRE EN 030/131".
+  /// Printed set code from the bottom strip, e.g. "PRE" from "PRE EN 030/131"
+  /// or "MEE" from "MEE EN 014".
   String? parseSetCodeFromText(String text) {
     final match = _setCodePattern.firstMatch(text.toUpperCase());
-    if (match == null) return null;
-    final code = match.group(1)!;
-    if (_languageMarks.contains(code)) return null;
-    return code;
+    if (match != null) {
+      final code = match.group(1)!;
+      if (!_languageMarks.contains(code)) return code;
+    }
+    return parseSetAndStandaloneNumber(text)?.setCode;
+  }
+
+  /// Words that appear on the bottom of cards and must never be taken for a
+  /// printed set code when looking for a standalone collector number.
+  static const Set<String> _setCodeStopWords = {
+    'HP',
+    'NO',
+    'TM',
+    'CP',
+    'EX',
+    'GX',
+    'V',
+    'VMAX',
+    'VSTAR',
+    'POKEMON',
+    'POKÉMON',
+    'TRAINER',
+    'ENERGY',
+    'BASIC',
+    'STAGE',
+    'ITEM',
+    'TOOL',
+    'SUPPORTER',
+    'STADIUM',
+    'SPECIAL',
+    'THE',
+    'AND',
+    'ILLUS',
+    'CARD',
+    'TOTAL',
+    'LBS',
+    'HT',
+    'WT',
+    'PKM',
+    'PKMN',
+    'PRIZE',
+    'RULE',
+    'BOX',
+    'ENGLISH',
+  };
+
+  static String _normalizeCodeText(String text) {
+    return text
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  static bool _validSetCode(String code) {
+    if (code.length < 2 || code.length > 5) return false;
+    if (!RegExp(r'^[A-Z0-9]+$').hasMatch(code)) return false;
+    if (!RegExp(r'[A-Z]').hasMatch(code)) return false;
+    if (_languageMarks.contains(code)) return false;
+    if (_setCodeStopWords.contains(code)) return false;
+    return true;
+  }
+
+  /// OCR often glues the language mark to the set code ("SVEEN 014" instead
+  /// of "SVE EN 014"). Split a known language suffix when the prefix is a
+  /// valid set code.
+  static String? _stripLanguageSuffix(String code) {
+    if (code.length >= 4) {
+      for (final mark in _languageMarks) {
+        if (code.length > mark.length + 1 && code.endsWith(mark)) {
+          final prefix = code.substring(0, code.length - mark.length);
+          if (_validSetCode(prefix)) return prefix;
+        }
+      }
+    }
+    return _validSetCode(code) ? code : null;
+  }
+
+  /// Set code + standalone collector number without a "/total" part.
+  ///
+  /// Modern special sets and basic energies print e.g. "MEE EN 014",
+  /// "SVE 014", "SV7a 014" or "CSV5C 052" — the number has no slash, so the
+  /// slash pattern above never sees it. Missing that number makes cards whose
+  /// printed title differs from the catalogue name (e.g. "Basic Energy" vs
+  /// "Basic Fighting Energy") unfindable.
+  ({String? setCode, String? number})? parseSetAndStandaloneNumber(String text) {
+    final normalized = _normalizeCodeText(text);
+    if (normalized.isEmpty) return null;
+    ({String? setCode, String? number})? fallback;
+    ({String? setCode, String? number})? result;
+
+    void consider(String rawCode, String numberText) {
+      final code = _stripLanguageSuffix(rawCode);
+      if (code == null) return;
+      final value = int.tryParse(numberText);
+      if (value == null || value <= 0 || value > 999) return;
+      final pair = (setCode: code, number: numberText);
+      if (numberText.length >= 2 && numberText.startsWith('0')) {
+        result ??= pair;
+      } else {
+        fallback ??= pair;
+      }
+    }
+
+    // "SVE EN 014", "MEE 014", "SV7a 014", and OC'ed "SVEEN 014".
+    final separated = RegExp(
+      r'(?:^|\s)([A-Z]{2,5}[0-9]?[A-Z]?)\s+'
+      r'(?:(?:EN|DE|FR|IT|ES|PT|JA|KO|ZH|RU|PL|NL)\s+)?'
+      r'(\d{1,4})(?=\s|$)',
+    );
+    for (final match in separated.allMatches(normalized)) {
+      consider(match.group(1)!, match.group(2)!);
+    }
+
+    // "SVE014" (set code and number glued by OCR).
+    final glued = RegExp(r'(?:^|\s)([A-Z]{2,5})(\d{1,4})(?=\s|$)');
+    for (final match in glued.allMatches(normalized)) {
+      consider(match.group(1)!, match.group(2)!);
+    }
+    return result ?? fallback;
+  }
+
+  /// A standalone bottom-line number when the set code could not be read.
+  /// Copyright years (1999-2099) are ignored.
+  String? parseStandaloneNumber(String text) {
+    final normalized = _normalizeCodeText(text);
+    if (normalized.isEmpty) return null;
+    String? fallback;
+    for (final match in RegExp(
+      r'(?:^|\s)(\d{1,4})(?=\s|$)',
+    ).allMatches(normalized)) {
+      final token = match.group(1)!;
+      final value = int.tryParse(token);
+      if (value == null || value <= 0 || value > 999) continue;
+      if (value >= 1990 && value <= 2099) continue;
+      if (token.length >= 2 && token.startsWith('0')) return token;
+      fallback ??= token;
+    }
+    return fallback;
+  }
+
+  /// MTG bottom line: rarity letter + collector number + set code + language,
+  /// e.g. "C 0109  HOB • EN" or "H 0014  HOB • EN".
+  ({String? setCode, String? number})? parseMtgCollectorInfo(String text) {
+    final normalized = _normalizeCodeText(text);
+    if (normalized.isEmpty) return null;
+    String? setCode;
+    final setMatch = RegExp(
+      r'(?:^|\s)([A-Z]{2,4}[0-9]?)\s+(?:[A-Z]{1,3}\s+)?EN(?=\s|$)',
+    ).firstMatch(normalized);
+    if (setMatch != null && _validSetCode(setMatch.group(1)!)) {
+      setCode = setMatch.group(1);
+    }
+    String? number;
+    final prefixed = RegExp(
+      r'(?:^|\s)([CLURMPHS])\s*(\d{2,4})(?=\s|$)',
+    ).allMatches(normalized);
+    for (final match in prefixed) {
+      final digits = match.group(2)!;
+      final value = int.tryParse(digits);
+      if (value == null || value <= 0 || value > 999) continue;
+      number = digits.padLeft(3, '0');
+      break;
+    }
+    if (number == null) {
+      final padded = RegExp(r'(?:^|\s)(0\d{2,3})(?=\s|$)').firstMatch(
+        normalized,
+      );
+      if (padded != null) {
+        final value = int.tryParse(padded.group(1)!);
+        if (value != null && value > 0 && value <= 999) {
+          number = padded.group(1);
+        }
+      }
+    }
+    if (setCode == null && number == null) return null;
+    return (setCode: setCode, number: number);
   }
 
   /// Returns e.g. "Misty's Gyarados 049/182", "Gyarados", or "049/182".

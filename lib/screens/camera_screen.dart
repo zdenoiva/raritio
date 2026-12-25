@@ -1666,11 +1666,13 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   String _cardSubtitle(Map<String, dynamic> card) {
+    final treatment = (card['treatment'] ?? '').toString().trim();
     final parts = <String>[
       if ((card['set'] ?? '').toString().trim().isNotEmpty)
         card['set'].toString(),
       if ((card['number'] ?? '').toString().trim().isNotEmpty)
         '#${card['number']}',
+      if (treatment.isNotEmpty && treatment != 'Normal') treatment,
     ];
     return parts.join(' • ');
   }

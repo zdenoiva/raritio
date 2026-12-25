@@ -207,14 +207,37 @@ class PriceService {
     return 0.0;
   }
 
-  /// Get price for an MTG card by name using Scryfall
-  Future<double> getMtgPrice(String cardName, {String finish = ''}) async {
+  /// Get price for an MTG printing using Scryfall. When the exact Scryfall id
+  /// is known the price comes from that printing (so Full Art, Borderless,
+  /// Bundle and Foil versions do not share the wrong price).
+  Future<double> getMtgPrice(
+    String cardName, {
+    String finish = '',
+    String cardId = '',
+  }) async {
     try {
-      final encodedName = Uri.encodeComponent(cardName);
-      final response = await http.get(
-        Uri.parse('$mtgApiBase/named?fuzzy=$encodedName'),
-        headers: {'User-Agent': 'RaritioTCG/1.0', 'Accept': 'application/json'},
-      );
+      const headers = {
+        'User-Agent': 'RaritioTCG/1.0',
+        'Accept': 'application/json',
+      };
+      http.Response? response;
+      final id = cardId.trim();
+      if (id.isNotEmpty) {
+        try {
+          final byId = await http.get(
+            Uri.parse('$mtgApiBase/cards/${Uri.encodeComponent(id)}'),
+            headers: headers,
+          );
+          if (byId.statusCode == 200) response = byId;
+        } catch (_) {}
+      }
+      if (response == null) {
+        final encodedName = Uri.encodeComponent(cardName);
+        response = await http.get(
+          Uri.parse('$mtgApiBase/named?fuzzy=$encodedName'),
+          headers: headers,
+        );
+      }
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -232,7 +255,7 @@ class PriceService {
               'usd',
               'eur',
             ],
-            _ => const ['usd', 'eur', 'tix'],
+            _ => const ['usd', 'eur', 'usd_foil', 'eur_foil', 'tix'],
           };
           for (final key in keys) {
             final value = prices[key];
