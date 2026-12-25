@@ -1,13 +1,13 @@
 {
-  "version": "0.8.8",
-  "versionCode": 808,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.8/raritio-0.8.8.apk",
-  "sha256": "2bd46668c73c69b75428125ace91990d2d17d53d181d182664d7325df4ce803c",
-  "size": 170070340,
-  "publishedAt": "2026-12-25T14:31:00Z",
+  "version": "0.8.9",
+  "versionCode": 809,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.9/raritio-0.8.9.apk",
+  "sha256": "deab6d446443f67aa001a146a6ae5a3c736667b787e3d47d6797ab3b79a6f83b",
+  "size": 170071908,
+  "publishedAt": "2026-12-25T15:01:25Z",
   "changelog": [
-    "Rýchlejšie čítanie čísla karty dole pri živom skenovaní: spodný OCR pásik je užší (spodných ~15 % karty namiesto 24 %), zmenšený na 1400 px a názov aj číslo sa čítajú **súbežne** s dvoma samostatnými ML Kit recognizermi namiesto sériového čakania. Rovnaký užší pásik sa používa aj pri still fotke.",
-    "Pri rozpoznanej karte v skeneri pribudol priamo vedľa tlačidla **stepper počtu kusov (1–99)** — kartu možno pridať rovno viac krát bez opakovaného skenovania. Potvrdenie zobrazí počet kusov a do balíka sa pripočíta zvolený počet.",
-    "Pridané testy/overenie pre nový live strip a JS logiku pridávania kariet (66 Flutter testov, JS testy prechádzajú)."
+    "Opravená kontrola aktualizácií: `appBuildNumber` sa už aktualizuje spolu s verziou (predtým zostal na 700, takže appka ponúkala „novú“ verziu aj keď bola aktuálna). Pri rovnakej/novejšej nainštalovanej verzii sa zobrazí „Máš aktuálnu verziu 0.8.9.“",
+    "Automatická aktualizácia cien po štarte už neotravuje chybovou hláškou, keď jedna karta nemá cenu. Pri ručnej aktualizácii cien sa pri zlyhaní zobrazí **nepriehľadná čitateľná hláška**, po kliknutí otvorí zoznam kariet, ktoré sa nepodarilo aktualizovať; kliknutím na kartu sa otvorí jej detail.",
+    "Pridané testy/overenie JS logiky (66 Flutter testov, JS testy prechádzajú)."
   ]
 }
