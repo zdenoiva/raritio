@@ -15,29 +15,117 @@ class CardService {
   final Map<String, Map<String, Map<String, String>>> _setInfoCaches = {};
   static const Duration _setInfoTtl = Duration(days: 7);
 
+  // Short in-memory cache for catalogue GETs (repeated scans / search variants
+  // should not hammer TCGdex or Scryfall) and a small per-host backoff so a
+  // 429 rate limit does not turn every search variant into another timeout.
+  final Map<String, ({DateTime at, int status, String body})> _getCache = {};
+  final Map<String, DateTime> _backoffUntil = {};
+  DateTime _lastScryfallRequest = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastTcgdexRequest = DateTime.fromMillisecondsSinceEpoch(0);
+  static const Duration _getCacheTtl = Duration(minutes: 10);
+  bool _mtgRateLimited = false;
+
+  /// True when the last MTG lookup hit Scryfall's 429 rate limit. The caller
+  /// should stop trying more query variants in the same scan.
+  bool get mtgRateLimited => _mtgRateLimited;
+
   String _apiBase(String language) => 'https://api.tcgdex.net/v2/$language';
 
+  bool _isBackedOff(Uri uri) {
+    final until = _backoffUntil[uri.host];
+    if (until == null) return false;
+    if (until.isAfter(DateTime.now())) return true;
+    _backoffUntil.remove(uri.host);
+    return false;
+  }
+
+  Future<void> _throttle(Uri uri) async {
+    final scryfall = uri.host.contains('scryfall');
+    final interval = Duration(milliseconds: scryfall ? 130 : 60);
+    final last = scryfall ? _lastScryfallRequest : _lastTcgdexRequest;
+    final next = last.add(interval);
+    final now = DateTime.now();
+    if (next.isAfter(now)) {
+      await Future.delayed(next.difference(now));
+    }
+    if (scryfall) {
+      _lastScryfallRequest = DateTime.now();
+    } else {
+      _lastTcgdexRequest = DateTime.now();
+    }
+  }
+
+  Duration _retryDelay(http.Response response, int attempt) {
+    var wait = Duration(milliseconds: 700 * (attempt + 1));
+    final raw = response.headers['retry-after']?.trim() ?? '';
+    if (raw.isNotEmpty) {
+      final seconds = int.tryParse(raw);
+      if (seconds != null && seconds > 0) {
+        wait = Duration(seconds: seconds.clamp(1, 8));
+      } else {
+        try {
+          final diff = HttpDate.parse(raw).difference(DateTime.now().toUtc());
+          if (!diff.isNegative) wait = diff;
+        } catch (_) {}
+      }
+    }
+    if (wait > const Duration(seconds: 8)) wait = const Duration(seconds: 8);
+    if (wait < const Duration(milliseconds: 300)) {
+      wait = const Duration(milliseconds: 300);
+    }
+    return wait;
+  }
+
   /// Retries transient 5xx errors (TCGdex occasionally answers "no available
-  /// server") and Scryfall 429 rate limits.
+  /// server"), network timeouts and 429 rate limits (honouring Retry-After).
   Future<http.Response> _getWithRetry(
     Uri uri, {
     Map<String, String>? headers,
   }) async {
+    final cacheKey = uri.toString();
+    final cached = _getCache[cacheKey];
+    if (cached != null &&
+        DateTime.now().difference(cached.at) < _getCacheTtl) {
+      return http.Response(
+        cached.body,
+        cached.status,
+        headers: const {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
+    final host = uri.host;
+    if (_isBackedOff(uri)) return http.Response('', 429);
     http.Response? lastResponse;
-    for (var attempt = 0; attempt < 4; attempt++) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      await _throttle(uri);
       try {
         lastResponse = await http
             .get(uri, headers: headers)
-            .timeout(const Duration(seconds: 6));
+            .timeout(const Duration(seconds: 4));
       } catch (_) {
-        if (attempt >= 3) rethrow;
-        await Future.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+        if (attempt >= 2) rethrow;
+        await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
         continue;
       }
       final status = lastResponse.statusCode;
+      if (status == 200) {
+        _backoffUntil.remove(host);
+        _getCache[cacheKey] = (
+          at: DateTime.now(),
+          status: status,
+          body: lastResponse.body,
+        );
+        return lastResponse;
+      }
       if (status < 500 && status != 429) return lastResponse;
-      if (attempt < 3) {
-        await Future.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+      final delay = status == 429
+          ? _retryDelay(lastResponse, attempt)
+          : Duration(milliseconds: 600 * (attempt + 1));
+      if (status == 429) {
+        _backoffUntil[host] = DateTime.now().add(delay);
+      }
+      if (attempt < 2) {
+        await Future.delayed(delay);
       }
     }
     return lastResponse!;
@@ -208,6 +296,7 @@ class CardService {
     String collectorNumber = '',
   }) async {
     try {
+      if (_isBackedOff(Uri.parse(_apiBase(language)))) return [];
       String name = query.trim();
       String? number;
 
@@ -1152,7 +1241,21 @@ class CardService {
     String setCode = '',
     String collectorNumber = '',
   }) async {
+    _mtgRateLimited = false;
     try {
+      final apiUri = Uri.parse(mtgApiBase);
+      if (_isBackedOff(apiUri)) {
+        final until = _backoffUntil[apiUri.host];
+        final remaining = until?.difference(DateTime.now());
+        if (remaining != null &&
+            remaining <= const Duration(milliseconds: 1500)) {
+          await Future.delayed(remaining);
+          _backoffUntil.remove(apiUri.host);
+        } else {
+          _mtgRateLimited = true;
+          return [];
+        }
+      }
       final headers = {
         'User-Agent': 'RaritioTCG/1.0',
         'Accept': 'application/json',
@@ -1176,6 +1279,10 @@ class CardService {
         String? requireName,
         bool requireExact = false,
       }) async {
+        if (response.statusCode == 429) {
+          _mtgRateLimited = true;
+          return;
+        }
         if (response.statusCode != 200) return;
         final data = jsonDecode(response.body);
         if (data is! Map || data['data'] is! List) return;
@@ -1214,11 +1321,15 @@ class CardService {
             requireName: nameQuery,
             requireExact: true,
           );
-        } catch (_) {}
+        } catch (_) {
+          // Network failure / timeout: do not fan out into more slow lookups.
+          _mtgRateLimited = true;
+        }
       }
 
       // Exact printing first (full-art lands, alternate treatments, promos…).
       await searchExact();
+      if (_mtgRateLimited && cards.isEmpty) return cards;
 
       // When the printed set + collector number already resolved the exact
       // card, skip the broader name search: it costs another network round
@@ -1234,7 +1345,9 @@ class CardService {
           try {
             final response = await _getWithRetry(uri, headers: headers);
             await addResponse(response, requireName: nameQuery);
-          } catch (_) {}
+          } catch (_) {
+            _mtgRateLimited = true;
+          }
         }
 
         // Prefer the scanned set: it keeps alternate treatments (Full Art,
@@ -1243,6 +1356,7 @@ class CardService {
         // set-filtered search finds nothing (e.g. tokens living in THOB).
         if (wantedSet.isNotEmpty) {
           await searchNameQuery('$nameQuery set:$wantedSet');
+          if (_mtgRateLimited && cards.isEmpty) return cards;
         }
         if (wantedSet.isEmpty || cards.isEmpty) {
           await searchNameQuery(nameQuery);

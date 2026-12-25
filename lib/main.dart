@@ -1321,6 +1321,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
         for (final list in lists) {
           found.addAll(list);
         }
+        // Scryfall rate limit / network failure: trying more query variants
+        // would only add more retries and make the scan spin for ~15 seconds.
+        if (_cardService.mtgRateLimited && found.isEmpty) break;
       } else if (requestedGame == 'mtg') {
         continue;
       } else {

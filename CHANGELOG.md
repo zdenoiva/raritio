@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.15] - 2026-12-25
+
+- Ochrana proti rate-limitu a zaseknutej sieti pri hľadaní kariet (najmä MTG / Scryfall): katalógové GET odpovede sa 10 minút cacheujú, požiadavky sú jemne rozložené (Scryfall ~130 ms, TCGdex ~60 ms), rešpektuje sa `Retry-After` pri 429 a po 429/network chybe sa už neskúšajú ďalšie varianty dopytu (predtým to mohlo točiť ~15 s). Po krátkom backoffe ďalšie skenovanie znovu prejde.
+- HTTP timeout skrátený na 4 s, max. 3 pokusy; backoff sa drží per-host a neblokuje druhý katalóg.
+- 68 Flutter testov a JS testy prechádzajú.
+
 ## [0.8.14] - 2026-12-25
 
 - Po väčšom počte skenovaní (napr. ~26 kariet) sa mohol ML Kit OCR recognizer zaseknúť a čakať na 15-sekundovom timeoute, takže ďalšie skenovanie pôsobilo ako 15 s „točenie“. Timeout je teraz 5–6 s, po timeoute/chybe sa recognizer zatvorí a vytvorí nanovo a pokus sa zopakuje; ďalšie skenovanie je znovu rýchle.
