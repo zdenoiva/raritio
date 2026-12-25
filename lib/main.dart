@@ -416,7 +416,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       await prefs.setInt('raritio_last_update_check', now);
 
       final info = await _updateService.check();
-      if (!mounted || info == null || info.versionCode <= appBuildNumber) {
+      if (!mounted || info == null || !_isNewerVersion(info)) {
         return;
       }
       await _showUpdateDialog(info);
@@ -440,13 +440,32 @@ class _RaritioTCGState extends State<RaritioTCG> {
       );
       return;
     }
-    if (info.versionCode <= appBuildNumber) {
+    if (!_isNewerVersion(info)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Máš najnovšiu verziu ${info.version}.')),
+        SnackBar(content: Text('Máš aktuálnu verziu $appVersion.')),
       );
       return;
     }
     await _showUpdateDialog(info);
+  }
+
+  /// True only when latest.json actually contains a newer build than this
+  /// installed app. Comparing the version string too keeps a stale
+  /// appBuildNumber from offering the same version as an update.
+  bool _isNewerVersion(UpdateInfo info) {
+    final latest = info.version.trim();
+    if (latest.isEmpty) return false;
+    if (latest == appVersion) return false;
+    if (info.versionCode > appBuildNumber) return true;
+    final current = appVersion.split('.').map(int.tryParse).toList();
+    final incoming = latest.split('.').map(int.tryParse).toList();
+    for (var i = 0; i < 3; i++) {
+      final a = i < current.length ? (current[i] ?? 0) : 0;
+      final b = i < incoming.length ? (incoming[i] ?? 0) : 0;
+      if (b > a) return true;
+      if (b < a) return false;
+    }
+    return info.versionCode > appBuildNumber;
   }
 
   Future<void> _showUpdateDialog(UpdateInfo info) async {
@@ -1942,6 +1961,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
     var success = 0;
     var failed = 0;
+    final failedCards = <Map<String, dynamic>>[];
 
     while (_priceQueue.isNotEmpty) {
       final data = _priceQueue.removeAt(0);
@@ -1950,6 +1970,16 @@ class _RaritioTCGState extends State<RaritioTCG> {
         success++;
       } else {
         failed++;
+        failedCards.add(<String, dynamic>{
+          'id': (data['id'] ?? '').toString(),
+          'name': (data['name'] ?? '').toString(),
+          'set': (data['set'] ?? '').toString(),
+          'number': (data['number'] ?? '').toString(),
+          'game': (data['game'] ?? 'pokemon').toString(),
+          'language': (data['language'] ?? 'en').toString(),
+          'variantId': (data['variantId'] ?? '').toString(),
+          'finish': (data['finish'] ?? '').toString(),
+        });
       }
       await Future.delayed(const Duration(milliseconds: 120));
     }
@@ -1963,7 +1993,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
 
     if (success + failed > 0) {
-      _controller.runJavaScript('onPriceRefreshFinished($success, $failed)');
+      _controller.runJavaScript(
+        'onPriceRefreshFinished($success, $failed, ${jsonEncode(failedCards)})',
+      );
     }
   }
 

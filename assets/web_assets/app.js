@@ -68,6 +68,7 @@ let scanGame = 'all';
 let stateHydrated = false;
 let saveTimer = null;
 let lastPriceRefresh = 0;
+let priceRefreshSilent = false;
 let priceSpinTimer = null;
 let dataBusy = false;
 let editingBinderId = null;
@@ -4115,14 +4116,17 @@ function showToast(msg) {
     // through showErrorToast(), which stays until the user taps it.
 }
 
-function showErrorToast(msg) {
+function showErrorToast(msg, onClick = null) {
     const text = String(msg || '').trim();
     if (!text) return;
     const toast = document.getElementById('toast');
     if (!toast) return;
     toast.innerText = text;
     toast.style.display = 'block';
-    toast.onclick = () => { toast.style.display = 'none'; };
+    toast.onclick = () => {
+        toast.style.display = 'none';
+        if (typeof onClick === 'function') onClick();
+    };
 }
 
 function showError(msg) {
@@ -4194,6 +4198,7 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
     }
 
     if (!silent) showToast('Aktualizujem ceny...');
+    priceRefreshSilent = silent;
 
     uniqueCards.forEach(card => {
         window.flutterBridge.postMessage('fetchPrice:' + JSON.stringify({
@@ -4326,7 +4331,7 @@ function updateSearchResultPrice(cardId, price) {
     });
 }
 
-function onPriceRefreshFinished(success = 0, failed = 0) {
+function onPriceRefreshFinished(success = 0, failed = 0, failedCards = []) {
     const button = document.getElementById('refresh-prices-btn');
     if (button) button.classList.remove('spinning');
     clearTimeout(priceSpinTimer);
@@ -4336,13 +4341,119 @@ function onPriceRefreshFinished(success = 0, failed = 0) {
         renderBinder(true);
     }
 
+    const wasSilent = priceRefreshSilent;
+    priceRefreshSilent = false;
+
     if (failed === 0) {
-        showToast('Ceny aktualizované.');
-    } else if (success === 0) {
-        showErrorToast('Ceny sa nepodarilo aktualizovať.');
-    } else {
-        showErrorToast(`Ceny aktualizované (${success}), ${failed} sa nenašlo.`);
+        if (!wasSilent) showToast('Ceny aktualizované.');
+        return;
     }
+    // Automatic refresh on startup must never nag about a card without a
+    // price; only a manual refresh shows the failure summary.
+    if (wasSilent) return;
+
+    const cards = Array.isArray(failedCards) ? failedCards : [];
+    const hint = cards.length > 0 ? ' Klikni pre zoznam kariet.' : '';
+    if (success === 0) {
+        showErrorToast(
+            `Ceny sa nepodarilo aktualizovať (${failed}).${hint}`,
+            cards.length > 0 ? () => openPriceFailures(cards) : null
+        );
+    } else {
+        showErrorToast(
+            `Ceny aktualizované: ${success}, nepodarilo sa ${failed}.${hint}`,
+            cards.length > 0 ? () => openPriceFailures(cards) : null
+        );
+    }
+}
+
+let priceFailureCards = [];
+
+function failureCardEntry(item) {
+    const id = String((item && item.id) || '');
+    if (!id) return null;
+    const wantedLanguage = item.language ? normalizeLanguage(item.language) : '';
+    const wantedVariant = String(item.variantId || '');
+    const wantedFinish = String(item.finish || '');
+    const match = card => {
+        if (!card || card.id !== id) return false;
+        if (wantedLanguage && normalizeLanguage(card.language) !== wantedLanguage) return false;
+        if (wantedVariant || wantedFinish) {
+            return cardMatchesVariant(card, wantedVariant, wantedFinish);
+        }
+        return true;
+    };
+    const current = getCurrentBinder();
+    if (current) {
+        const found = current.cards.find(match);
+        if (found) return { binder: current, card: found };
+    }
+    for (const binder of state.binders) {
+        const found = binder.cards.find(match);
+        if (found) return { binder, card: found };
+    }
+    // Last resort: the variant changed slightly since the refresh started.
+    for (const binder of state.binders) {
+        const found = binder.cards.find(card => card && card.id === id);
+        if (found) return { binder, card: found };
+    }
+    return null;
+}
+
+function openPriceFailures(cards) {
+    priceFailureCards = Array.isArray(cards) ? cards : [];
+    const modal = document.getElementById('price-failures-modal');
+    const list = document.getElementById('price-failures-list');
+    const subtitle = document.getElementById('price-failures-subtitle');
+    if (!modal || !list) return;
+    if (subtitle) {
+        subtitle.innerText = priceFailureCards.length > 0
+            ? `Tieto karty sa nepodarilo aktualizovať (${priceFailureCards.length}):`
+            : 'Ceny sa nepodarilo aktualizovať.';
+    }
+    list.innerHTML = '';
+    if (priceFailureCards.length === 0) {
+        list.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:8px 0;">Detail kariet nie je dostupný.</div>';
+    }
+    priceFailureCards.forEach(item => {
+        const entry = failureCardEntry(item);
+        const finishRaw = String((item && item.finish) || '').toLowerCase();
+        const finish = finishRaw && finishRaw !== 'normal' && finishRaw !== 'firstedition'
+            ? finishLabelValue(finishRaw)
+            : '';
+        const meta = [
+            item && item.set ? item.set : '',
+            item && item.number ? '#' + item.number : '',
+            finish
+        ].filter(Boolean).join(' • ');
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:#1E1E24;color:#fff;cursor:pointer;font:inherit;';
+        row.innerHTML = `
+            <span style="font-size:14px;font-weight:800;color:#fff;">${escapeHtml((item && item.name) || 'Neznáma karta')}</span>
+            <span style="font-size:12px;color:#94a3b8;">${escapeHtml(meta || 'Bez detailov')}${entry ? ' • klikni pre detail' : ' • už nie je v zbierke'}</span>
+        `;
+        row.onclick = () => {
+            closePriceFailures();
+            if (!entry) return;
+            if (entry.binder.id !== state.currentBinderId) {
+                state.currentBinderId = entry.binder.id;
+                saveState();
+                renderBinderSelector();
+                renderBinder();
+            }
+            updateNav('nav-binder');
+            showCardDetails(entry.card.id, false, cardEntryKey(entry.card));
+        };
+        list.appendChild(row);
+    });
+    modal.classList.add('active');
+}
+
+function closePriceFailures(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = document.getElementById('price-failures-modal');
+    if (modal) modal.classList.remove('active');
 }
 
 // --- Overview ---

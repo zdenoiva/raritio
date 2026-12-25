@@ -4955,7 +4955,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.8</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.9</span></p>
         </div>
     </div>
 
@@ -5138,7 +5138,20 @@
         <span style="font-size:0.68rem; opacity:0.8; font-weight:600;">Zdieľané ›</span>
     </div>
 
-    <div id="toast" onclick="this.style.display='none'" style="position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:var(--surface-light); color:white; padding:12px 24px; border-radius:12px; display:none; z-index:300; box-shadow:0 4px 12px rgba(0,0,0,0.5); font-size:0.9rem; text-align:center; width:80%; max-width:400px; cursor:pointer; border:1px solid rgba(255,138,128,0.7);"></div>
+    <div id="price-failures-modal" class="modal-overlay" onclick="closePriceFailures(event)">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width:440px;">
+            <div class="modal-header">
+                <div>
+                    <h2>Ceny sa nepodarilo aktualizovať</h2>
+                    <p id="price-failures-subtitle" class="modal-subtitle">Tieto karty nemajú dostupnú cenu.</p>
+                </div>
+                <button class="close-btn" onclick="closePriceFailures()" aria-label="Zavrieť">×</button>
+            </div>
+            <div id="price-failures-list" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow:auto;"></div>
+        </div>
+    </div>
+
+    <div id="toast" onclick="this.style.display='none'" style="position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:#1E1E24; color:#fff; padding:12px 20px; border-radius:12px; display:none; z-index:300; box-shadow:0 6px 20px rgba(0,0,0,0.65); font-size:0.9rem; font-weight:600; line-height:1.35; text-align:center; width:86%; max-width:440px; cursor:pointer; border:1px solid rgba(255,138,128,0.85);"></div>
 
     <script src="changelog.js"></script>
     <script src="app.js"></script>

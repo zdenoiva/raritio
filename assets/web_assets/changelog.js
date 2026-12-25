@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.9",
+    "date": "2026-12-25",
+    "changes": [
+      "Opravená kontrola aktualizácií: appBuildNumber sa už aktualizuje spolu s verziou (predtým zostal na 700, takže appka ponúkala „novú“ verziu aj keď bola aktuálna). Pri rovnakej/novejšej nainštalovanej verzii sa zobrazí „Máš aktuálnu verziu 0.8.9.“",
+      "Automatická aktualizácia cien po štarte už neotravuje chybovou hláškou, keď jedna karta nemá cenu. Pri ručnej aktualizácii cien sa pri zlyhaní zobrazí nepriehľadná čitateľná hláška, po kliknutí otvorí zoznam kariet, ktoré sa nepodarilo aktualizovať; kliknutím na kartu sa otvorí jej detail.",
+      "Pridané testy/overenie JS logiky (66 Flutter testov, JS testy prechádzajú)."
+    ]
+  },
+  {
     "version": "0.8.8",
     "date": "2026-12-25",
     "changes": [

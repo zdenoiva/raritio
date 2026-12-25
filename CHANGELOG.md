@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.9] - 2026-12-25
+
+- Opravená kontrola aktualizácií: `appBuildNumber` sa už aktualizuje spolu s verziou (predtým zostal na 700, takže appka ponúkala „novú“ verziu aj keď bola aktuálna). Pri rovnakej/novejšej nainštalovanej verzii sa zobrazí „Máš aktuálnu verziu 0.8.9.“
+- Automatická aktualizácia cien po štarte už neotravuje chybovou hláškou, keď jedna karta nemá cenu. Pri ručnej aktualizácii cien sa pri zlyhaní zobrazí **nepriehľadná čitateľná hláška**, po kliknutí otvorí zoznam kariet, ktoré sa nepodarilo aktualizovať; kliknutím na kartu sa otvorí jej detail.
+- Pridané testy/overenie JS logiky (66 Flutter testov, JS testy prechádzajú).
+
 ## [0.8.8] - 2026-12-25
 
 - Rýchlejšie čítanie čísla karty dole pri živom skenovaní: spodný OCR pásik je užší (spodných ~15 % karty namiesto 24 %), zmenšený na 1400 px a názov aj číslo sa čítajú **súbežne** s dvoma samostatnými ML Kit recognizermi namiesto sériového čakania. Rovnaký užší pásik sa používa aj pri still fotke.
