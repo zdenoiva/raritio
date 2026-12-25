@@ -1,15 +1,14 @@
 {
-  "version": "0.8.10",
-  "versionCode": 810,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.10/raritio-0.8.10.apk",
-  "sha256": "e8293f6baa077c8d2cc877ec9788e46b7bb185aeb721bf70c6fd2edf67d82736",
-  "size": 170101192,
-  "publishedAt": "2026-12-25T15:21:48Z",
+  "version": "0.8.11",
+  "versionCode": 811,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.11/raritio-0.8.11.apk",
+  "sha256": "4104faf01afa40c11a01739ec0eae0c162533e8bdacffa6d6a1c8be370bda834",
+  "size": 170119024,
+  "publishedAt": "2026-12-25T15:46:02Z",
   "changelog": [
-    "V detaile karty pribudlo tlačidlo **Popis karty** (aj v náhľade výsledku hľadania): zobrazí text karty a vysvetlenie mechaník.",
-    "MTG: typ karty, mana cost, oracle text, flavor text, sila/odolnosť, obe strany multi-face kariet (adventure, split a pod.) a slovenské vysvetlivky ku kľúčovým slovám a mechanikám (Deathtouch, Flying, Trample, Kicker, Saga, Treasure, Ward, Scry, Mill a ďalšie).",
-    "Pokémon: schopnosti, útoky, pravidlá, efekt trénera/energie, text karty a základné vysvetlivky (ex, V, VMAX, VSTAR, Tera, Rule Box, Prize card a pod.).",
-    "Staršie uložené karty bez textu si po kliknutí dotiahnu popis zo Scryfallu / TCGdexu a uložia si ho.",
-    "Pridané testy/overenie pre pravidlá kariet (66 Flutter testov, JS testy prechádzajú)."
+    "Opravené hľadanie základných energií (`Basic Fire Energy #010`, `Basic Fighting Energy #014`, SVE): regex na číslo tvaru `123/456` omylom bral časť copyrightu `Nintendo/Creatures` ako `endo/Creature`, takže sa skutočné samostatné číslo `SVE EN 010/014` vôbec nespracovalo. Pridané hranice tokenov a kontrola plausibility čísla; standalone parser zvládne aj OCR zámeny `O10`/`J014`.",
+    "Do okna **Popis karty** pribudlo tlačidlo **Preložiť do slovenčiny**: text karty (MTG oracle/flavor text aj obe strany multi-face kariet, Pokémon efekty schopností/útokov/pravidlá) sa preloží strojovým prekladom a zobrazí v slovenčine; dá sa prepínať medzi prekladom a originálom.",
+    "Do testovacej sady pribudli fotky `Basic Fire Energy - 010 - Normal - 20261225_162518.jpg` a `Basic Fighting Energy - 014 - Normal - 20261225_162514.jpg`.",
+    "Pridané testy na ochranu proti falošnému `/` číslu z copyrightu a OCR tvary čísel (66 Flutter testov, JS testy prechádzajú)."
   ]
 }
