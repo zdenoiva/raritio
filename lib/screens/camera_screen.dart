@@ -99,6 +99,7 @@ class _CameraScreenState extends State<CameraScreen> {
   bool _processing = false;
   bool _resultVisible = false;
   bool _adding = false;
+  int _addQuantity = 1;
   bool _resolvingDetails = false;
   String? _currentPath;
   bool _currentPathIsTemporary = false;
@@ -110,6 +111,7 @@ class _CameraScreenState extends State<CameraScreen> {
   // Live scanning (no shutter needed): camera stream frames are analyzed in
   // the background; two matching reads freeze the frame and open the sheet.
   final OCRService _liveOcr = OCRService();
+  final OCRService _liveStripOcr = OCRService();
   final CardTextParser _liveParser = CardTextParser();
   bool _liveStreaming = false;
   bool _liveBusy = false;
@@ -436,15 +438,22 @@ class _CameraScreenState extends State<CameraScreen> {
       }
       final nameFile = _liveNameFile!;
       final stripFile = _liveStripFile!;
+      // Write both bands, then read the title and the bottom collector line
+      // concurrently with separate recognizers. Previously the strip OCR ran
+      // only after the title OCR finished, which made the number feel slow.
       await nameFile.writeAsBytes(prepared.nameJpeg, flush: true);
+      await stripFile.writeAsBytes(prepared.stripJpeg, flush: true);
 
-      final nameResult = await _liveOcr.scanName(
+      final nameFuture = _liveOcr.scanName(
         nameFile,
         imageWidth: prepared.nameWidth.toDouble(),
         imageHeight: prepared.nameHeight.toDouble(),
       );
+      final stripFuture = _liveStripOcr.scanText(stripFile);
+      final nameResult = await nameFuture;
       final name = (nameResult?.name ?? '').trim();
       if (name.isEmpty) {
+        await stripFuture;
         _liveStableKey = '';
         _liveStableCount = 0;
         _liveStableNameKey = '';
@@ -452,11 +461,10 @@ class _CameraScreenState extends State<CameraScreen> {
         if (mounted && _liveHint != null) setState(() => _liveHint = null);
         return;
       }
-      if (!_liveStreaming || _processing || _resultVisible) return;
-
-      await stripFile.writeAsBytes(prepared.stripJpeg, flush: true);
-      final stripText = await _liveOcr.scanText(stripFile);
-      if (!mounted) return;
+      final stripText = await stripFuture;
+      if (!mounted || !_liveStreaming || _processing || _resultVisible) {
+        return;
+      }
       final slashNumber = _liveParser.parseNumberFromText(stripText);
       final standalone = slashNumber == null
           ? _liveParser.parseSetAndStandaloneNumber(stripText)
@@ -540,6 +548,7 @@ class _CameraScreenState extends State<CameraScreen> {
       _processing = true;
       _resultVisible = true;
       _adding = false;
+      _addQuantity = 1;
       _resolvingDetails = false;
       _recognition = null;
       _selectedCandidate = null;
@@ -618,6 +627,7 @@ class _CameraScreenState extends State<CameraScreen> {
       _processing = true;
       _resultVisible = true;
       _adding = false;
+      _addQuantity = 1;
       _resolvingDetails = false;
       _recognition = null;
       _selectedCandidate = null;
@@ -710,13 +720,16 @@ class _CameraScreenState extends State<CameraScreen> {
       if (card == null) return;
     }
 
+    final quantity = _addQuantity.clamp(1, 99).toInt();
     setState(() {
       _adding = true;
       _addError = null;
     });
     var added = false;
     try {
-      added = await add(card);
+      final payload = Map<String, dynamic>.from(card);
+      payload['addQuantity'] = quantity;
+      added = await add(payload);
     } catch (_) {
       added = false;
     }
@@ -731,7 +744,7 @@ class _CameraScreenState extends State<CameraScreen> {
 
     // Keep an inline confirmation in the scanner (no transient toast): the
     // card stays visible in the live view until the next scan starts.
-    final label = _addedLabel(card);
+    final label = _addedLabel(card, quantity);
     setState(() {
       _adding = false;
       _lastAddedLabel = label;
@@ -739,7 +752,7 @@ class _CameraScreenState extends State<CameraScreen> {
     await _finishResult(resumeLive: true);
   }
 
-  String _addedLabel(Map<String, dynamic> card) {
+  String _addedLabel(Map<String, dynamic> card, [int quantity = 1]) {
     final name = (card['name'] ?? '').toString().trim();
     final number = (card['number'] ?? '').toString().trim();
     var variant = (card['variantLabel'] ?? '').toString().trim();
@@ -751,6 +764,7 @@ class _CameraScreenState extends State<CameraScreen> {
       if (name.isNotEmpty) name,
       if (number.isNotEmpty) '#$number',
       if (variant.isNotEmpty) variant,
+      if (quantity > 1) '$quantity ks',
     ];
     return parts.join(' • ');
   }
@@ -923,6 +937,7 @@ class _CameraScreenState extends State<CameraScreen> {
     _liveStreaming = false;
     _controller?.dispose();
     _liveOcr.dispose();
+    _liveStripOcr.dispose();
     unawaited(
       SystemChrome.setPreferredOrientations(DeviceOrientation.values),
     );
@@ -1426,30 +1441,83 @@ class _CameraScreenState extends State<CameraScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _adding ? null : _addSelected,
-                      icon: _adding
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.black,
-                              ),
-                            )
-                          : const Icon(Icons.add_rounded),
-                      label: const Text('Pridať do aktuálneho balíka'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _neon,
-                        foregroundColor: Colors.black,
-                        minimumSize: const Size.fromHeight(46),
-                        shape: RoundedRectangleBorder(
+                  Row(
+                    children: [
+                      Container(
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E1E24),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _QuantityButton(
+                              icon: Icons.remove_rounded,
+                              tooltip: 'Menej kusov',
+                              onTap: _addQuantity > 1 && !_adding
+                                  ? () => setState(
+                                      () => _addQuantity = math.max(
+                                        1,
+                                        _addQuantity - 1,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            SizedBox(
+                              width: 30,
+                              child: Text(
+                                '$_addQuantity',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            _QuantityButton(
+                              icon: Icons.add_rounded,
+                              tooltip: 'Viac kusov',
+                              onTap: !_adding && _addQuantity < 99
+                                  ? () => setState(
+                                      () => _addQuantity = math.min(
+                                        99,
+                                        _addQuantity + 1,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ],
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _adding ? null : _addSelected,
+                          icon: _adding
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.black,
+                                  ),
+                                )
+                              : const Icon(Icons.add_rounded),
+                          label: Text('Pridať $_addQuantity ks'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _neon,
+                            foregroundColor: Colors.black,
+                            minimumSize: const Size.fromHeight(46),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (_addError != null)
                     Padding(
@@ -1777,6 +1845,32 @@ class _CardStyle {
   final String image;
   final double? price;
   final String currency;
+}
+
+class _QuantityButton extends StatelessWidget {
+  const _QuantityButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onTap,
+      icon: Icon(icon, size: 20),
+      tooltip: tooltip,
+      color: Colors.white,
+      disabledColor: Colors.white24,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 38, height: 44),
+      visualDensity: VisualDensity.compact,
+    );
+  }
 }
 
 class _GamePill extends StatelessWidget {

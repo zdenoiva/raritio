@@ -4009,12 +4009,16 @@ function addCardEntryToBinder(binder, card, { count = 1 } = {}) {
 
 function addScannedCard(payload) {
     try {
+        const addQuantity = Math.max(
+            1,
+            Math.min(99, Math.floor(Number(payload && payload.addQuantity) || 1))
+        );
         const card = normalizeCard(payload);
         const binder = getCurrentBinder();
         if (!binder) return 'no-binder';
         if (!card.id) return 'error';
 
-        const result = addCardEntryToBinder(binder, card);
+        const result = addCardEntryToBinder(binder, card, { count: addQuantity });
         saveState();
         renderBinderSelector();
         renderBinder();

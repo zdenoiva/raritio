@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.8",
+    "date": "2026-12-25",
+    "changes": [
+      "Rýchlejšie čítanie čísla karty dole pri živom skenovaní: spodný OCR pásik je užší (spodných ~15 % karty namiesto 24 %), zmenšený na 1400 px a názov aj číslo sa čítajú súbežne s dvoma samostatnými ML Kit recognizermi namiesto sériového čakania. Rovnaký užší pásik sa používa aj pri still fotke.",
+      "Pri rozpoznanej karte v skeneri pribudol priamo vedľa tlačidla stepper počtu kusov (1–99) — kartu možno pridať rovno viac krát bez opakovaného skenovania. Potvrdenie zobrazí počet kusov a do balíka sa pripočíta zvolený počet.",
+      "Pridané testy/overenie pre nový live strip a JS logiku pridávania kariet (66 Flutter testov, JS testy prechádzajú)."
+    ]
+  },
+  {
     "version": "0.8.7",
     "date": "2026-12-25",
     "changes": [

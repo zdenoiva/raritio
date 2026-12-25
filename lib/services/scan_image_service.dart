@@ -102,7 +102,7 @@ Map<String, dynamic>? _rotateImagesTask(Map<String, dynamic> args) {
     final rotated = img.copyRotate(decoded, angle: degrees);
     final width = rotated.width;
     final height = rotated.height;
-    final stripTop = (height * 0.76).round().clamp(0, height - 1);
+    final stripTop = (height * 0.84).round().clamp(0, height - 1);
     var strip = img.copyCrop(
       rotated,
       x: 0,
@@ -205,7 +205,7 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
           interpolation: img.Interpolation.average,
         );
       }
-      stripTop = (ocrCrop.height * 0.78).round().clamp(
+      stripTop = (ocrCrop.height * 0.84).round().clamp(
         0,
         ocrCrop.height - 1,
       );
@@ -256,7 +256,7 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
       if (warped != null) {
         tight = true;
         ocrCrop = warped;
-        stripTop = (ocrCrop.height * 0.76).round().clamp(
+        stripTop = (ocrCrop.height * 0.84).round().clamp(
           0,
           ocrCrop.height - 1,
         );

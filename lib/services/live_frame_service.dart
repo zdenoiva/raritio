@@ -149,10 +149,13 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
     nameImage = _stretchContrast(nameImage);
     final nameJpeg = img.encodeJpg(nameImage, quality: 92);
 
-    // Collector number, set code and illustrator live in the bottom ~22 %.
-    final stripBand = _cropNormalized(frameImage, 0.02, 0.76, 0.98, 0.99);
+    // Collector number, set code and illustrator live in the bottom edge.
+    // Read only the bottom ~15 %: the old 24 % band included rules/flavour
+    // text, which made ML Kit much slower and added noise around the tiny
+    // collector line. 1400 px wide is still >2x upscale from the card crop.
+    final stripBand = _cropNormalized(frameImage, 0.02, 0.84, 0.98, 0.995);
     var stripImage = stripBand;
-    final stripTarget = 1600;
+    final stripTarget = 1400;
     if (stripImage.width < stripTarget) {
       stripImage = img.copyResize(
         stripImage,
