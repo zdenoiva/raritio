@@ -70,10 +70,12 @@ class BridgeService {
           stripFile!.path,
           '${path}.gray.jpg',
         );
-        if (!_isUsefulOutcome(best)) {
+        if (_needsRotationRetry(best)) {
           // A sideways or upside-down card produces little or no usable text
           // in the first pass. Retry the already-cropped card rotated; the
-          // first good orientation wins.
+          // first good orientation wins. If the title was read and only the
+          // tiny bottom number was missed, rotating cannot help and would
+          // waste several OCR passes.
           for (final degrees in const [180, 90, 270]) {
             final rotated = await _scanImageService.rotateImages(
               prepared.cropJpeg,
@@ -90,7 +92,7 @@ class BridgeService {
             if (_qualityOf(outcome) > _qualityOf(best)) {
               best = outcome;
             }
-            if (_isUsefulOutcome(best)) break;
+            if (!_needsRotationRetry(best)) break;
           }
           // Restore the chosen crop for visual matching (the last retry may
           // have overwritten cropFile with a rejected orientation).
@@ -205,6 +207,7 @@ class BridgeService {
     String stripText,
   ) {
     final rawMain = mainText.trim();
+    final rawOcr = result?.rawText ?? '';
     final slashNumber =
         _parser.parseNumberFromText(stripText) ??
         _parser.parseNumberFromText(rawMain);
@@ -212,11 +215,14 @@ class BridgeService {
     // most MTG cards) print a standalone collector number on the bottom
     // line. Read it together with the set code so the exact printing can be
     // looked up even when the printed title differs from the catalogue name.
+    // If the dedicated strip pass missed it, try the full crop OCR text too.
     final standalone = slashNumber == null
-        ? _parser.parseSetAndStandaloneNumber(stripText)
+        ? _parser.parseSetAndStandaloneNumber(stripText) ??
+              _parser.parseSetAndStandaloneNumber(rawOcr)
         : null;
     final mtgInfo = slashNumber == null && standalone == null
-        ? _parser.parseMtgCollectorInfo(stripText)
+        ? _parser.parseMtgCollectorInfo(stripText) ??
+              _parser.parseMtgCollectorInfo(rawOcr)
         : null;
     var number =
         slashNumber ??
@@ -225,7 +231,10 @@ class BridgeService {
         _parser.parseSetAndStandaloneNumber(rawMain)?.number ??
         '';
     if (number.isEmpty) {
-      number = _parser.parseStandaloneNumber(stripText) ?? '';
+      number =
+          _parser.parseStandaloneNumber(stripText) ??
+          _parser.parseStandaloneNumber(rawOcr) ??
+          '';
     }
     final setCode =
         _parser.parseSetCodeFromText(stripText) ??
@@ -281,9 +290,8 @@ class BridgeService {
     return _letters.allMatches(cleaned).length;
   }
 
-  static bool _isUsefulOutcome(_ScanOutcome outcome) {
-    if (outcome.number.isEmpty) return false;
-    return _meaningfulLetters(outcome.text) >= 3;
+  static bool _needsRotationRetry(_ScanOutcome outcome) {
+    return _meaningfulLetters(outcome.text) < 3;
   }
 
   static int _qualityOf(_ScanOutcome outcome) {

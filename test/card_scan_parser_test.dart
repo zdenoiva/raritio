@@ -215,5 +215,11 @@ void main() {
       '10090\nHOB EN ROVINA CAI',
     );
     expect(misreadPrefix?.number, '0090');
+
+    final forest = parser.parseMtgCollectorInfo(
+      'Hush! Hush! Oak, Ash, and Thorn!\nL 0193\nHOB★EN KAMILA SZUTENBERG',
+    );
+    expect(forest?.setCode, 'HOB');
+    expect(forest?.number, '0193');
   });
 }

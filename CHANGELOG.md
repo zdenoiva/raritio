@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.7] - 2026-12-25
+
+- Oprava `Forest #193 (HOB)`: doplnená záložná rekonštrukcia čísla/setu z celého OCR textu karty, keď samostatný spodný pásik neprečíta drobný modrý text; testovacia sada obsahuje novú fotku `Forest - 193 - Normal - 20261225_144254.jpg`.
+- Skener si pamätá poslednú zvolenú hru (Pokémon / MTG) – po výbere MTG a zatvorení skenera už po znovuotvorení nepadá späť na Pokémon; voľba sa ukladá aj po reštarte appky.
+- Rýchlejšie skenovanie:
+  - detekcia karty už bežne nepočíta tretí (kamerový) prior, použije ho len ako záložný;
+  - rotácia výrezu pri OCR sa skúša len vtedy, keď prvý prechod neprečíta takmer žiadny text (nie pri každej chýbajúcej číslici);
+  - po automatickom odfotení sa najprv využije live OCR nález; slabý MTG nález bez čísla už neukáže iné karty, ale prepustí plné OCR;
+  - Pokémon a MTG sa hľadajú paralelne; pri MTG sa po presnom zásahu `set + number` preskočí zbytočný široký dopyt podľa mena;
+  - rýchlejší homografický warp karty (priamy pixel buffer namiesto `setPixelRgb`) a cache temp súborov pre live skenovanie;
+  - vizuálne DINOv2 porovnanie sa preskočí, keď presná dvojica set + číslo už sedí (napr. energie).
+- Pridané testy na `Forest` spodnú lištu a ďalšie MTG OCR tvary (66 testov).
+
 ## [0.8.6] - 2026-12-25
 
 - Detekcia kariet z blízka (MTG sagy, full-art a iné karty vyplňajúce takmer celú fotku): appka už nezachytí vnútorný potlačený rám karty namiesto vonkajšieho okraja. Skúša viac odhadov veľkosti karty (bežný rámik, rámik kamery a prior pre veľkú kartu) a vyberie najlepšie podloženú vonkajšiu hranicu, takže spodná čierna lišta s číslom karty a kódom setu zostane v orezaní.

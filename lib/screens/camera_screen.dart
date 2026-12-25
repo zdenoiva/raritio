@@ -49,6 +49,7 @@ class CameraScreen extends StatefulWidget {
     this.initialGame = 'pokemon',
     this.captureOnly = false,
     this.theme = 'classic',
+    this.onGameChanged,
     this.onRecognize,
     this.onResolveDetails,
     this.onAdd,
@@ -56,6 +57,10 @@ class CameraScreen extends StatefulWidget {
 
   final String initialGame;
   final String theme;
+
+  /// Called whenever the user switches the scanned game (Pokémon / MTG), so
+  /// the choice can be remembered for the next time the scanner opens.
+  final ValueChanged<String>? onGameChanged;
 
   /// Used by the custom-card-photo flow. It only takes a photo and returns it
   /// without running recognition or showing the card suggestion sheet.
@@ -115,6 +120,9 @@ class _CameraScreenState extends State<CameraScreen> {
   int _liveStableNameCount = 0;
   Uint8List? _lastLiveFrameJpeg;
   Size? _screenSize;
+  Directory? _liveTempDir;
+  File? _liveNameFile;
+  File? _liveStripFile;
 
   @override
   void initState() {
@@ -419,9 +427,15 @@ class _CameraScreenState extends State<CameraScreen> {
       _lastLiveFrameJpeg = prepared.frameJpeg;
       if (!_liveStreaming || _processing || _resultVisible) return;
 
-      final dir = await getTemporaryDirectory();
-      final nameFile = File(p.join(dir.path, 'raritio-live-name.jpg'));
-      final stripFile = File(p.join(dir.path, 'raritio-live-strip.jpg'));
+      var dir = _liveTempDir;
+      if (dir == null) {
+        dir = await getTemporaryDirectory();
+        _liveTempDir = dir;
+        _liveNameFile = File(p.join(dir.path, 'raritio-live-name.jpg'));
+        _liveStripFile = File(p.join(dir.path, 'raritio-live-strip.jpg'));
+      }
+      final nameFile = _liveNameFile!;
+      final stripFile = _liveStripFile!;
       await nameFile.writeAsBytes(prepared.nameJpeg, flush: true);
 
       final nameResult = await _liveOcr.scanName(
@@ -545,7 +559,16 @@ class _CameraScreenState extends State<CameraScreen> {
         const Duration(seconds: 12),
       );
       if (!mounted) return;
-      await _recognizePath(file.path, temporary: true);
+      // Reuse the live OCR hint for an instant match; if it is not strong
+      // enough (e.g. an MTG title without a matching collector number), the
+      // recognizer falls back to the full still-photo OCR pass.
+      await _recognizePath(
+        file.path,
+        temporary: true,
+        liveQuery: hintText,
+        liveSetCode: setCode,
+        liveLanguage: language,
+      );
       return;
     } catch (_) {
       // Camera busy or capture failed: fall back to the tight stream frame.
@@ -851,7 +874,10 @@ class _CameraScreenState extends State<CameraScreen> {
         ),
       ),
     );
-    if (selected != null && mounted) setState(() => _game = selected);
+    if (selected != null && mounted) {
+      setState(() => _game = selected);
+      widget.onGameChanged?.call(selected);
+    }
   }
 
   Future<void> _showSettings() async {

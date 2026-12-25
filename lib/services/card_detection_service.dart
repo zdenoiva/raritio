@@ -122,7 +122,6 @@ class CardDetector {
       }
 
       addPrior(expectedFrameForPhoto(source.width, source.height));
-      addPrior(standardFrameForPhoto(source.width, source.height));
       if (source.height >= source.width) {
         addPrior(largeCardFrameForPhoto(source.width, source.height));
       }
@@ -130,7 +129,9 @@ class CardDetector {
       CardQuad? best;
       var bestScore = -1.0;
       CardQuad? fallback;
-      for (final prior in priors) {
+      void evaluatePrior(
+        ({double left, double top, double right, double bottom}) prior,
+      ) {
         final quad = _detectQuadSmall(
           prep.gx,
           prep.gy,
@@ -141,7 +142,7 @@ class CardDetector {
           prior.right,
           prior.bottom,
         );
-        if (quad == null) continue;
+        if (quad == null) return;
         fallback ??= quad;
         final quality = _quadQuality(
           quad,
@@ -150,11 +151,28 @@ class CardDetector {
           prep.gw,
           prep.gh,
         );
-        if (!quality.valid) continue;
+        if (!quality.valid) return;
         if (quality.score > bestScore) {
           bestScore = quality.score;
           best = quad;
         }
+      }
+
+      for (final prior in priors) {
+        evaluatePrior(prior);
+      }
+      // The on-screen scan frame is only a fallback: trying it on every photo
+      // adds another RANSAC pass without improving the usual gallery shots.
+      if (best == null) {
+        final standard = standardFrameForPhoto(source.width, source.height);
+        final duplicate = priors.any(
+          (p) =>
+              (p.left - standard.left).abs() < 0.01 &&
+              (p.top - standard.top).abs() < 0.01 &&
+              (p.right - standard.right).abs() < 0.01 &&
+              (p.bottom - standard.bottom).abs() < 0.01,
+        );
+        if (!duplicate) evaluatePrior(standard);
       }
       final chosen = best ?? fallback;
       if (chosen == null) return null;
@@ -378,44 +396,70 @@ class CardDetector {
       final sw = source.width;
       final sh = source.height;
       final rgba = source.getBytes(order: img.ChannelOrder.rgba);
-      final dst = img.Image(width: outWidth, height: outHeight, numChannels: 3);
+      final out = Uint8List(outWidth * outHeight * 3);
+      final h0 = h[0], h1 = h[1], h2 = h[2];
+      final h3 = h[3], h4 = h[4], h5 = h[5];
+      final h6 = h[6], h7 = h[7];
       const maxX = 0.0;
       const maxY = 0.0;
+      final maxU = sw - 1.0;
+      final maxV = sh - 1.0;
+      var o = 0;
       for (var y = 0; y < outHeight; y++) {
+        final hy0 = h1 * y + h2;
+        final hy3 = h4 * y + h5;
+        final hy6 = h7 * y + 1.0;
         for (var x = 0; x < outWidth; x++) {
-          final den = h[6] * x + h[7] * y + 1.0;
-          if (den.abs() < 1e-9) continue;
-          final u = (h[0] * x + h[1] * y + h[2]) / den;
-          final v = (h[3] * x + h[4] * y + h[5]) / den;
-          final cu = u.clamp(maxX, sw - 1.0).toDouble();
-          final cv = v.clamp(maxY, sh - 1.0).toDouble();
-          final x0 = cu.floor();
-          final y0 = cv.floor();
-          final x1 = math.min(x0 + 1, sw - 1);
-          final y1 = math.min(y0 + 1, sh - 1);
-          final fx = cu - x0;
-          final fy = cv - y0;
-          final i00 = (y0 * sw + x0) * 4;
-          final i10 = (y0 * sw + x1) * 4;
-          final i01 = (y1 * sw + x0) * 4;
-          final i11 = (y1 * sw + x1) * 4;
-          final w00 = (1 - fx) * (1 - fy);
-          final w10 = fx * (1 - fy);
-          final w01 = (1 - fx) * fy;
-          final w11 = fx * fy;
-          final r = rgba[i00] * w00 + rgba[i10] * w10 + rgba[i01] * w01 + rgba[i11] * w11;
-          final g = rgba[i00 + 1] * w00 + rgba[i10 + 1] * w10 + rgba[i01 + 1] * w01 + rgba[i11 + 1] * w11;
-          final b = rgba[i00 + 2] * w00 + rgba[i10 + 2] * w10 + rgba[i01 + 2] * w01 + rgba[i11 + 2] * w11;
-          dst.setPixelRgb(
-            x,
-            y,
-            r.round().clamp(0, 255),
-            g.round().clamp(0, 255),
-            b.round().clamp(0, 255),
-          );
+          final den = h6 * x + hy6;
+          if (den.abs() >= 1e-9) {
+            final inv = 1.0 / den;
+            final u = (h0 * x + hy0) * inv;
+            final v = (h3 * x + hy3) * inv;
+            final cu = u < maxX ? maxX : (u > maxU ? maxU : u);
+            final cv = v < maxY ? maxY : (v > maxV ? maxV : v);
+            final x0 = cu.floor();
+            final y0 = cv.floor();
+            final x1 = x0 + 1 < sw ? x0 + 1 : sw - 1;
+            final y1 = y0 + 1 < sh ? y0 + 1 : sh - 1;
+            final fx = cu - x0;
+            final fy = cv - y0;
+            final i00 = (y0 * sw + x0) * 4;
+            final i10 = (y0 * sw + x1) * 4;
+            final i01 = (y1 * sw + x0) * 4;
+            final i11 = (y1 * sw + x1) * 4;
+            final w00 = (1 - fx) * (1 - fy);
+            final w10 = fx * (1 - fy);
+            final w01 = (1 - fx) * fy;
+            final w11 = fx * fy;
+            final r =
+                rgba[i00] * w00 +
+                rgba[i10] * w10 +
+                rgba[i01] * w01 +
+                rgba[i11] * w11;
+            final g =
+                rgba[i00 + 1] * w00 +
+                rgba[i10 + 1] * w10 +
+                rgba[i01 + 1] * w01 +
+                rgba[i11 + 1] * w11;
+            final b =
+                rgba[i00 + 2] * w00 +
+                rgba[i10 + 2] * w10 +
+                rgba[i01 + 2] * w01 +
+                rgba[i11 + 2] * w11;
+            out[o] = r.round().clamp(0, 255);
+            out[o + 1] = g.round().clamp(0, 255);
+            out[o + 2] = b.round().clamp(0, 255);
+          }
+          o += 3;
         }
       }
-      return dst;
+      return img.Image.fromBytes(
+        width: outWidth,
+        height: outHeight,
+        bytes: out.buffer,
+        order: img.ChannelOrder.rgb,
+        numChannels: 3,
+      );
     } catch (_) {
       return null;
     }

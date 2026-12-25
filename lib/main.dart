@@ -109,6 +109,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   bool _notificationPollRunning = false;
   int _lastUnreadNotifications = 0;
   String _lastScanGame = 'pokemon';
+  bool _scanGameLoaded = false;
   String _appTheme = 'classic';
   StreamSubscription<Uri>? _linkSubscription;
   String _lastHandledLink = '';
@@ -144,6 +145,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       )
       ..loadFlutterAsset('assets/web_assets/index.html');
     unawaited(_initDeepLinks());
+    unawaited(_loadLastScanGame());
   }
 
   @override
@@ -627,14 +629,39 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
+  Future<void> _loadLastScanGame() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString('raritio_last_scan_game');
+      if ((saved == 'mtg' || saved == 'pokemon') && mounted) {
+        _lastScanGame = saved!;
+      }
+      _scanGameLoaded = true;
+    } catch (_) {
+      _scanGameLoaded = true;
+    }
+  }
+
+  Future<void> _rememberScanGame(String game) async {
+    final normalized = game == 'mtg' ? 'mtg' : 'pokemon';
+    _lastScanGame = normalized;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('raritio_last_scan_game', normalized);
+    } catch (_) {}
+  }
+
   Future<void> _handleScanAction() async {
     try {
+      if (!_scanGameLoaded) await _loadLastScanGame();
+      if (!mounted) return;
       final CameraResult? cameraResult = await Navigator.push<CameraResult>(
         context,
         MaterialPageRoute(
           builder: (context) => CameraScreen(
             initialGame: _lastScanGame,
             theme: _appTheme,
+            onGameChanged: (game) => unawaited(_rememberScanGame(game)),
             onRecognize: _recognizeScanCandidates,
             onResolveDetails: _resolveScanDetails,
             onAdd: _addScannedCard,
@@ -647,7 +674,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         _controller.runJavaScript('isScanning = false');
         return;
       }
-      _lastScanGame = cameraResult.game;
+      await _rememberScanGame(cameraResult.game);
 
       if (cameraResult.ocrText?.trim().isNotEmpty == true) {
         _controller.runJavaScript(
@@ -815,11 +842,19 @@ class _RaritioTCGState extends State<RaritioTCG> {
             (card) =>
                 _numberKey((card['number'] ?? '').toString()) == queryNumber,
           );
-      final strongOcr =
-          candidates.isNotEmpty &&
+      final explicitNumber = (ocr['number'] ?? '').toString().isNotEmpty;
+      final exactSetNumber =
+          explicitNumber &&
           queryNumber.isNotEmpty &&
           numberMatched &&
-          topName >= 0.85;
+          setCode.isNotEmpty &&
+          topName >= 0.30;
+      final strongOcr =
+          (candidates.isNotEmpty &&
+              queryNumber.isNotEmpty &&
+              numberMatched &&
+              topName >= 0.85) ||
+          exactSetNumber;
 
       // Visual fallback: confirms the exact printing when OCR lacks the name
       // or the number, and takes over when OCR found nothing useful.
@@ -902,7 +937,17 @@ class _RaritioTCGState extends State<RaritioTCG> {
                 _numberKey((card['number'] ?? '').toString()) == queryNumber,
           );
       final strongOcr =
-          queryNumber.isNotEmpty && numberMatched && topName >= 0.85;
+          (queryNumber.isNotEmpty && numberMatched && topName >= 0.85) ||
+          (game != 'mtg' &&
+              queryNumber.isNotEmpty &&
+              numberMatched &&
+              setCode.isNotEmpty &&
+              topName >= 0.30);
+
+      // MTG has no visual fallback; a weak live hint (for example a title
+      // without a matching collector number) must go through the full still
+      // OCR pass instead of returning unrelated cards from a broad name search.
+      if (game == 'mtg' && !strongOcr) return null;
 
       if (!strongOcr && game != 'mtg') {
         final visual = await _visualMatches(path, fullCard: true);
@@ -1223,9 +1268,12 @@ class _RaritioTCGState extends State<RaritioTCG> {
     for (final variant in variants) {
       final found = <Map<String, dynamic>>[];
       if (language == 'en') {
+        // Query TCGdex and Scryfall in parallel so a scan does not wait for
+        // two network round trips one after another.
+        final searches = <Future<List<Map<String, dynamic>>>>[];
         if (requestedGame != 'mtg') {
-          found.addAll(
-            await _cardService.searchPokemon(
+          searches.add(
+            _cardService.searchPokemon(
               variant,
               setCode: setCode,
               collectorNumber: collectorNumber,
@@ -1233,13 +1281,17 @@ class _RaritioTCGState extends State<RaritioTCG> {
           );
         }
         if (requestedGame != 'pokemon') {
-          found.addAll(
-            await _cardService.searchMtg(
+          searches.add(
+            _cardService.searchMtg(
               variant,
               setCode: setCode,
               collectorNumber: collectorNumber,
             ),
           );
+        }
+        final lists = await Future.wait(searches);
+        for (final list in lists) {
+          found.addAll(list);
         }
       } else if (requestedGame == 'mtg') {
         continue;

@@ -1139,7 +1139,12 @@ class CardService {
       // Exact printing first (full-art lands, alternate treatments, promos…).
       await searchExact();
 
-      if (nameQuery.isNotEmpty) {
+      // When the printed set + collector number already resolved the exact
+      // card, skip the broader name search: it costs another network round
+      // trip and only adds other printings/treatments. Fall back to the name
+      // search when the exact lookup failed (e.g. OCR misread a digit) or
+      // when no set/number was available.
+      if (nameQuery.isNotEmpty && cards.isEmpty) {
         Future<void> searchNameQuery(String q) async {
           final uri = Uri.parse(
             '$mtgApiBase/cards/search?q=${Uri.encodeComponent(q)}'
