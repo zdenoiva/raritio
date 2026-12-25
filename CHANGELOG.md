@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.17] - 2026-12-25
+
+- Rýchlejšie otváranie veľkých balíkov: karty v mriežke používajú menšie thumbnail obrázky (TCGdex `low.webp`, Scryfall `normal`, Pokémon TCG `.png`) a skutočné lazy načítanie cez `IntersectionObserver` (načítajú sa len viditeľné karty + okraj 500 px). Detail karty naďalej používa plnú kvalitu.
+- Do balíka pribudol filter/vyhľadávanie: hľadá v názve, edícii, čísle, autorovi, type line, oracle/efekte, kľúčových slovách, farbách, schopnostiach a útokoch (bez ohľadu na diakritiku, viac slov = AND). Zobrazuje počet zobrazených kariet a tlačidlo Vymazať.
+- V akciách balíka pribudlo **Presunúť / skopírovať karty…**: vyberie karty podľa hry, MTG farby alebo typu (Land, Creature, Instant…), Pokémon kategórie (Pokémon/Trainer/Energy), Trainer typu (Item/Supporter/Stadium/Tool), Pokémon typu, edície a textu; potom ich presunie alebo skopíruje do zvoleného balíka (počty kusov sa správne zlúčia).
+- MTG karty si ukladajú farby (`colors`/`colorIdentity`) kvôli filtrovaniu; staršie karty ich doplnia po otvorení Popisu karty.
+- 68 Flutter testov a JS testy prechádzajú.
+
 ## [0.8.16] - 2026-12-25
 
 - Znížené riziko IP blokovania zo Scryfallu: automatická aktualizácia cien po štarte už znovu nesťahuje ceny kariet, ktoré boli aktualizované v posledných 6 hodinách (ručná aktualizácia ich stále obnoví). Ceny MTG sú cacheované podľa presného Scryfall ID + finishu (6 h), Scryfall price požiadavky sú throttlované (200 ms), rešpektujú `Retry-After` a majú timeout; fronta cien je mierne spomalená (180 ms).

@@ -4653,6 +4653,15 @@
     </header>
 
     <main>
+        <div class="binder-filter-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+            <input id="binder-filter-input" class="text-input" type="search"
+                   placeholder="Hľadať v balíku: názov, text, typ, edícia…"
+                   autocomplete="off" oninput="setBinderFilter(this.value)"
+                   style="flex:1; min-width:180px;">
+            <span id="binder-filter-count" style="font-size:11px; color:#94a3b8; white-space:nowrap;"></span>
+            <button id="binder-filter-clear" class="btn-secondary" type="button"
+                    style="display:none; padding:8px 10px;" onclick="clearBinderFilter()">Vymazať</button>
+        </div>
         <div class="binder-toolbar">
             <button id="binder-sort-button" class="sort-button" onclick="showSortPicker()" aria-haspopup="dialog">
                 <span class="sort-button-copy">
@@ -4955,7 +4964,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.16</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.17</span></p>
         </div>
     </div>
 
@@ -5068,6 +5077,19 @@
     </div>
 
     <!-- Binder Actions Modal -->
+    <div id="move-cards-modal" class="modal-overlay" onclick="closeMoveCardsModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width:540px;">
+            <div class="modal-header">
+                <div>
+                    <h2>Presunúť alebo skopírovať karty</h2>
+                    <p id="move-cards-subtitle" class="modal-subtitle"></p>
+                </div>
+                <button class="close-btn" onclick="closeMoveCardsModal()" aria-label="Zavrieť">×</button>
+            </div>
+            <div id="move-cards-content"></div>
+        </div>
+    </div>
+
     <div id="binder-actions-modal" class="modal-overlay" onclick="closeBinderActions(event)">
         <div class="modal-content binder-sheet" onclick="event.stopPropagation()">
             <div class="modal-header">

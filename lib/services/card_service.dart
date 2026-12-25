@@ -1570,6 +1570,14 @@ class CardService {
       'toughness': card['toughness']?.toString() ?? '',
       'loyalty': card['loyalty']?.toString() ?? '',
       'defense': card['defense']?.toString() ?? '',
+      'colors': card['colors'] is List
+          ? (card['colors'] as List).map((e) => e.toString().toUpperCase()).toList()
+          : const <String>[],
+      'colorIdentity': card['color_identity'] is List
+          ? (card['color_identity'] as List)
+                .map((e) => e.toString().toUpperCase())
+                .toList()
+          : const <String>[],
       'keywords': keywords,
       'layout': card['layout']?.toString() ?? '',
       'cardFaces': faces,
