@@ -115,13 +115,28 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
         oriented.width,
         oriented.height,
       );
-      final quad = CardDetector.detect(
+      var quad = CardDetector.detect(
         oriented,
         expectedLeft: expected.left,
         expectedTop: expected.top,
         expectedRight: expected.right,
         expectedBottom: expected.bottom,
       );
+      // Cards held closer to the camera or smaller inside the frame can miss
+      // the primary prior; try the app's own scan-frame geometry as fallback.
+      if (quad == null && oriented.width / oriented.height <= 0.62) {
+        final fallback = CardDetector.standardFrameForPhoto(
+          oriented.width,
+          oriented.height,
+        );
+        quad = CardDetector.detect(
+          oriented,
+          expectedLeft: fallback.left,
+          expectedTop: fallback.top,
+          expectedRight: fallback.right,
+          expectedBottom: fallback.bottom,
+        );
+      }
       final warped = quad == null
           ? null
           : CardDetector.warpCard(oriented, quad, outWidth: 840);

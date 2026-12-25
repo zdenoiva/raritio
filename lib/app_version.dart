@@ -1,5 +1,5 @@
 /// Keep these in sync with the `version` field in pubspec.yaml.
-const String appVersion = '0.8.3';
+const String appVersion = '0.8.4';
 const int appBuildNumber = 700;
 
 

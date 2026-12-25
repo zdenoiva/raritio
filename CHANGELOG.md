@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.4] - 2026-12-25
+
+- Detekcia karty na fotkách z galérie / inej kamery: hľadanie sa prispôsobí fotkám, kde karta vypĺňa väčšiu časť záberu (cca 78 % šírky), so záložným pôvodným rámikom, ak prvý odhad neuspeje.
+- Na 27 testovacích fotkách (rôzne uhly, odlesky, holo/reverse vzory, čínske karty) sa karta našla a perspektívne vyrovnala 27/27; opravené boli prípady, kde sa predtým orezal vnútorný obrázok namiesto celej karty alebo sa karta nenašla.
+- Vizuálne porovnanie DINOv2 na vyrovnaných kartách našlo správny print v top-1 alebo top-3 u väčšiny testovacej sady; pri rovnakom umení viacerých setov rozhoduje číslo karty z OCR.
+
 ## [0.8.3] - 2026-12-25
 
 - Perspektívna korekcia karty: appka pred OCR aj vizuálnym porovnaním nájde okraje karty (detekcia farebných hrán v okolí rámika), vypočíta rohy a kartu vyrovná homografiou na čistý obdĺžnik 2,5 : 3,5 bez stola a skosenia.

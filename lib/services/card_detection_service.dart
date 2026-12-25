@@ -242,11 +242,33 @@ class CardDetector {
     }
   }
 
-  /// Expected card region inside a camera photo: the on-screen scan frame
-  /// (centered at 46 % height, 82 % of the screen width) mapped through the
-  /// usual portrait phone aspect.
+  /// Expected card region inside a camera photo.
+  ///
+  /// For 16:9-ish photos (the usual camera mode and screenshots) cards in the
+  /// gallery/camera usually fill about 78 % of the photo width. Other aspects
+  /// (4:3 etc.) use the on-screen scan frame mapped to the photo.
   static ({double left, double top, double right, double bottom})
   expectedFrameForPhoto(int width, int height) {
+    final aspect = width / height;
+    if (aspect <= 0.62) {
+      const widthFraction = 0.78;
+      const centerY = 0.47;
+      final heightFraction = (widthFraction * aspect / cardAspect).clamp(
+        0.42,
+        0.82,
+      );
+      final left = (0.5 - widthFraction / 2).clamp(0.0, 0.9);
+      final right = (0.5 + widthFraction / 2).clamp(0.1, 1.0);
+      final top = (centerY - heightFraction / 2).clamp(0.0, 0.9);
+      final bottom = (centerY + heightFraction / 2).clamp(0.1, 1.0);
+      return (left: left, top: top, right: right, bottom: bottom);
+    }
+    return standardFrameForPhoto(width, height);
+  }
+
+  /// The scan frame of the app's own camera mapped to the photo.
+  static ({double left, double top, double right, double bottom})
+  standardFrameForPhoto(int width, int height) {
     final aspect = width / height;
     final heightFraction = (1.1454 * 0.46).clamp(0.48, 0.62);
     var widthFraction = heightFraction * cardAspect / aspect;
