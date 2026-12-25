@@ -1,13 +1,18 @@
 {
-  "version": "0.8.4",
-  "versionCode": 804,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.4/raritio-0.8.4.apk",
-  "sha256": "1f75b176d100ae4a1584c4f0eb87f0607708cecde6bf590e67e9b99c9fd5eb40",
-  "size": 169887808,
-  "publishedAt": "2026-12-25T10:38:46Z",
+  "version": "0.8.5",
+  "versionCode": 805,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.5/raritio-0.8.5.apk",
+  "sha256": "0ad65a546ddf831f27ac149ef9ff668510a16d6c74fdb047e75e90f8d6d665fd",
+  "size": 169987064,
+  "publishedAt": "2026-12-25T12:37:52Z",
   "changelog": [
-    "Detekcia karty na fotkách z galérie / inej kamery: hľadanie sa prispôsobí fotkám, kde karta vypĺňa väčšiu časť záberu (cca 78 % šírky), so záložným pôvodným rámikom, ak prvý odhad neuspeje.",
-    "Na 27 testovacích fotkách (rôzne uhly, odlesky, holo/reverse vzory, čínske karty) sa karta našla a perspektívne vyrovnala 27/27; opravené boli prípady, kde sa predtým orezal vnútorný obrázok namiesto celej karty alebo sa karta nenašla.",
-    "Vizuálne porovnanie DINOv2 na vyrovnaných kartách našlo správny print v top-1 alebo top-3 u väčšiny testovacej sady; pri rovnakom umení viacerých setov rozhoduje číslo karty z OCR."
+    "Opravené hľadanie kariet s číslom bez „/total“ (Basic Energy, základné energie, špeciálne sety, MTG): spodná lišta sa parsuje aj na samostatné číslo a kód setu vrátane OCR zlepených tvarov (napr. `MEE EN 014`, `SVEEN014`, `SV7a 014`, `L 0314 HOB EN`, `H 0014`). Číslo sa pridá do dopytu, takže karta sa nájde aj vtedy, keď sa jej vytlačený názov líši od katalógového (Basic Energy / Basic Fighting Energy vs Fighting Energy).",
+    "Fotky z galérie v landscape režime a karty natočené nabok/naopak: fotka sa pred detekciou otočí do portrait tvaru, karta sa vyrovná a ak prvý OCR prechod nevidí číslo alebo názov, skúšajú sa aj otočené varianty výrezu (180°, 90°, 270°). Opravuje prípad `Basic Fighting Energy #014 (SVE)`, ktorý sa v landscape fotke predtým orezal len na stredný symbol energie.",
+    "OCR zlepšenia: rozdeľovanie zlepených slov (`BasicEnergy` → `Basic Energy`), variant dopytu bez „Basic“ prefixu pre energie a presné hľadanie podľa kódu setu + čísla karty, keď sa vytlačený názov líši od katalógového (`SVE 014` → `sve-014`).",
+    "Ak TCGdex nemá pre kartu obrázok (napr. sada SVE), appka ho doťahuje z Pokémon TCG API CDN (`images.pokemontcg.io`).",
+    "MTG: Scryfall sa pýta na všetky printy a extra karty (`unique=prints&include_extras=true`) a presný print sa pinuje podľa `set:` + `number:` z OCR. Pribudlo rozpoznanie liečby Full Art, Borderless, Bundle, Token/Helper, Showcase, Extended Art a Adventure – zobrazuje sa v podtitule a full-art karty sa už nájdu ako samostatná možnosť (napr. Plains #314 / #194, Island #190, Bundle #321, token Enduring Story). Pri 429 od Scryfallu sa dopyt automaticky zopakuje.",
+    "MTG cena sa doťahuje podľa presného Scryfall ID printu a finishu (normal / foil / etched), nie podľa fuzzy mena.",
+    "Testovacia sada: `Plains #194` je nonfoil Full Art; pridaná fotka `Basic Fighting Energy - 014 - Normal - 20261225_122406.jpg`.",
+    "Pridané testy na standalone/zlépené čísla, landscape rotáciu karty, MTG collector info a Basic Energy query varianty (63 testov)."
   ]
 }
