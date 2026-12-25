@@ -1,15 +1,15 @@
 {
-  "version": "0.8.12",
-  "versionCode": 812,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.12/raritio-0.8.12.apk",
-  "sha256": "3cae609ea7e9c978fb530b827a917d3c43f030ae18216017415d0a4f32b0c5e8",
-  "size": 170136056,
-  "publishedAt": "2026-12-25T15:55:42Z",
+  "version": "0.8.13",
+  "versionCode": 813,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.13/raritio-0.8.13.apk",
+  "sha256": "e46511243bfe08ed0e3bb5d13ff271fdde345f02f8db1f27ff0aeb1fcc86a9ee",
+  "size": 170136456,
+  "publishedAt": "2026-12-25T16:36:33Z",
   "changelog": [
-    "Automatické live rozpoznávanie je odolnejšie voči blikajúcemu OCR: namiesto dvoch striktne po sebe idúcich rovnakých snímok sa hlasuje nad poslednými ~3 sekundami. Dva zhodné názvy (aj keď sa číslo medzitým neprečíta alebo zmení) už spustia zachytenie; ak bolo v niektorom čítaní číslo, použije sa.",
-    "Parser už neberie označenia v obrázku ako názov karty (`Ancient`, `Future`, `Paradox`, `Single Strike`, `Rapid Strike`, `Fusion Strike`, `Radiant`, `VSTAR`, `VMAX`, `Rule Box` a pod.). `parsePlainText` už nevráti samotný junk text, takže live skener nehľadá napr. „Ancient“ namiesto „Scream Tail“.",
-    "Kliknutím na názov karty v jej detaile sa názov skopíruje do schránky (s krátkym potvrdením „Názov karty skopírovaný.“).",
-    "Do testovacej sady pribudla fotka `Scream Tail - 042-131 - Normal - 20261225_163417.jpg`.",
-    "Pridané testy na `Ancient`/`Future` badge a čistý parser (68 Flutter testov, JS testy prechádzajú)."
+    "Live automatické skenovanie už nečaká na čitateľný názov: ak detektor karty vidí kartu v rámiku niekoľko snímok po sebe (aj keď OCR číta len „Ancient“ alebo nič), automaticky spraví kvalitnú still snímku a spustí plný OCR pipeline. Rovnaké hlasovanie názvov ostáva pre rýchle zachytenie, keď je názov čitateľný.",
+    "Ešte robustnejšie čítanie spodnej lišty: pridaný záložný vysokorozlišovací OCR výrez spodnej časti karty (2200 px, spodných ~14 %) pri každej karte, kde bežný pásik nenašiel číslo alebo kód setu; live pásik je užší (0,86–0,995) a 1600 px.",
+    "Parser zvládne OCR rozseknutý kód setu (`SV E EN 010` → `SVE 010`), zámenu `EM/EW/EH/FN` za `EN` v kóde setu (`SVEEM 010` → `SVE 010`) a pri páde set cache skúsi priamy TCGdex set id (`SVE` → `sve`).",
+    "Obalové odznaky (`Ancient!`, `Ancient™`, `Future`, `Paradox`, `VSTAR`…) sa ignorujú aj s interpunkciou; z názvu sa odstráni prilepený odznak (`Scream Tail Ancient` → `Scream Tail`).",
+    "Pridané testy na tieto OCR tvary (68 Flutter testov, JS testy prechádzajú)."
   ]
 }
