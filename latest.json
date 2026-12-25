@@ -1,14 +1,13 @@
 {
-  "version": "0.8.14",
-  "versionCode": 814,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.14/raritio-0.8.14.apk",
-  "sha256": "753e8544a25a7d6b7a408b588d40246c6245fe458cf36589be16086c49d15e65",
-  "size": 170136720,
-  "publishedAt": "2026-12-25T16:48:02Z",
+  "version": "0.8.15",
+  "versionCode": 815,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.15/raritio-0.8.15.apk",
+  "sha256": "5998482e6227a50cc34380dc095b12f9df1dfb0ccb321be06c179a8d2bdb6e4f",
+  "size": 170153360,
+  "publishedAt": "2026-12-25T17:06:03Z",
   "changelog": [
-    "Po väčšom počte skenovaní (napr. ~26 kariet) sa mohol ML Kit OCR recognizer zaseknúť a čakať na 15-sekundovom timeoute, takže ďalšie skenovanie pôsobilo ako 15 s „točenie“. Timeout je teraz 5–6 s, po timeoute/chybe sa recognizer zatvorí a vytvorí nanovo a pokus sa zopakuje; ďalšie skenovanie je znovu rýchle.",
-    "HTTP požiadavky na katalóg majú 6 s timeout s retry, aby zaseknutá sieť neblokovala hľadanie karty.",
-    "Po skenovaní sa už nemažú len dočasné fotky, ale aj pomocné `.crop.jpg` / `.strip.jpg` / `.gray.jpg` súbory, takže sa počas dlhej session nehromadia.",
-    "Pridané testy/overenie (68 Flutter testov, JS testy prechádzajú)."
+    "Ochrana proti rate-limitu a zaseknutej sieti pri hľadaní kariet (najmä MTG / Scryfall): katalógové GET odpovede sa 10 minút cacheujú, požiadavky sú jemne rozložené (Scryfall ~130 ms, TCGdex ~60 ms), rešpektuje sa `Retry-After` pri 429 a po 429/network chybe sa už neskúšajú ďalšie varianty dopytu (predtým to mohlo točiť ~15 s). Po krátkom backoffe ďalšie skenovanie znovu prejde.",
+    "HTTP timeout skrátený na 4 s, max. 3 pokusy; backoff sa drží per-host a neblokuje druhý katalóg.",
+    "68 Flutter testov a JS testy prechádzajú."
   ]
 }
