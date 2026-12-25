@@ -1,15 +1,14 @@
 {
-  "version": "0.8.13",
-  "versionCode": 813,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.13/raritio-0.8.13.apk",
-  "sha256": "e46511243bfe08ed0e3bb5d13ff271fdde345f02f8db1f27ff0aeb1fcc86a9ee",
-  "size": 170136456,
-  "publishedAt": "2026-12-25T16:36:33Z",
+  "version": "0.8.14",
+  "versionCode": 814,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.14/raritio-0.8.14.apk",
+  "sha256": "753e8544a25a7d6b7a408b588d40246c6245fe458cf36589be16086c49d15e65",
+  "size": 170136720,
+  "publishedAt": "2026-12-25T16:48:02Z",
   "changelog": [
-    "Live automatické skenovanie už nečaká na čitateľný názov: ak detektor karty vidí kartu v rámiku niekoľko snímok po sebe (aj keď OCR číta len „Ancient“ alebo nič), automaticky spraví kvalitnú still snímku a spustí plný OCR pipeline. Rovnaké hlasovanie názvov ostáva pre rýchle zachytenie, keď je názov čitateľný.",
-    "Ešte robustnejšie čítanie spodnej lišty: pridaný záložný vysokorozlišovací OCR výrez spodnej časti karty (2200 px, spodných ~14 %) pri každej karte, kde bežný pásik nenašiel číslo alebo kód setu; live pásik je užší (0,86–0,995) a 1600 px.",
-    "Parser zvládne OCR rozseknutý kód setu (`SV E EN 010` → `SVE 010`), zámenu `EM/EW/EH/FN` za `EN` v kóde setu (`SVEEM 010` → `SVE 010`) a pri páde set cache skúsi priamy TCGdex set id (`SVE` → `sve`).",
-    "Obalové odznaky (`Ancient!`, `Ancient™`, `Future`, `Paradox`, `VSTAR`…) sa ignorujú aj s interpunkciou; z názvu sa odstráni prilepený odznak (`Scream Tail Ancient` → `Scream Tail`).",
-    "Pridané testy na tieto OCR tvary (68 Flutter testov, JS testy prechádzajú)."
+    "Po väčšom počte skenovaní (napr. ~26 kariet) sa mohol ML Kit OCR recognizer zaseknúť a čakať na 15-sekundovom timeoute, takže ďalšie skenovanie pôsobilo ako 15 s „točenie“. Timeout je teraz 5–6 s, po timeoute/chybe sa recognizer zatvorí a vytvorí nanovo a pokus sa zopakuje; ďalšie skenovanie je znovu rýchle.",
+    "HTTP požiadavky na katalóg majú 6 s timeout s retry, aby zaseknutá sieť neblokovala hľadanie karty.",
+    "Po skenovaní sa už nemažú len dočasné fotky, ale aj pomocné `.crop.jpg` / `.strip.jpg` / `.gray.jpg` súbory, takže sa počas dlhej session nehromadia.",
+    "Pridané testy/overenie (68 Flutter testov, JS testy prechádzajú)."
   ]
 }
