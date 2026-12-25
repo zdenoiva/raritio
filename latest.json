@@ -1,20 +1,13 @@
 {
-  "version": "0.8.7",
-  "versionCode": 807,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.7/raritio-0.8.7.apk",
-  "sha256": "0a18d9b9f9e9b491618dd9e619f4ebdcce288234afb0ae3a226ff042ceebd0a0",
-  "size": 170069992,
-  "publishedAt": "2026-12-25T14:02:55Z",
+  "version": "0.8.8",
+  "versionCode": 808,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.8/raritio-0.8.8.apk",
+  "sha256": "2bd46668c73c69b75428125ace91990d2d17d53d181d182664d7325df4ce803c",
+  "size": 170070340,
+  "publishedAt": "2026-12-25T14:31:00Z",
   "changelog": [
-    "Oprava `Forest #193 (HOB)`: doplnená záložná rekonštrukcia čísla/setu z celého OCR textu karty, keď samostatný spodný pásik neprečíta drobný modrý text; testovacia sada obsahuje novú fotku `Forest - 193 - Normal - 20261225_144254.jpg`.",
-    "Skener si pamätá poslednú zvolenú hru (Pokémon / MTG) – po výbere MTG a zatvorení skenera už po znovuotvorení nepadá späť na Pokémon; voľba sa ukladá aj po reštarte appky.",
-    "Rýchlejšie skenovanie:",
-    "detekcia karty už bežne nepočíta tretí (kamerový) prior, použije ho len ako záložný;",
-    "rotácia výrezu pri OCR sa skúša len vtedy, keď prvý prechod neprečíta takmer žiadny text (nie pri každej chýbajúcej číslici);",
-    "po automatickom odfotení sa najprv využije live OCR nález; slabý MTG nález bez čísla už neukáže iné karty, ale prepustí plné OCR;",
-    "Pokémon a MTG sa hľadajú paralelne; pri MTG sa po presnom zásahu `set + number` preskočí zbytočný široký dopyt podľa mena;",
-    "rýchlejší homografický warp karty (priamy pixel buffer namiesto `setPixelRgb`) a cache temp súborov pre live skenovanie;",
-    "vizuálne DINOv2 porovnanie sa preskočí, keď presná dvojica set + číslo už sedí (napr. energie).",
-    "Pridané testy na `Forest` spodnú lištu a ďalšie MTG OCR tvary (66 testov)."
+    "Rýchlejšie čítanie čísla karty dole pri živom skenovaní: spodný OCR pásik je užší (spodných ~15 % karty namiesto 24 %), zmenšený na 1400 px a názov aj číslo sa čítajú **súbežne** s dvoma samostatnými ML Kit recognizermi namiesto sériového čakania. Rovnaký užší pásik sa používa aj pri still fotke.",
+    "Pri rozpoznanej karte v skeneri pribudol priamo vedľa tlačidla **stepper počtu kusov (1–99)** — kartu možno pridať rovno viac krát bez opakovaného skenovania. Potvrdenie zobrazí počet kusov a do balíka sa pripočíta zvolený počet.",
+    "Pridané testy/overenie pre nový live strip a JS logiku pridávania kariet (66 Flutter testov, JS testy prechádzajú)."
   ]
 }
