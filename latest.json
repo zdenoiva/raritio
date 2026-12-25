@@ -1,16 +1,15 @@
 {
-  "version": "0.8.1",
-  "versionCode": 801,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.1/raritio-0.8.1.apk",
-  "sha256": "0997bd9db9c5d8f299255d93bb24170fa02e59b68328ab292aeaf3c2fb992033",
-  "size": 169821156,
-  "publishedAt": "2026-12-25T08:02:57Z",
+  "version": "0.8.2",
+  "versionCode": 802,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.2/raritio-0.8.2.apk",
+  "sha256": "a6aec860ae4bb691f80ebadd1fa7af42e358c4b965e5ee0b834c455645bfbec9",
+  "size": 169821680,
+  "publishedAt": "2026-12-25T08:29:41Z",
   "changelog": [
-    "Odoberanie kariet priamo zo zoznamu: dlhé podržanie dlaždice zobrazí v rohu ikonu koša. Dialóg ponúkne koľko kusov odobrať – tlačidlá 1, 2, 3 (pri viac kusoch podľa počtu), a ak je kariet viac ako 5, číselný posuvník od 1 po maximálny počet.",
-    "Rovnaký dialóg na odobratie sa otvára aj z detailu karty (tlačidlo „Odstrániť z tohto balíka“).",
-    "Live skenovanie je presnejšie a rýchlejšie: karta sa oreže presne podľa rámika na obrazovke, OCR číta iba zväčšený vrch karty (názov) a spodok (číslo + kód setu), nie celú kartu.",
-    "Výsledok z živého čítania sa použije hneď na vyhľadanie bez druhého OCR prechodu; vizuálne overenie sa spustí iba pri neistej zhode. Pri nečitateľnom čísle stačí stabilný názov 3 snímky.",
-    "Ak sa kód setu prečíta chybne, hľadanie skúsi kartu nájsť aj bez neho.",
-    "Vizuálne porovnanie dostane presný orez karty (celú kartu bez okolia), čo zvyšuje presnosť pri odleskoch a špeciálnych vzoroch."
+    "Dlhé podržanie karty: výber s ikonou koša sa zruší kliknutím kamkoľvek mimo dlaždice danej karty. Klik na inú dlaždicu výber zruší bez otvorenia detailu.",
+    "Ak je od karty iba 1 kus, kôš (aj tlačidlo v detaile) kartu zmaže okamžite bez otázky na počet. Pri viacerých kusoch sa zobrazí výber 1, 2, 3… alebo posuvník od 1 po maximum.",
+    "Live skenovanie po stabilnom zachytení karty automaticky spraví kvalitnú snímku s autofocusom a expozíciou – rovnakú, ako pri stlačení spúšte – a rozpozná ju plným postupom. Stream snímka s živým čítaním zostáva ako záloha, keď sa snímka nezachytí.",
+    "Oprava OCR názvov: zámena „ek“ namiesto „ex“ (napr. „Jolteon ek“) sa pri hľadaní automaticky skúša aj ako „Jolteon ex“.",
+    "Vizuálne zhody sa pri neistom OCR zapájajú ochotnejšie (hranica podobnosti 0,66 namiesto 0,72), takže odlesky a špeciálne vzory častejšie prepnú na správny print."
   ]
 }
