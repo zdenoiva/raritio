@@ -116,10 +116,8 @@ class _CameraScreenState extends State<CameraScreen> {
   bool _liveStreaming = false;
   bool _liveBusy = false;
   String? _liveHint;
-  String _liveStableKey = '';
-  int _liveStableCount = 0;
-  String _liveStableNameKey = '';
-  int _liveStableNameCount = 0;
+  final List<({String name, String number, String setCode, String language, DateTime at})>
+  _liveReadings = [];
   Uint8List? _lastLiveFrameJpeg;
   Size? _screenSize;
   Directory? _liveTempDir;
@@ -312,10 +310,7 @@ class _CameraScreenState extends State<CameraScreen> {
 
   Future<void> _stopLiveStream() async {
     _liveStreaming = false;
-    _liveStableKey = '';
-    _liveStableCount = 0;
-    _liveStableNameKey = '';
-    _liveStableNameCount = 0;
+    _liveReadings.clear();
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
     try {
@@ -454,10 +449,6 @@ class _CameraScreenState extends State<CameraScreen> {
       final name = (nameResult?.name ?? '').trim();
       if (name.isEmpty) {
         await stripFuture;
-        _liveStableKey = '';
-        _liveStableCount = 0;
-        _liveStableNameKey = '';
-        _liveStableNameCount = 0;
         if (mounted && _liveHint != null) setState(() => _liveHint = null);
         return;
       }
@@ -486,33 +477,70 @@ class _CameraScreenState extends State<CameraScreen> {
       final hint = number.isNotEmpty ? '$name • $number' : name;
       if (hint != _liveHint) setState(() => _liveHint = hint);
 
-      final key = '${name.toLowerCase()}|$number|$setCode';
-      if (key == _liveStableKey) {
-        _liveStableCount += 1;
-      } else {
-        _liveStableKey = key;
-        _liveStableCount = 1;
+      // OCR on stream frames flickers between a clean title and noise (for
+      // example the "Ancient" / "Future" badge in the artwork), and the tiny
+      // collector number is often read only on every other frame. Requiring
+      // two strictly consecutive identical frames used to keep the scanner
+      // waiting forever. Instead, vote over the last few seconds: two matching
+      // title readings within 3 seconds are enough to trigger the still-photo
+      // recognition, using the collector number if one of them had it.
+      final now = DateTime.now();
+      _liveReadings.removeWhere(
+        (reading) => now.difference(reading.at) > const Duration(seconds: 3),
+      );
+      _liveReadings.add((
+        name: name,
+        number: number,
+        setCode: setCode,
+        language: nameResult?.language ?? 'en',
+        at: now,
+      ));
+      if (_liveReadings.length > 6) _liveReadings.removeAt(0);
+
+      String bestKey = '';
+      var bestCount = 0;
+      var bestHasNumber = false;
+      var bestAt = DateTime.fromMillisecondsSinceEpoch(0);
+      for (final reading in _liveReadings) {
+        final key = reading.name.toLowerCase();
+        final group = _liveReadings
+            .where((item) => item.name.toLowerCase() == key)
+            .toList();
+        final count = group.length;
+        final hasNumber = group.any((item) => item.number.isNotEmpty);
+        var latestAt = group.first.at;
+        for (final item in group) {
+          if (item.at.isAfter(latestAt)) latestAt = item.at;
+        }
+        final better = count > bestCount ||
+            (count == bestCount &&
+                ((hasNumber && !bestHasNumber) ||
+                    (hasNumber == bestHasNumber && latestAt.isAfter(bestAt))));
+        if (better) {
+          bestKey = key;
+          bestCount = count;
+          bestHasNumber = hasNumber;
+          bestAt = latestAt;
+        }
       }
-      final nameKey = name.toLowerCase();
-      if (nameKey == _liveStableNameKey) {
-        _liveStableNameCount += 1;
-      } else {
-        _liveStableNameKey = nameKey;
-        _liveStableNameCount = 1;
-      }
-      final needed = number.isNotEmpty ? 2 : 3;
-      final strongReady = _liveStableCount >= needed;
-      // On very reflective cards the number may flicker between frames; a
-      // stable title for three frames still triggers the scan.
-      final nameReady = _liveStableNameCount >= 3;
-      if ((strongReady || nameReady) &&
+
+      if (bestCount >= 2 &&
           _liveStreaming &&
           !_processing &&
           !_resultVisible) {
+        final group = _liveReadings
+            .where((item) => item.name.toLowerCase() == bestKey)
+            .toList();
+        final chosen = group.lastWhere(
+          (item) => item.number.isNotEmpty,
+          orElse: () => group.last,
+        );
         await _triggerLiveRecognition(
-          hintText: number.isNotEmpty ? '$name $number' : name,
-          setCode: setCode,
-          language: nameResult?.language ?? 'en',
+          hintText: chosen.number.isNotEmpty
+              ? '${chosen.name} ${chosen.number}'
+              : chosen.name,
+          setCode: chosen.setCode,
+          language: chosen.language,
         );
       }
     } catch (_) {
@@ -536,10 +564,7 @@ class _CameraScreenState extends State<CameraScreen> {
         _resultVisible) {
       return;
     }
-    _liveStableKey = '';
-    _liveStableCount = 0;
-    _liveStableNameKey = '';
-    _liveStableNameCount = 0;
+    _liveReadings.clear();
     await _stopLiveStream();
     if (!mounted) return;
 
@@ -814,10 +839,7 @@ class _CameraScreenState extends State<CameraScreen> {
       _currentPathIsTemporary = false;
       _addError = null;
       _liveHint = null;
-      _liveStableKey = '';
-      _liveStableCount = 0;
-      _liveStableNameKey = '';
-      _liveStableNameCount = 0;
+      _liveReadings.clear();
     });
     if (temporary && path != null) {
       try {

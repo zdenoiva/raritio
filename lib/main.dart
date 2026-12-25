@@ -180,6 +180,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
       unawaited(_handleCardRules(message));
     } else if (message.startsWith('translateText:')) {
       unawaited(_handleTranslateText(message));
+    } else if (message.startsWith('copyText:')) {
+      final text = message.substring('copyText:'.length);
+      if (text.isNotEmpty) {
+        unawaited(Clipboard.setData(ClipboardData(text: text)));
+      }
     } else if (message.startsWith('reloadCardImage:')) {
       _handleReloadCardImage(message);
     } else if (message.startsWith('captureCardPhoto:')) {

@@ -4004,7 +4004,10 @@ function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
             Popis karty
         </button>
         <div class="detail-heading">
-            <div class="detail-name">${escapeHtml(card.name)}</div>
+            <div class="detail-name" role="button" tabindex="0"
+             title="Kliknutím skopíruješ názov karty"
+             style="cursor:pointer;"
+             onclick="copyCardName(this.textContent)">${escapeHtml(card.name)}</div>
             <div class="detail-set">${escapeHtml(card.set || '-')}</div>
         </div>
         <div class="detail-grid">
@@ -4492,7 +4495,10 @@ function renderPreview(card) {
             Popis karty
         </button>
         <div class="detail-heading">
-            <div class="detail-name">${escapeHtml(card.name)}</div>
+            <div class="detail-name" role="button" tabindex="0"
+             title="Kliknutím skopíruješ názov karty"
+             style="cursor:pointer;"
+             onclick="copyCardName(this.textContent)">${escapeHtml(card.name)}</div>
             <div class="detail-set">${escapeHtml(card.set || '-')}</div>
         </div>
         <div class="detail-grid">
@@ -4781,6 +4787,34 @@ function showErrorToast(msg, onClick = null) {
         toast.style.display = 'none';
         if (typeof onClick === 'function') onClick();
     };
+}
+
+let copyToastTimer = null;
+
+function copyCardName(text) {
+    const value = String(text || '').trim();
+    if (!value) return;
+    const feedback = () => {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        clearTimeout(copyToastTimer);
+        toast.innerText = 'Názov karty skopírovaný.';
+        toast.style.display = 'block';
+        toast.style.borderColor = 'rgba(255,255,255,0.25)';
+        toast.onclick = () => { toast.style.display = 'none'; };
+        copyToastTimer = setTimeout(() => {
+            toast.style.display = 'none';
+            toast.style.borderColor = 'rgba(255,138,128,0.85)';
+        }, 1400);
+    };
+    if (window.flutterBridge) {
+        window.flutterBridge.postMessage('copyText:' + value);
+        feedback();
+        return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(feedback).catch(() => {});
+    }
 }
 
 function showError(msg) {

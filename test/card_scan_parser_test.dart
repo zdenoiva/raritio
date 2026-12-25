@@ -209,6 +209,23 @@ void main() {
     );
   });
 
+  test('ignores Ancient/Future artwork badges as a card name', () {
+    final onlyBadge = [line('Ancient', 680, 90, 180, 48)];
+    expect(
+      parser.parseLines(onlyBadge, imageWidth: 840, imageHeight: 1176),
+      isNull,
+    );
+    expect(parser.parsePlainText('Ancient\nFuture'), isNull);
+    final lines = [
+      line('Scream Tail', 110, 28, 380, 58),
+      line('Ancient', 680, 90, 180, 48),
+    ];
+    expect(
+      parser.parseLines(lines, imageWidth: 840, imageHeight: 1176),
+      'Scream Tail',
+    );
+  });
+
   test('reads MTG collector number and set code from the bottom line', () {
     final smaug = parser.parseMtgCollectorInfo(
       'C 0109\nHOB • EN\nCHRIS COLD\nTM & © 2026 Wizards of the Coast',

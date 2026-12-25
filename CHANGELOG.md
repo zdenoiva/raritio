@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.12] - 2026-12-25
+
+- Automatické live rozpoznávanie je odolnejšie voči blikajúcemu OCR: namiesto dvoch striktne po sebe idúcich rovnakých snímok sa hlasuje nad poslednými ~3 sekundami. Dva zhodné názvy (aj keď sa číslo medzitým neprečíta alebo zmení) už spustia zachytenie; ak bolo v niektorom čítaní číslo, použije sa.
+- Parser už neberie označenia v obrázku ako názov karty (`Ancient`, `Future`, `Paradox`, `Single Strike`, `Rapid Strike`, `Fusion Strike`, `Radiant`, `VSTAR`, `VMAX`, `Rule Box` a pod.). `parsePlainText` už nevráti samotný junk text, takže live skener nehľadá napr. „Ancient“ namiesto „Scream Tail“.
+- Kliknutím na názov karty v jej detaile sa názov skopíruje do schránky (s krátkym potvrdením „Názov karty skopírovaný.“).
+- Do testovacej sady pribudla fotka `Scream Tail - 042-131 - Normal - 20261225_163417.jpg`.
+- Pridané testy na `Ancient`/`Future` badge a čistý parser (68 Flutter testov, JS testy prechádzajú).
+
 ## [0.8.11] - 2026-12-25
 
 - Opravené hľadanie základných energií (`Basic Fire Energy #010`, `Basic Fighting Energy #014`, SVE): regex na číslo tvaru `123/456` omylom bral časť copyrightu `Nintendo/Creatures` ako `endo/Creature`, takže sa skutočné samostatné číslo `SVE EN 010/014` vôbec nespracovalo. Pridané hranice tokenov a kontrola plausibility čísla; standalone parser zvládne aj OCR zámeny `O10`/`J014`.

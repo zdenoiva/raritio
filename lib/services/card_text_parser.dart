@@ -370,8 +370,10 @@ class CardTextParser {
     for (final line in lines) {
       if (!_isJunk(line)) return line;
     }
-    final trimmed = text.trim();
-    return trimmed.isEmpty ? null : trimmed;
+    // If every line is card furniture (for example only the "Ancient" /
+    // "Future" badge in the artwork), there is no usable name. Returning the
+    // raw text here made the live scanner search for "Ancient".
+    return null;
   }
 
   /// Card number is printed at the bottom, e.g. "049/182" or "TG01/TG30".
@@ -506,7 +508,7 @@ class CardTextParser {
 
     // Card type / stage labels.
     if (RegExp(
-      r'^(BASIC|STAGE\s*\d|STAGEI|STAGEII|STAGE|EVOLUTION|EVOLVES\s+FROM|TERA|TRAINER|SUPPORTER|ITEM|STADIUM|TOOL|ENERGY|POKÉMON|POKEMON)$',
+      r'^(BASIC|STAGE\s*\d|STAGEI|STAGEII|STAGE|EVOLUTION|EVOLVES\s+FROM|TERA|TRAINER|SUPPORTER|ITEM|STADIUM|TOOL|ENERGY|POKÉMON|POKEMON|ANCIENT|FUTURE|PARADOX|SINGLE\s+STRIKE|RAPID\s+STRIKE|FUSION\s+STRIKE|TEAM\s+FLARE|RADIANT|V-UNION|VSTAR|VMAX|RULE\s+BOX)$',
     ).hasMatch(upper)) {
       return true;
     }
