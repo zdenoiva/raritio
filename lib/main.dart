@@ -176,6 +176,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _handleSearchCards(message);
     } else if (message.startsWith('cardDetails:')) {
       _handleCardDetails(message);
+    } else if (message.startsWith('cardRules:')) {
+      unawaited(_handleCardRules(message));
     } else if (message.startsWith('reloadCardImage:')) {
       _handleReloadCardImage(message);
     } else if (message.startsWith('captureCardPhoto:')) {
@@ -1468,6 +1470,42 @@ class _RaritioTCGState extends State<RaritioTCG> {
       }
     } catch (e) {
       print("Card detail error: $e");
+    }
+  }
+
+  Future<void> _handleCardRules(String message) async {
+    var id = '';
+    var game = '';
+    var language = 'en';
+    try {
+      final payload = message.substring('cardRules:'.length).trim();
+      final data = jsonDecode(payload);
+      if (data is Map) {
+        id = (data['id'] as String? ?? '').trim();
+        game = (data['game'] as String? ?? '').trim().toLowerCase();
+        language = (data['language'] as String? ?? 'en').trim();
+      }
+      if (id.isEmpty) return;
+      Map<String, dynamic>? rules;
+      if (game == 'mtg') {
+        rules = await _cardService.getMtgRules(id);
+      } else {
+        rules = await _cardService.getPokemonRules(id, language: language);
+      }
+      if (rules != null) {
+        _controller.runJavaScript('handleCardRules(${jsonEncode(rules)})');
+      } else {
+        _controller.runJavaScript(
+          'handleCardRulesError(${jsonEncode(id)})',
+        );
+      }
+    } catch (e) {
+      print('Card rules error: $e');
+      if (id.isNotEmpty) {
+        _controller.runJavaScript(
+          'handleCardRulesError(${jsonEncode(id)})',
+        );
+      }
     }
   }
 

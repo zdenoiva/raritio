@@ -466,10 +466,77 @@ class CardService {
         'artist': card['illustrator'] ?? '',
         'priceHistory': priceHistory,
         'cardType': _categoryFromApi(card['category']),
+        'pokemonRules': _pokemonRulesFields(card),
         'detailsLoaded': true,
       };
     } catch (e) {
       print("Pokemon detail error ($language): $e");
+      return null;
+    }
+  }
+
+  Map<String, dynamic> _pokemonRulesFields(dynamic card) {
+    if (card is! Map) return const <String, dynamic>{};
+    List<Map<String, dynamic>> maps(dynamic value) {
+      if (value is! List) return const <Map<String, dynamic>>[];
+      return value
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
+    return <String, dynamic>{
+      'category': card['category']?.toString() ?? '',
+      'stage': card['stage']?.toString() ?? '',
+      'hp': card['hp']?.toString() ?? '',
+      'types': card['types'] is List
+          ? (card['types'] as List).map((e) => e.toString()).toList()
+          : const <String>[],
+      'evolveFrom':
+          (card['evolveFrom'] ?? card['evolvesFrom'])?.toString() ?? '',
+      'attacks': maps(card['attacks']),
+      'abilities': maps(card['abilities']),
+      'rules': card['rules'] is List
+          ? (card['rules'] as List).map((e) => e.toString()).toList()
+          : const <String>[],
+      'effect': card['effect']?.toString() ?? '',
+      'description': card['description']?.toString() ?? '',
+      'trainerType': card['trainerType']?.toString() ?? '',
+      'energyType': card['energyType']?.toString() ?? '',
+      'regulationMark': card['regulationMark']?.toString() ?? '',
+      'suffix': card['suffix']?.toString() ?? '',
+      'retreat': card['retreat']?.toString() ?? '',
+      'weaknesses': maps(card['weaknesses']),
+      'resistances': maps(card['resistances']),
+      'ancientTrait': card['ancientTrait'] is Map
+          ? Map<String, dynamic>.from(card['ancientTrait'] as Map)
+          : null,
+      'rulesLoaded': true,
+    };
+  }
+
+  /// Fetches the printed text / rules fields for an existing Pokémon card.
+  Future<Map<String, dynamic>?> getPokemonRules(
+    String id, {
+    String language = 'en',
+  }) async {
+    if (id.trim().isEmpty) return null;
+    try {
+      final response = await _getWithRetry(
+        Uri.parse('${_apiBase(language)}/cards/$id'),
+      );
+      if (response.statusCode != 200) return null;
+      final card = jsonDecode(response.body);
+      if (card is! Map) return null;
+      return <String, dynamic>{
+        'id': card['id'] ?? id,
+        'name': card['name'] ?? '',
+        'game': 'pokemon',
+        'language': language,
+        'pokemonRules': _pokemonRulesFields(card),
+      };
+    } catch (e) {
+      print('Pokemon rules error ($language): $e');
       return null;
     }
   }
@@ -1341,12 +1408,77 @@ class CardService {
     return 'Normal';
   }
 
+  Map<String, dynamic> _mtgRulesFields(dynamic card) {
+    if (card is! Map) return const <String, dynamic>{};
+    final keywords = card['keywords'] is List
+        ? (card['keywords'] as List)
+              .map((e) => e.toString())
+              .where((e) => e.trim().isNotEmpty)
+              .toList()
+        : <String>[];
+    final faces = <Map<String, dynamic>>[];
+    if (card['card_faces'] is List) {
+      for (final face in card['card_faces'] as List) {
+        if (face is! Map) continue;
+        faces.add(<String, dynamic>{
+          'name': face['name']?.toString() ?? '',
+          'typeLine': face['type_line']?.toString() ?? '',
+          'manaCost': face['mana_cost']?.toString() ?? '',
+          'oracleText': face['oracle_text']?.toString() ?? '',
+          'flavorText': face['flavor_text']?.toString() ?? '',
+          'power': face['power']?.toString() ?? '',
+          'toughness': face['toughness']?.toString() ?? '',
+          'loyalty': face['loyalty']?.toString() ?? '',
+          'defense': face['defense']?.toString() ?? '',
+        });
+      }
+    }
+    return <String, dynamic>{
+      'typeLine': card['type_line']?.toString() ?? '',
+      'manaCost': card['mana_cost']?.toString() ?? '',
+      'oracleText': card['oracle_text']?.toString() ?? '',
+      'flavorText': card['flavor_text']?.toString() ?? '',
+      'power': card['power']?.toString() ?? '',
+      'toughness': card['toughness']?.toString() ?? '',
+      'loyalty': card['loyalty']?.toString() ?? '',
+      'defense': card['defense']?.toString() ?? '',
+      'keywords': keywords,
+      'layout': card['layout']?.toString() ?? '',
+      'cardFaces': faces,
+      'rulesLoaded': true,
+    };
+  }
+
+  /// Fetches oracle text and keywords for an existing MTG printing.
+  Future<Map<String, dynamic>?> getMtgRules(String id) async {
+    if (id.trim().isEmpty) return null;
+    try {
+      final response = await _getWithRetry(
+        Uri.parse('$mtgApiBase/cards/${Uri.encodeComponent(id)}'),
+        headers: {'User-Agent': 'RaritioTCG/1.0', 'Accept': 'application/json'},
+      );
+      if (response.statusCode != 200) return null;
+      final card = jsonDecode(response.body);
+      if (card is! Map) return null;
+      return <String, dynamic>{
+        'id': card['id'] ?? id,
+        'name': card['name'] ?? '',
+        'game': 'mtg',
+        ..._mtgRulesFields(card),
+      };
+    } catch (e) {
+      print('MTG rules error: $e');
+      return null;
+    }
+  }
+
   Map<String, dynamic> _mtgCardMap(dynamic card) {
     final variants = _mtgVariants(card);
     final primary = _primaryMtgVariant(variants);
     final finish = (primary?['finish'] ?? 'normal').toString();
     final treatment = _mtgTreatment(card);
     return <String, dynamic>{
+      ..._mtgRulesFields(card),
       'id': card['id'],
       'name': card['name'],
       'game': 'mtg',

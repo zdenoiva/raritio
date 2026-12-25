@@ -2553,6 +2553,519 @@ function findCardForImage(cardId) {
     return null;
 }
 
+// --- Card rules / mechanics ---
+const MTG_MECHANICS = [
+    ['flying', 'Lietanie (Flying)', 'Tvor s lietaním môže byť blokovaný iba tvormi s lietaním alebo dosahom (Reach).'],
+    ['reach', 'Dosah (Reach)', 'Tvor s dosahom môže blokovať tvory s lietaním.'],
+    ['deathtouch', 'Dotyk smrti (Deathtouch)', 'Akékoľvek poškodenie spôsobené týmto tvorom inému tvorovi ho zničí.'],
+    ['trample', 'Dupot (Trample)', 'Nadbytočné bojové poškodenie po zničení blokujúcich tvorov prechádza na obraňujúceho hráča alebo planeswalkera.'],
+    ['haste', 'Unáhlenie (Haste)', 'Tvor môže útočiť a používať schopnosti s {T} hneď v tom kole, v ktorom prišiel na bojisko.'],
+    ['vigilance', 'Ostražitosť (Vigilance)', 'Tvor sa útokom neotáča.'],
+    ['lifelink', 'Upíjanie (Lifelink)', 'Keď tento zdroj spôsobí poškodenie, jeho kontrolór získa rovnaký počet životov.'],
+    ['first strike', 'Prvý úder (First strike)', 'Poškodenie z tvorov s prvým úderom sa vyhodnotí pred bežným bojovým poškodením.'],
+    ['double strike', 'Dvojitý úder (Double strike)', 'Tvor spôsobí poškodenie v kroku prvého úderu aj v kroku bežného bojového poškodenia.'],
+    ['menace', 'Hrozba (Menace)', 'Tvora možno blokovať iba dvoma alebo viacerými tvormi naraz.'],
+    ['ward', 'Ochrana (Ward)', 'Protihráč musí zaplatiť uvedenú cenu za každý cieľ, ktorý chce týmto tvorom zvoliť.'],
+    ['hexproof', 'Nezamerateľnosť (Hexproof)', 'Protihráči nemôžu tvora zvoliť za cieľ kúziel ani schopností.'],
+    ['shroud', 'Závoj (Shroud)', 'Tvora nemôže za cieľ zvoliť žiadny hráč, ani jeho kontrolór.'],
+    ['indestructible', 'Nezničiteľnosť (Indestructible)', 'Tvora nemožno zničiť poškodením ani efektmi typu destroy.'],
+    ['defender', 'Obránca (Defender)', 'Tvor nemôže útočiť.'],
+    ['flash', 'Blesk (Flash)', 'Kartu môžeš zahrať kedykoľvek, ako keby bola instant.'],
+    ['prowess', 'Zdatnosť (Prowess)', 'Kedykoľvek zahras kúzlo, ktoré nie je tvor, tvor dostane +1/+1 do konca kola.'],
+    ['protection', 'Ochrana (Protection)', 'Tvor nemôže byť blokovaný, zvolený za cieľ ani poškodený zdrojom uvedenej vlastnosti.'],
+    ['banding', 'Skupinovanie (Banding)', 'Tvory s bandingom môžu útočiť a blokovať ako skupina a kontrolór rozhoduje o rozdelení bojového poškodenia.'],
+    ['rampage', 'Besnenie (Rampage)', 'Keď tvora blokuje viac blokujúcich tvorov, dostane +N/+N za každého ďalšieho blokujúceho.'],
+    ['flanking', 'Krídelný útok (Flanking)', 'Blokujúci tvor bez flankingu dostane -1/-1 do konca kola za každého útočníka s flankingom.'],
+    ['intimidate', 'Zastrašenie (Intimidate)', 'Tvora môžu blokovať iba tvory artefaktové alebo s rovnakou farbou.'],
+    ['fear', 'Strach (Fear)', 'Tvora môžu blokovať iba artefaktové tvory a tvory čiernej farby.'],
+    ['shadow', 'Tieň (Shadow)', 'Tvor s tieňom môže blokovať a byť blokovaný iba tvormi s tieňom.'],
+    ['horsemanship', 'Jazdectvo (Horsemanship)', 'Tvora môžu blokovať iba tvory s jazdectvom.'],
+    ['provoke', 'Provokácia (Provoke)', 'Keď tvor útočí, môžeš vybrať tvora obrancu, ktorý ho musí blokovať, ak môže.'],
+    ['annihilator', 'Anihilátor (Annihilator)', 'Keď tvor útočí, obraňujúci hráč obetuje N trvalých predmetov.'],
+    ['battle cry', 'Bojový pokrik (Battle cry)', 'Kedykoľvek tvor útočí, každý iný útočiaci tvor dostane +1/+0 do konca kola.'],
+    ['bloodthirst', 'Smäd po krvi (Bloodthirst)', 'Ak protihráč stratil život v tomto kole, tvor pri vstupe na bojisko dostane N žetónov +1/+1.'],
+    ['exalted', 'Povýšenie (Exalted)', 'Kedykoľvek útočí osamotený tvor, dostane +1/+1 do konca kola za každý exalted.'],
+    ['devour', 'Požieranie (Devour)', 'Keď tvor prišiel na bojisko, môžeš obetovať ľubovoľný počet tvorov; dostane +N/+N za každý.'],
+    ['changeling', 'Premenlivosť (Changeling)', 'Tvor má všetky typy tvorov.'],
+    ['infect', 'Infekcia (Infect)', 'Poškodenie sa udeľuje vo forme -1/-1 žetónov tvorom a jedových žetónov hráčom; hráč s 10 jedovými žetónmi prehráva.'],
+    ['wither', 'Chradnutie (Wither)', 'Poškodenie sa udeľuje vo forme -1/-1 žetónov namiesto bežného poškodenia.'],
+    ['toxic', 'Toxicita (Toxic)', 'Keď tvor spôsobí hráčovi bojové poškodenie, dostane ďalších N jedových žetónov.'],
+    ['equip', 'Vybavenie (Equip)', 'Za cenu equip môžeš vybavenie pripojiť k tvorovi, ktorého kontroluješ; pripojiť ho možno iba v ktoromkoľvek okamihu, keď by si mohol zahrať sorcery.'],
+    ['enchant', 'Očarovanie (Enchant)', 'Aura alebo iná karta s enchant sa pripája k trvalému predmetu uvedeného typu; ak zmizne, ide do hrobára.'],
+    ['crew', 'Posádka (Crew)', 'Vozidlo sa stane artefaktovým tvorom do konca kola, ak sa na jeho posádku použije dostatok tvorov s dostatočnou silou.'],
+    ['saddle', 'Sedlo (Saddle)', 'Mount sa stane nasadnutým, ak sa na jeho osedlanie použije dostatok tvorov s dostatočnou silou.'],
+    ['reconfigure', 'Rekonfigurácia (Reconfigure)', 'Za cenu rekonfigurácie sa vybavenie pripojí k tvorovi alebo sa od neho odpojí; počas pripojenia je to tvor.'],
+    ['living weapon', 'Živá zbraň (Living weapon)', 'Keď vybavenie vstúpi na bojisko, vytvorí žetón tvor 0/0 Phyrexian Germ a automaticky sa k nemu pripojí.'],
+    ['fortify', 'Opevnenie (Fortify)', 'Za cenu fortify môžeš opevnenie pripojiť k zemi, ktorú kontroluješ.'],
+    ['level up', 'Zvyšovanie úrovne (Level up)', 'Za cenu level up pridáš na kartu úroveň; podľa počtu úrovní platia uvedené schopnosti a sila/odolnosť.'],
+    ['class', 'Trieda (Class)', 'Keď trieda vstúpi na bojisko, získaš jej prvú úroveň; za uvedené ceny môžeš zvyšovať úroveň a odomykať ďalšie schopnosti.'],
+    ['cycling', 'Cyklovanie (Cycling)', 'Za cenu cyklovania môžeš kartu zahodiť a ťahať kartu.'],
+    ['kicker', 'Kop (Kicker)', 'Pri zahraní kúzla môžeš zaplatiť dodatočnú cenu; ak tak urobíš, kúzlo je „kicked“ a aktivujú sa posilnené efekty.'],
+    ['multikicker', 'Viacnásobný kop (Multikicker)', 'Pri zahraní môžeš zaplatiť dodatočnú cenu viackrát; kúzlo je kicked za každé zaplatenie.'],
+    ['flashback', 'Návrat (Flashback)', 'Kartu môžeš zahrať z hrobára za cenu flashback; potom ju vyhoď z hry.'],
+    ['madness', 'Šialenstvo (Madness)', 'Ak zahodíš túto kartu, môžeš ju za cenu madness zahrať namiesto toho, aby zostala v hrobári.'],
+    ['morph', 'Premena (Morph)', 'Kartu môžeš zahrať lícom nadol ako tvora 2/2 za 3 many; kedykoľvek za cenu morph ju môžeš otočiť lícom nahor.'],
+    ['megamorph', 'Megamorfo (Megamorph)', 'Ako morph, ale po otočení lícom nahor dostane tvor žetón +1/+1.'],
+    ['manifest', 'Prejavenie (Manifest)', 'Kartu z knižnice položíš lícom nadol ako tvora 2/2; ak je to tvor, môžeš ho otočiť lícom nahor za cenu many.'],
+    ['manifest dread', 'Prejavenie hrôzy (Manifest dread)', 'Pozri sa na dve vrchné karty knižnice, jednu prejav lícom nadol ako tvora 2/2 a druhú polož do hrobára.'],
+    ['disguise', 'Maska (Disguise)', 'Kartu môžeš zahrať lícom nadol ako tvora 2/2 s ochranou Ward {2}; otočiť ju môžeš za cenu disguise.'],
+    ['cloak', 'Plášť (Cloak)', 'Kartu položíš lícom nadol ako tvora 2/2 s ochranou Ward {2}; ak je to tvor, možno ho otočiť lícom nahor za cenu many.'],
+    ['suspect', 'Podozrenie (Suspect)', 'Podozrivý tvor má hrozbu (Menace) a nemôže blokovať.'],
+    ['foretell', 'Veštba (Foretell)', 'Počas svojho kola môžeš zaplatiť 2 a vyložiť kartu lícom nadol; neskôr ju môžeš zahrať za cenu foretell.'],
+    ['disturb', 'Nepokoj (Disturb)', 'Kartu môžeš zahrať z hrobára otočenú na druhú stranu za cenu disturb.'],
+    ['daybound', 'Denná strana (Daybound)', 'Ak je noc, karta vstúpi na bojisko ako nocná strana; ak je deň, ako denná.'],
+    ['nightbound', 'Nočná strana (Nightbound)', 'Ak je deň, karta vstúpi na bojisko ako denná strana; ak je noc, ako nočná.'],
+    ['decayed', 'Rozpad (Decayed)', 'Tvor nemôže blokovať; keď útočí, na konci boja ho obetuj.'],
+    ['casualty', 'Obetný (Casualty)', 'Pri zahraní môžeš obetovať tvora s dostatočnou silou; ak tak urobíš, kúzlo získa uvedený bonus.'],
+    ['blitz', 'Bleskový útok (Blitz)', 'Za cenu blitz môžeš tvora zahrať a dať mu Unáhlenie; na konci kola ho obetuj a ťahaj kartu.'],
+    ['connive', 'Konšpirácia (Connive)', 'Ťahaj N kariet, potom za každú kartu zahoď kartu a ak to nebol pozemok, daj tvorovi +1/+1 žetón.'],
+    ['corrupted', 'Skazený (Corrupted)', 'Schopnosť je aktívna, ak protihráč má aspoň tri jedové žetóny.'],
+    ['incubate', 'Inkubácia (Incubate)', 'Vytvoríš žetón Inkubátor s N žetónmi +1/+1; za 2 ho môžeš premeniť na tvora 0/0 Phyrexian s týmito žetónmi.'],
+    ['amass', 'Zhromažďovanie (Amass)', 'Pridáš N žetónov +1/+1 na Army, ktorú kontroluješ; ak žiadnu nemáš, vytvoríš žetón tvor 0/0 Army a potom naň pridáš žetóny.'],
+    ['treasure', 'Poklad (Treasure)', 'Žetón Poklad možno obetovať a pridať jednu manu ľubovoľnej farby.'],
+    ['food', 'Jedlo (Food)', 'Žetón Jedlo možno zaplatiť 2, obetovať ho a získať 3 životy.'],
+    ['clue', 'Stopa (Clue)', 'Žetón Stopa možno zaplatiť 2, obetovať ho a ťahať kartu.'],
+    ['blood', 'Krv (Blood)', 'Žetón Krv možno zaplatiť 1, obetovať ho a zahoď kartu, potom ťahaj kartu.'],
+    ['powerstone', 'Energetický kameň (Powerstone)', 'Žetón Energetický kameň možno otvoriť a pridať bezfarebnú manu; tú možno použiť iba na zahranie artefaktového kúzla.'],
+    ['map', 'Mapa (Map)', 'Žetón Mapa možno zaplatiť 1, otvoriť ho, obetovať a hľadať v knižnici pozemok.'],
+    ['scry', 'Hádanie (Scry)', 'Pozri sa na N vrchných kariet knižnice; ľubovoľný počet z nich môžeš dať na spodok knižnice a zvyšok vrátiť navrch.'],
+    ['surveil', 'Dohľad (Surveil)', 'Pozri sa na N vrchných kariet knižnice; ľubovoľný počet z nich pošli do hrobára a zvyšok vráť navrch.'],
+    ['mill', 'Mletie (Mill)', 'Pošli N vrchných kariet knižnice daného hráča do jeho hrobára.'],
+    ['investigate', 'Vyšetrovanie (Investigate)', 'Vytvoríš žetón Stopa (Clue).'],
+    ['proliferate', 'Rozmnožovanie (Proliferate)', 'Vyber ľubovoľný počet trvalých predmetov a hráčov; každý dostane ďalší žetón každého druhu, ktorý už má.'],
+    ['populate', 'Osídlenie (Populate)', 'Vytvoríš kópiu žetónu tvora, ktorého kontroluješ.'],
+    ['convoke', 'Zvolanie (Convoke)', 'Za každú manu kúzla môžeš otvoriť tvora, ktorého kontroluješ; otvorení tvorovia pomáhajú zaplatiť cenu.'],
+    ['delve', 'Kopanie (Delve)', 'Za každú manu kúzla môžeš vyhodiť kartu zo svojho hrobára.'],
+    ['improvise', 'Improvizácia (Improvise)', 'Za každú manu kúzla môžeš otvoriť artefakt, ktorý kontroluješ.'],
+    ['affinity', 'Spolupatričnosť (Affinity)', 'Kúzlo stojí o 1 bezfarebnú manu menej za každý trvalý predmet uvedeného typu, ktorý kontroluješ.'],
+    ['cascade', 'Kaskáda (Cascade)', 'Keď kúzlo zahráš, vyhoď karty z vrchu knižnice, kým nenájdeš kúzlo s nižšou cenou; môžeš ho zahrať bez zaplatenia.'],
+    ['storm', 'Búrka (Storm)', 'Keď kúzlo zahráš, skopíruj ho raz za každé kúzlo zahraté pred ním v tomto kole.'],
+    ['companion', 'Spoločník (Companion)', 'Mimo hry môžeš mať jedného spoločníka; ak tvoja hlavná knižnica splní podmienku, môžeš ho dať do ruky za 3 many.'],
+    ['mutate', 'Mutácia (Mutate)', 'Za cenu mutácie môžeš kúzlo zahrať ako mutujúceho tvora na tvora, ktorého vlastníš; spoja sa do jedného tvora so všetkými schopnosťami.'],
+    ['aftermath', 'Následok (Aftermath)', 'Druhú stranu karty možno zahrať iba z hrobára; po zahratí ju vyhoď z hry.'],
+    ['escape', 'Únik (Escape)', 'Kartu môžeš zahrať z hrobára za cenu escape; musíš vyhodiť uvedený počet iných kariet z hrobára.'],
+    ['embalm', 'Balzamovanie (Embalm)', 'Za cenu embalm vytvoríš bielu múmiu kópiu karty; kópia je žetón a nemá cenu many.'],
+    ['eternalize', 'Zvečnenie (Eternalize)', 'Ako embalm, ale vytvorí čiernu múmiu kópiu 4/4.'],
+    ['unearth', 'Vykopanie (Unearth)', 'Za cenu unearth vráť tvora z hrobára na bojisko; získa Unáhlenie a na konci kola ho vyhoď z hry.'],
+    ['persist', 'Vytrvalosť (Persist)', 'Keď tvor zomrie, ak nemal žetón -1/-1, vráti sa na bojisko so žetónom -1/-1.'],
+    ['undying', 'Nesmrteľnosť (Undying)', 'Keď tvor zomrie, ak nemal žetón +1/+1, vráti sa na bojisko so žetónom +1/+1.'],
+    ['soulbond', 'Spätosť duší (Soulbond)', 'Dvaja tvorovia môžu byť spárovaní; keď je spárovaný tvor na bojisku, obaja dostanú uvedený bonus.'],
+    ['partner', 'Partner (Partner)', 'Dvaja velitelia s partnerom môžu byť spoločne tvojimi veliteľmi.'],
+    ['background', 'Pozadie (Background)', 'Pozadie možno priradiť k veliteľovi s „Choose a Background“; dáva mu uvedenú schopnosť.'],
+    ['choose a background', 'Voľba pozadia (Choose a Background)', 'Tento veliteľ môže mať priradené jedno legendárne Očarovanie — Pozadie.'],
+    ['venture into the dungeon', 'Výprava do podzemia (Venture into the dungeon)', 'Vstúp do miestnosti podzemia a aktivuj jej efekt; po dokončení podzemia pokračuješ ďalším.'],
+    ['initiative', 'Iniciatíva (Initiative)', 'Prevezmeš iniciatívu a podnikneš výpravu do podzemia Undercity.'],
+    ['the ring tempts you', 'Prsteň ťa pokúša (The Ring Tempts You)', 'Prsteň získa novú schopnosť a vyberieš si tvora, ktorý sa stane nositeľom Prsteňa.'],
+    ['start your engines', 'Naštartuj motory (Start your engines!)', 'Ak kontroluješ vozidlo alebo tvora s touto schopnosťou, získavaš rýchlosť; na začiatku boja môžeš zvýšiť rýchlosť o 1.'],
+    ['speed', 'Rýchlosť (Speed)', 'Rýchlosť je hodnota od 0 do 4; schopnosti môžu vyžadovať maximálnu rýchlosť.'],
+    ['max speed', 'Maximálna rýchlosť (Max speed)', 'Schopnosť je aktívna, keď máš rýchlosť 4.'],
+    ['mobilize', 'Mobilizácia (Mobilize)', 'Keď tvor útočí, vytvoríš N žetónov tvorov 1/1 červení bojovníci, ktorí sú v boji otvorení.'],
+    ['station', 'Stanica (Station)', 'Za cenu stanice môžeš otvoriť iného tvora, ktorého kontroluješ, a pridať mu toľko žetónov náboja, aká je jeho sila.'],
+    ['exhaust', 'Vyčerpanie (Exhaust)', 'Schopnosť s exhaust môžeš aktivovať iba raz; použije sa iba raz za hru.'],
+    ['harmonize', 'Harmonizácia (Harmonize)', 'Za cenu harmonizácie môžeš otvoriť tvora, ktorého kontroluješ; zníži cenu kúzla o 1 a možno ho použiť iba raz za kolo.'],
+    ['landfall', 'Dosah na zem (Landfall)', 'Schopnosť sa aktivuje vždy, keď pozemok vstúpi na bojisko pod tvojou kontrolou.'],
+    ['ferocious', 'Divokosť (Ferocious)', 'Schopnosť je aktívna, ak kontroluješ tvora so silou 4 alebo viac.'],
+    ['morbid', 'Morbidita (Morbid)', 'Schopnosť je aktívna, ak v tomto kole zomrel tvor.'],
+    ['threshold', 'Prah (Threshold)', 'Schopnosť je aktívna, ak máš v hrobári aspoň sedem kariet.'],
+    ['delirium', 'Delírium (Delirium)', 'Schopnosť je aktívna, ak máš v hrobári aspoň štyri rôzne typy kariet.'],
+    ['metalcraft', 'Kováčstvo (Metalcraft)', 'Schopnosť je aktívna, ak kontroluješ aspoň tri artefakty.'],
+    ['spell mastery', 'Mistrovství kúziel (Spell mastery)', 'Schopnosť je aktívna, ak máš v hrobári aspoň dve instant alebo sorcery karty.'],
+    ['revolt', 'Vzbura (Revolt)', 'Schopnosť je aktívna, ak v tomto kole opustil bojisko trvalý predmet pod tvojou kontrolou.'],
+    ['raid', 'Nájazd (Raid)', 'Schopnosť je aktívna, ak si v tomto kole útočil tvorom.'],
+    ['spectacle', 'Podívaná (Spectacle)', 'Za cenu spectacle môžeš kúzlo zahrať, ak protihráč v tomto kole stratil život.'],
+    ['surge', 'Príval (Surge)', 'Za cenu surge môžeš kúzlo zahrať, ak v tomto kole zahral iný hráč kúzlo alebo jeho kópia.'],
+    ['emerge', 'Vynorenie (Emerge)', 'Za cenu emerge môžeš obetovať tvora a znížiť cenu kúzla o jeho cenu many.'],
+    ['bestow', 'Darovanie (Bestow)', 'Za cenu bestow môžeš kúzlo zahrať ako Auru na tvora; ak je cieľ neplatný, stane sa tvorom.'],
+    ['awaken', 'Prebudenie (Awaken)', 'Za cenu awaken dáš N žetónov +1/+1 na pozemok, ktorý kontroluješ; ak to bol pozemok, stane sa tvorom 0/0 Elementál.'],
+    ['exploit', 'Vykorisťovanie (Exploit)', 'Keď tvor vstúpi na bojisko, môžeš obetovať tvora; ak tak urobíš, aktivuje sa uvedený efekt.'],
+    ['renown', 'Sláva (Renown)', 'Keď tvor spôsobí hráčovi bojové poškodenie, ak nie je slávny, stane sa slávnym a dostane N žetónov +1/+1.'],
+    ['dash', 'Pád (Dash)', 'Za cenu dash môžeš tvora zahrať; získa Unáhlenie a na konci kola sa vráti do ruky.'],
+    ['skulk', 'Plíženie (Skulk)', 'Tvora nemôžu blokovať tvory s väčšou silou.'],
+    ['bushido', 'Bušidó (Bushido)', 'Kedykoľvek sa tvor stane blokujúcim alebo blokovaným, dostane +N/+N do konca kola.'],
+    ['graft', 'Štepenie (Graft)', 'Tvor vstúpi na bojisko s N žetónmi +1/+1; kedykoľvek iný tvor vstúpi na bojisko, môžeš naň presunúť žetón +1/+1.'],
+    ['haunt', 'Prenasledovanie (Haunt)', 'Po smrti karty ju vyhoď z hry a prenasleduj ňou tvora; keď ten tvor zomrie, aktivuje sa efekt.'],
+    ['dredge', 'Bagrovanie (Dredge)', 'Namiesto ťahania karty môžeš vyhodiť N kariet z knižnice a vrátiť túto kartu z hrobára do ruky.'],
+    ['scavenge', 'Zber (Scavenge)', 'Za cenu scavenge vyhoď tvora z hrobára a daj inému tvorovi +N/+N žetóny podľa jeho sily.'],
+    ['bloodrush', 'Krvný útok (Bloodrush)', 'Za cenu bloodrush zahoď tvora z ruky; cieľový útočiaci tvor dostane do konca kola jeho silu a odolnosť.'],
+    ['splice', 'Splietanie (Splice)', 'Za cenu splice môžeš odhaliť kartu z ruky a pridať jej efekt ku kúzlu rovnakého typu.'],
+    ['transmute', 'Premena (Transmute)', 'Za cenu transmute zahoď kartu a hľadaj v knižnici kartu s rovnakou cenou many.'],
+    ['transfigure', 'Pretvorenie (Transfigure)', 'Ako transmute, ale hľadá tvora s rovnakou cenou many.'],
+    ['buyback', 'Odkúpenie (Buyback)', 'Ak zaplatíš dodatočnú cenu buyback, vráť kúzlo po vyriešení do ruky namiesto hrobára.'],
+    ['retrace', 'Obnovenie (Retrace)', 'Kúzlo môžeš zahrať z hrobára, ak zaplatíš jeho cenu a zahodíš pozemok.'],
+    ['rebound', 'Odraz (Rebound)', 'Ak kúzlo zahráš z ruky, po vyriešení ho vyhoď z hry; na začiatku svojho ďalšieho upkeepu ho môžeš zahrať zadarmo.'],
+    ['miracle', 'Zázrak (Miracle)', 'Ak je to prvá karta, ktorú v tomto kole ťaháš, môžeš ju zahrať za cenu miracle.'],
+    ['split second', 'Zlomok sekundy (Split second)', 'Kým je kúzlo na zásobníku, hráči nemôžu zahrať kúzla ani aktivovať schopnosti, ktoré nie sú schopnosťami many.'],
+    ['suspend', 'Odloženie (Suspend)', 'Za cenu suspend vyhoď kartu z ruky s N časovými žetónmi; každé ťahanie odoberie jeden a po poslednom ju môžeš zahrať zadarmo.'],
+    ['vanishing', 'Miznutie (Vanishing)', 'Tvor vstúpi na bojisko s N časovými žetónmi; na začiatku upkeegu odober jeden a keď ich nemá, obetuj ho.'],
+    ['fading', 'Vyhasínanie (Fading)', 'Tvor vstúpi na bojisko s N žetónmi fade; na začiatku upkeegu odober jeden a keď ich nemá, obetuj ho.'],
+    ['echo', 'Ozvena (Echo)', 'Na začiatku svojho ďalšieho upkeegu zaplať cenu echo, inak tvor zomrie.'],
+    ['cumulative upkeep', 'Kumulatívna údržba (Cumulative upkeep)', 'Na začiatku upkeegu zaplať cenu za každý vekový žetón; potom pridaj vekový žetón.'],
+    ['saga', 'Saga', 'Saga je Očarovanie, ktoré získava kapitoly podľa počtu žetónov príbehu (lore). Keď vstúpi na bojisko a po každom ťahu, pridáš lore žetón; kapitola s rovnakým číslom sa aktivuje. Po poslednej kapitole sa obetuje.'],
+    ['adventure', 'Dobrodružstvo (Adventure)', 'Kartu tvor/dobrodružstvo môžeš zahrať ako kúzlo dobrodružstva; po vyriešení ide do exilu a neskôr ju môžeš zahrať ako tvora.'],
+    ['aura', 'Aura', 'Aura je Očarovanie, ktoré sa pripája k trvalému predmetu; ak cieľ zmizne, aura ide do hrobára.'],
+    ['equipment', 'Vybavenie (Equipment)', 'Vybavenie je Artefakt, ktorý sa za cenu equip pripája k tvorovi a dáva mu bonus; ak tvor zmizne, vybavenie zostane na bojisku.'],
+    ['vehicle', 'Vozidlo (Vehicle)', 'Vozidlo je Artefakt, ktorý sa po zaplatení posádky (crew) stane do konca kola artefaktovým tvorom.'],
+    ['planeswalker', 'Planeswalker', 'Planeswalker je trvalý predmet so schopnosťami loajality (+/−); protihráči ho môžu napadnúť a poškodenie mu uberá loajalitu.'],
+    ['battle', 'Bitka (Battle)', 'Bitka je trvalý predmet s obranou; útočí sa na ňu ako na planeswalkera a po zničení sa aktivuje jej efekt.'],
+    ['room', 'Miestnosť (Room)', 'Miestnosť je Očarovanie s dvoma dverami; za cenu druhých dverí odomkneš druhú polovicu karty.'],
+    ['case', 'Prípad (Case)', 'Prípad je Očarovanie, ktoré sa po splnení uvedenej podmienky vyrieši a získa bonus.'],
+    ['omen', 'Znamenie (Omen)', 'Kartu so znamením môžeš zahrať ako kúzlo; po vyriešení sa vmieša do knižnice.'],
+    ['plot', 'Zápletka (Plot)', 'Za cenu plot môžeš kartu vyložiť lícom nadol z ruky; v neskoršom kole ju môžeš zahrať zadarmo.'],
+    ['offspring', 'Potomstvo (Offspring)', 'Za dodatočnú cenu offspring vytvoríš pri vstupe na bojisko kópiu tvora 1/1.'],
+    ['gift', 'Dar (Gift)', 'Pri zahraní môžeš protihráčovi dať dar (napr. kartu alebo žetón) a získať bonusový efekt.'],
+    ['support', 'Podpora (Support)', 'Za každý support N daj N žetónov +1/+1 na N rôznych tvorov; môžeš ich dať aj menej.'],
+    ['melee', 'Melee', 'Za každého protihráča, ktorého si v tomto kole napadol, dostane tvor +1/+1 do konca kola.'],
+    ['dethrone', 'Zosadenie (Dethrone)', 'Keď tvor útočí na hráča s najviac životmi, dostane +1/+1 žetón.'],
+    ['myriad', 'Myriáda (Myriad)', 'Keď tvor útočí, vytvorí kópiu pre každého protihráča okrem obraňujúceho; kópie sú v boji otvorené a na konci boja sa vyhodia.'],
+    ['encore', 'Prídavok (Encore)', 'Za cenu encore vytvoríš kópiu tvora z hrobára pre každého protihráča; kópie sú v boji otvorené a na konci boja sa vyhodia.'],
+    ['afterlife', 'Posmrtný život (Afterlife)', 'Keď tvor zomrie, vytvoríš N žetónov tvorov 1/1 bieli a čierni Duch s lietaním.'],
+    ['adapt', 'Adaptácia (Adapt)', 'Ak nemáš na tvorovi žetón +1/+1, môžeš zaplatiť cenu adapt a dať mu N žetónov +1/+1.'],
+    ['explore', 'Prieskum (Explore)', 'Odkry vrchnú kartu knižnice; ak je to pozemok, daj ju do ruky, inak na ňu daj žetón +1/+1 a môžeš ju líznuť.'],
+    ['rally', 'Zhromaždenie (Rally)', 'Schopnosť sa aktivuje vždy, keď tvor alebo Aliance vstúpi na bojisko pod tvojou kontrolou.'],
+    ['cohort', 'Kohorta (Cohort)', 'Za cenu cohort môžeš otvoriť iného tvora, ktorého kontroluješ; aktivuje sa iba raz za kolo.'],
+    ['bolster', 'Posilnenie (Bolster)', 'Vyber tvora s najnižšou odolnosťou, ktorého kontroluješ, a daj mu N žetónov +1/+1.'],
+    ['enchantment', 'Očarovanie (Enchantment)', 'Očarovanie je typ trvalého predmetu, ktorý zostáva na bojisku a poskytuje trvalý efekt alebo schopnosť.'],
+    ['instant', 'Instant', 'Instant je kúzlo, ktoré môžeš zahrať kedykoľvek, keď máš prioritu, vrátane kola protihráča.'],
+    ['sorcery', 'Sorcery', 'Sorcery je kúzlo, ktoré môžeš zahrať iba počas svojho kola, keď je zásobník prázdny.'],
+    ['token', 'Žetón (Token)', 'Žetón je dočasný trvalý predmet alebo karta vytvorená efektom; keď opustí bojisko, prestane existovať.'],
+];
+
+const POKEMON_MECHANIC_HELP = [
+    ['ex', 'Pokémon ex', 'Pokémon ex je silnejší variant; keď je vyradený (Knocked Out), protihráč získa 2 ceny namiesto 1.'],
+    ['v', 'Pokémon V', 'Pokémon V je silnejší variant; keď je vyradený, protihráč získa 2 ceny.'],
+    ['vmax', 'Pokémon VMAX', 'Pokémon VMAX evolvuje z Pokémona V; keď je vyradený, protihráč získa 3 ceny.'],
+    ['vstar', 'Pokémon VSTAR', 'Pokémon VSTAR evolvuje z Pokémona V; keď je vyradený, protihráč získa 2 ceny a môže použiť schopnosť VSTAR Power.'],
+    ['tera', 'Tera', 'Tera Pokémon má kryštalický typ; kým je na lavičke, nemôže dostať poškodenie zo schopností a útokov.'],
+    ['ability', 'Schopnosť (Ability)', 'Schopnosť je efekt, ktorý môžeš použiť počas svojho kola, ak nie je označený ako pasívny alebo obmedzený.'],
+    ['item', 'Predmet (Item)', 'Predmet je karta trénera, ktorú môžeš zahrať ľubovoľný počet krát počas svojho kola.'],
+    ['supporter', 'Podporovateľ (Supporter)', 'Podporovateľa môžeš zahrať iba raz počas svojho kola.'],
+    ['stadium', 'Štadión (Stadium)', 'Štadión je karta trénera, ktorá zostáva v hre; iba jeden štadión môže byť aktívny.'],
+    ['tool', 'Nástroj (Pokémon Tool)', 'Nástroj sa pripája k Pokémonovi a dáva mu bonus; jeden Pokémon môže mať iba jeden nástroj.'],
+    ['rule box', 'Rule Box', 'Karty s Rule Boxom (napr. ex, V, VSTAR) majú špeciálne pravidlo o cenách pri vyradení.'],
+    ['knocked out', 'Vyradenie (Knocked Out)', 'Keď Pokémon stratí všetky HP, je vyradený; jeho karta ide do odpadu a protihráč berie ceny.'],
+    ['prize card', 'Cenová karta (Prize card)', 'Cenové karty sú karty odložené na začiatku hry; za vyradených Pokémonov berieš jednu alebo viac cien.'],
+    ['weakness', 'Slabina (Weakness)', 'Ak útočník má typ uvedený v slabine, poškodenie sa zvýši o uvedenú hodnotu.'],
+    ['resistance', 'Odolnosť (Resistance)', 'Ak útočník má typ uvedený v odolnosti, poškodenie sa zníži o uvedenú hodnotu.'],
+    ['retreat', 'Ústup (Retreat)', 'Za uvedený počet energii môžeš Pokémona presunúť z aktívneho miesta na lavičku.'],
+    ['basic energy', 'Základná energia (Basic Energy)', 'Základná energia poskytuje jednu energiu svojho typu a môže byť pripojená k Pokémonovi.'],
+    ['special energy', 'Špeciálna energia (Special Energy)', 'Špeciálna energia má špeciálny efekt a zvyčajne poskytuje viac alebo špecifické typy energie.'],
+];
+
+function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function rulesReminderFor(text, term) {
+    if (!text || !term) return '';
+    const pattern = new RegExp(escapeRegExp(term).replace(/\s+/g, '\\s+'), 'i');
+    const match = pattern.exec(text);
+    if (!match) return '';
+    const after = text.slice(match.index + match[0].length);
+    const open = after.indexOf('(');
+    if (open < 0 || open > 48) return '';
+    const close = after.indexOf(')', open);
+    if (close < 0) return '';
+    return after.slice(open + 1, close).trim();
+}
+
+function mtgRulesText(card) {
+    const parts = [];
+    if (card.typeLine) parts.push(card.typeLine);
+    if (card.oracleText) parts.push(card.oracleText);
+    if (Array.isArray(card.cardFaces)) {
+        card.cardFaces.forEach(face => {
+            if (face && face.typeLine) parts.push(face.typeLine);
+            if (face && face.oracleText) parts.push(face.oracleText);
+            if (face && face.name) parts.push(face.name);
+        });
+    }
+    return parts.join('\n');
+}
+
+function findMtgMechanics(card) {
+    const text = mtgRulesText(card);
+    const lower = text.toLowerCase();
+    const keywords = (Array.isArray(card.keywords) ? card.keywords : [])
+        .map(k => String(k || '').trim())
+        .filter(Boolean);
+    const keywordLower = keywords.map(k => k.toLowerCase());
+    const found = [];
+    const seen = new Set();
+    MTG_MECHANICS.forEach(([key, name, help]) => {
+        if (seen.has(key)) return;
+        const words = key.split(/\s+/).map(escapeRegExp).join('\\s+');
+        const pattern = new RegExp('\\b' + words + '(?:s|es)?\\b', 'i');
+        const keywordHit = keywordLower.some(k => k === key || k.startsWith(key + ' '));
+        if (keywordHit || pattern.test(lower)) {
+            seen.add(key);
+            found.push({ name, help });
+        }
+    });
+    keywords.forEach(keyword => {
+        const lowerKeyword = keyword.toLowerCase();
+        if (seen.has(lowerKeyword)) return;
+        if (MTG_MECHANICS.some(([key]) => lowerKeyword === key || lowerKeyword.startsWith(key + ' '))) return;
+        const reminder = rulesReminderFor(text, keyword);
+        seen.add(lowerKeyword);
+        found.push({
+            name: keyword,
+            help: reminder
+                ? `Pripomienka z karty: ${reminder}`
+                : 'Kľúčové slovo z karty. Presné pravidlo nájdeš v oficiálnych pravidlách MTG.'
+        });
+    });
+    return found;
+}
+
+function findPokemonMechanics(card) {
+    const pr = card.pokemonRules || {};
+    const name = String(card.name || '').toLowerCase();
+    const parts = [
+        name,
+        pr.stage || '',
+        pr.trainerType || '',
+        pr.category || '',
+        pr.effect || '',
+        pr.description || '',
+        ...(Array.isArray(pr.rules) ? pr.rules : []),
+        ...(Array.isArray(pr.attacks) ? pr.attacks.map(a => `${a.name || ''} ${a.effect || ''}`) : []),
+        ...(Array.isArray(pr.abilities) ? pr.abilities.map(a => `${a.name || ''} ${a.type || ''} ${a.effect || ''}`) : [])
+    ];
+    const text = parts.join('\n').toLowerCase();
+    const found = [];
+    const seen = new Set();
+    POKEMON_MECHANIC_HELP.forEach(([key, name, help]) => {
+        if (seen.has(key)) return;
+        const pattern = new RegExp('\\b' + escapeRegExp(key).replace(/\s+/g, '\\s+') + '\\b', 'i');
+        if (pattern.test(text) || (key === 'ex' && /(?:^|\s)ex(?:\s|$)/i.test(card.name || ''))) {
+            seen.add(key);
+            found.push({ name, help });
+        }
+    });
+    return found;
+}
+
+function rulesSection(title, body) {
+    if (!body) return '';
+    return `
+        <div style="margin:0 0 14px;">
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">${escapeHtml(title)}</div>
+            <div style="font-size:13px;line-height:1.5;color:#e5e7eb;background:#1E1E24;border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;white-space:pre-wrap;">${escapeHtml(body)}</div>
+        </div>
+    `;
+}
+
+function renderMtgRulesHtml(card) {
+    const faces = Array.isArray(card.cardFaces) ? card.cardFaces.filter(face => face && (face.oracleText || face.typeLine || face.name)) : [];
+    let html = '';
+    const headerBits = [];
+    if (card.typeLine) headerBits.push(card.typeLine);
+    if (card.manaCost) headerBits.push(card.manaCost);
+    if (card.power || card.toughness) headerBits.push(`${card.power || '?'}/${card.toughness || '?'}`);
+    if (card.loyalty) headerBits.push(`loajalita ${card.loyalty}`);
+    if (headerBits.length > 0) {
+        html += `<div style="font-size:12px;color:#94a3b8;margin:0 0 10px;">${escapeHtml(headerBits.join(' • '))}</div>`;
+    }
+    if (faces.length > 0) {
+        faces.forEach(face => {
+            const title = [face.name, face.typeLine, face.manaCost].filter(Boolean).join(' • ');
+            const body = [face.oracleText, face.flavorText ? `„${face.flavorText}“` : ''].filter(Boolean).join('\n\n');
+            html += rulesSection(title || 'Strana karty', body);
+        });
+    } else {
+        const bodyParts = [];
+        if (card.oracleText) bodyParts.push(card.oracleText);
+        if (card.flavorText) bodyParts.push(`„${card.flavorText}“`);
+        if (bodyParts.length > 0) {
+            html += rulesSection('Text karty', bodyParts.join('\n\n'));
+        } else {
+            html += rulesSection('Text karty', 'Táto karta nemá text pravidiel.');
+        }
+    }
+    const mechanics = findMtgMechanics(card);
+    if (mechanics.length > 0) {
+        const rows = mechanics.map(item => `
+            <div style="padding:8px 10px;border-radius:9px;background:#1E1E24;border:1px solid rgba(255,255,255,0.10);">
+                <div style="font-size:12px;font-weight:800;color:#fff;margin-bottom:2px;">${escapeHtml(item.name)}</div>
+                <div style="font-size:12px;line-height:1.45;color:#cbd5e1;">${escapeHtml(item.help)}</div>
+            </div>
+        `).join('');
+        html += `
+            <div style="margin:0 0 6px;">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">Mechaniky a pojmy</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">${rows}</div>
+            </div>
+        `;
+    } else {
+        html += rulesSection('Mechaniky a pojmy', 'Na karte neboli rozpoznané žiadne kľúčové mechaniky.');
+    }
+    return html;
+}
+
+function renderPokemonRulesHtml(card) {
+    const pr = card.pokemonRules || {};
+    const info = [];
+    if (pr.category) info.push(pr.category);
+    if (pr.stage) info.push(pr.stage);
+    if (pr.hp) info.push(`HP ${pr.hp}`);
+    if (Array.isArray(pr.types) && pr.types.length > 0) info.push(`typ ${pr.types.join(', ')}`);
+    if (pr.trainerType) info.push(pr.trainerType);
+    if (pr.energyType) info.push(`energia ${pr.energyType}`);
+    if (pr.evolveFrom) info.push(`evolvuje z ${pr.evolveFrom}`);
+    if (pr.regulationMark) info.push(`reg. značka ${pr.regulationMark}`);
+    let html = '';
+    if (info.length > 0) {
+        html += `<div style="font-size:12px;color:#94a3b8;margin:0 0 10px;">${escapeHtml(info.join(' • '))}</div>`;
+    }
+    const abilities = Array.isArray(pr.abilities) ? pr.abilities : [];
+    abilities.forEach(ability => {
+        const title = [ability.type || 'Schopnosť', ability.name].filter(Boolean).join(' — ');
+        html += rulesSection(title, ability.effect || ability.text || '');
+    });
+    const attacks = Array.isArray(pr.attacks) ? pr.attacks : [];
+    if (attacks.length > 0) {
+        const body = attacks.map(attack => {
+            const cost = Array.isArray(attack.cost) ? attack.cost.join(' ') : '';
+            const head = [attack.name, cost, attack.damage].filter(Boolean).join('  •  ');
+            return attack.effect ? `${head}\n${attack.effect}` : head;
+        }).join('\n\n');
+        html += rulesSection('Útoky', body);
+    }
+    const rules = Array.isArray(pr.rules) ? pr.rules.filter(Boolean) : [];
+    if (rules.length > 0) html += rulesSection('Pravidlá', rules.join('\n'));
+    if (pr.effect) html += rulesSection('Efekt karty', pr.effect);
+    if (pr.description) html += rulesSection('Text karty', pr.description);
+    if (pr.ancientTrait && (pr.ancientTrait.name || pr.ancientTrait.text)) {
+        html += rulesSection(`Staroveká črta — ${pr.ancientTrait.name || ''}`, pr.ancientTrait.text || '');
+    }
+    if (!html) html += rulesSection('Text karty', 'Pre túto kartu nie je dostupný text pravidiel.');
+    const mechanics = findPokemonMechanics(card);
+    if (mechanics.length > 0) {
+        const rows = mechanics.map(item => `
+            <div style="padding:8px 10px;border-radius:9px;background:#1E1E24;border:1px solid rgba(255,255,255,0.10);">
+                <div style="font-size:12px;font-weight:800;color:#fff;margin-bottom:2px;">${escapeHtml(item.name)}</div>
+                <div style="font-size:12px;line-height:1.45;color:#cbd5e1;">${escapeHtml(item.help)}</div>
+            </div>
+        `).join('');
+        html += `
+            <div style="margin:0;">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">Vysvetlivky</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">${rows}</div>
+            </div>
+        `;
+    }
+    return html;
+}
+
+function cardHasRulesData(card) {
+    if (!card) return false;
+    if (isMtgCard(card)) {
+        return card.rulesLoaded === true || card.typeLine !== undefined || card.oracleText !== undefined ||
+            (Array.isArray(card.keywords) && card.keywords.length > 0) ||
+            (Array.isArray(card.cardFaces) && card.cardFaces.length > 0);
+    }
+    return !!(card.pokemonRules && card.pokemonRules.rulesLoaded);
+}
+
+let rulesRequestCardId = '';
+let rulesRequestEntryKey = '';
+
+function findRulesCard(cardId, entryKey = '') {
+    const isSearchPreview = cardModalReturnTo === 'search' && previewCardId === cardId;
+    if (isSearchPreview) {
+        const found = (state.searchResults || []).find(card =>
+            card && card.id === cardId && (!entryKey || cardEntryKey(card) === entryKey)
+        ) || (state.searchResults || []).find(card => card && card.id === cardId);
+        if (found) return found;
+    }
+    const binder = getCurrentBinder();
+    if (binder) {
+        let found = entryKey ? binder.cards.find(card => cardEntryKey(card) === entryKey) : null;
+        if (!found) found = binder.cards.find(card => card.id === cardId);
+        if (found) return found;
+    }
+    return findCardForImage(cardId) || (state.searchResults || []).find(card => card && card.id === cardId) || null;
+}
+
+function renderCardRulesModal(card) {
+    const content = document.getElementById('card-rules-content');
+    const subtitle = document.getElementById('card-rules-subtitle');
+    if (!content) return;
+    if (subtitle) {
+        const extra = isMtgCard(card) ? (card.typeLine || '') : ((card.pokemonRules && (card.pokemonRules.stage || card.pokemonRules.category)) || '');
+        subtitle.innerText = [card.name || '', extra].filter(Boolean).join(' • ');
+    }
+    content.innerHTML = isMtgCard(card) ? renderMtgRulesHtml(card) : renderPokemonRulesHtml(card);
+}
+
+function openCardRules(cardId, entryKey = '') {
+    const card = findRulesCard(cardId, entryKey);
+    if (!card) return;
+    rulesRequestCardId = card.id;
+    rulesRequestEntryKey = entryKey || cardEntryKey(card);
+    const modal = document.getElementById('card-rules-modal');
+    const content = document.getElementById('card-rules-content');
+    if (!modal || !content) return;
+    modal.classList.add('active');
+    if (cardHasRulesData(card)) {
+        renderCardRulesModal(card);
+        return;
+    }
+    const subtitle = document.getElementById('card-rules-subtitle');
+    if (subtitle) subtitle.innerText = card.name || '';
+    content.innerHTML = '<div style="padding:18px 0;text-align:center;color:#94a3b8;font-size:13px;">Načítavam popis karty…</div>';
+    if (!window.flutterBridge) {
+        content.innerHTML = '<div style="padding:18px 0;text-align:center;color:#ff8a80;font-size:13px;">Popis karty sa nepodarilo načítať.</div>';
+        return;
+    }
+    window.flutterBridge.postMessage('cardRules:' + JSON.stringify({
+        id: card.id,
+        game: card.game || 'pokemon',
+        language: normalizeLanguage(card.language),
+        name: card.name || '',
+        set: card.set || '',
+        number: card.number || ''
+    }));
+}
+
+function handleCardRules(data) {
+    if (!data || !data.id) return;
+    const mtgFields = ['typeLine', 'manaCost', 'oracleText', 'flavorText', 'power', 'toughness', 'loyalty', 'defense', 'keywords', 'layout', 'cardFaces', 'rulesLoaded'];
+    updateCardEverywhere(data.id, card => {
+        if (data.game === 'mtg' || isMtgCard(card)) {
+            mtgFields.forEach(field => {
+                if (data[field] !== undefined) card[field] = data[field];
+            });
+        }
+        if (data.pokemonRules) card.pokemonRules = data.pokemonRules;
+    });
+    saveStateDebounced();
+    if (rulesRequestCardId && rulesRequestCardId === data.id) {
+        const modal = document.getElementById('card-rules-modal');
+        if (modal && modal.classList.contains('active')) {
+            const card = findRulesCard(data.id, rulesRequestEntryKey) ||
+                (state.searchResults || []).find(item => item && item.id === data.id);
+            if (card) renderCardRulesModal(card);
+        }
+    }
+}
+
+function handleCardRulesError(cardId) {
+    if (rulesRequestCardId !== cardId) return;
+    const modal = document.getElementById('card-rules-modal');
+    if (!modal || !modal.classList.contains('active')) return;
+    const content = document.getElementById('card-rules-content');
+    if (content) {
+        content.innerHTML = '<div style="padding:18px 0;text-align:center;color:#ff8a80;font-size:13px;">Popis karty sa nepodarilo načítať. Skús to znova neskôr.</div>';
+    }
+}
+
+function closeCardRules(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = document.getElementById('card-rules-modal');
+    if (modal) modal.classList.remove('active');
+}
+
 function renderDetailImageActions(card) {
     const hasImage = hasCardImage(card);
     const customLabel = card.customImage ? 'Odfotiť znova' : 'Odfotiť vlastnú kartu';
@@ -3354,6 +3867,11 @@ function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
     content.innerHTML = `
         ${cardVisualHtml(card)}
         ${renderDetailImageActions(card)}
+        <button type="button" class="btn-secondary card-rules-btn"
+                onclick="openCardRules('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}')"
+                style="width:100%;margin:8px 0 4px;display:flex;align-items:center;justify-content:center;gap:8px;">
+            Popis karty
+        </button>
         <div class="detail-heading">
             <div class="detail-name">${escapeHtml(card.name)}</div>
             <div class="detail-set">${escapeHtml(card.set || '-')}</div>
@@ -3837,6 +4355,11 @@ function renderPreview(card) {
     content.innerHTML = `
         ${cardVisualHtml(card)}
         ${renderDetailImageActions(card)}
+        <button type="button" class="btn-secondary card-rules-btn"
+                onclick="openCardRules('${escapeHtml(card.id)}', '${escapeHtml(cardEntryKey(card))}')"
+                style="width:100%;margin:8px 0 4px;display:flex;align-items:center;justify-content:center;gap:8px;">
+            Popis karty
+        </button>
         <div class="detail-heading">
             <div class="detail-name">${escapeHtml(card.name)}</div>
             <div class="detail-set">${escapeHtml(card.set || '-')}</div>

@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.10",
+    "date": "2026-12-25",
+    "changes": [
+      "V detaile karty pribudlo tlačidlo Popis karty (aj v náhľade výsledku hľadania): zobrazí text karty a vysvetlenie mechaník.",
+      "MTG: typ karty, mana cost, oracle text, flavor text, sila/odolnosť, obe strany multi-face kariet (adventure, split a pod.) a slovenské vysvetlivky ku kľúčovým slovám a mechanikám (Deathtouch, Flying, Trample, Kicker, Saga, Treasure, Ward, Scry, Mill a ďalšie).",
+      "Pokémon: schopnosti, útoky, pravidlá, efekt trénera/energie, text karty a základné vysvetlivky (ex, V, VMAX, VSTAR, Tera, Rule Box, Prize card a pod.).",
+      "Staršie uložené karty bez textu si po kliknutí dotiahnu popis zo Scryfallu / TCGdexu a uložia si ho.",
+      "Pridané testy/overenie pre pravidlá kariet (66 Flutter testov, JS testy prechádzajú)."
+    ]
+  },
+  {
     "version": "0.8.9",
     "date": "2026-12-25",
     "changes": [
