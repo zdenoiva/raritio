@@ -1,15 +1,13 @@
 {
-  "version": "0.8.3",
-  "versionCode": 803,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.3/raritio-0.8.3.apk",
-  "sha256": "77f09fb999aac3c07df6ab915b95914bfa969b9be19d7867241e3c0f09b010f1",
-  "size": 169887560,
-  "publishedAt": "2026-12-25T08:59:03Z",
+  "version": "0.8.4",
+  "versionCode": 804,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.4/raritio-0.8.4.apk",
+  "sha256": "1f75b176d100ae4a1584c4f0eb87f0607708cecde6bf590e67e9b99c9fd5eb40",
+  "size": 169887808,
+  "publishedAt": "2026-12-25T10:38:46Z",
   "changelog": [
-    "Perspektívna korekcia karty: appka pred OCR aj vizuálnym porovnaním nájde okraje karty (detekcia farebných hrán v okolí rámika), vypočíta rohy a kartu vyrovná homografiou na čistý obdĺžnik 2,5 : 3,5 bez stola a skosenia.",
-    "Detekcia používa farebné hrany (RGB), takže nájde kartu aj keď má podobnú svetlosť ako stôl; pri neistej detekcii padá späť na pôvodný orez rámika / 95 % šírky.",
-    "Live skenovanie spracúva celý farebný NV21 obraz (nielen jas), takže warp, OCR pásy aj DINOv2 dostanú skutočnú farbu karty. Vizuálne porovnanie tak sedí s farebným indexom.",
-    "Názov, číslo a kód setu sa po vyrovnaní čítajú z tesných pásov karty, čo stabilizuje OCR pri natočení, odlesku aj menšej karte v rámiku.",
-    "Pridané testy detekcie rohov a perspektívneho warpu (58 testov)."
+    "Detekcia karty na fotkách z galérie / inej kamery: hľadanie sa prispôsobí fotkám, kde karta vypĺňa väčšiu časť záberu (cca 78 % šírky), so záložným pôvodným rámikom, ak prvý odhad neuspeje.",
+    "Na 27 testovacích fotkách (rôzne uhly, odlesky, holo/reverse vzory, čínske karty) sa karta našla a perspektívne vyrovnala 27/27; opravené boli prípady, kde sa predtým orezal vnútorný obrázok namiesto celej karty alebo sa karta nenašla.",
+    "Vizuálne porovnanie DINOv2 na vyrovnaných kartách našlo správny print v top-1 alebo top-3 u väčšiny testovacej sady; pri rovnakom umení viacerých setov rozhoduje číslo karty z OCR."
   ]
 }
