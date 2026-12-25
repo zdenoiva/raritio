@@ -1,13 +1,14 @@
 {
-  "version": "0.8.15",
-  "versionCode": 815,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.15/raritio-0.8.15.apk",
-  "sha256": "5998482e6227a50cc34380dc095b12f9df1dfb0ccb321be06c179a8d2bdb6e4f",
-  "size": 170153360,
-  "publishedAt": "2026-12-25T17:06:03Z",
+  "version": "0.8.16",
+  "versionCode": 816,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.16/raritio-0.8.16.apk",
+  "sha256": "8abec0900ab8a957d0c7f910d961dcc9b921d639ad0dcfdc1e7ff0ac9d2aa14b",
+  "size": 170153856,
+  "publishedAt": "2026-12-25T18:01:12Z",
   "changelog": [
-    "Ochrana proti rate-limitu a zaseknutej sieti pri hľadaní kariet (najmä MTG / Scryfall): katalógové GET odpovede sa 10 minút cacheujú, požiadavky sú jemne rozložené (Scryfall ~130 ms, TCGdex ~60 ms), rešpektuje sa `Retry-After` pri 429 a po 429/network chybe sa už neskúšajú ďalšie varianty dopytu (predtým to mohlo točiť ~15 s). Po krátkom backoffe ďalšie skenovanie znovu prejde.",
-    "HTTP timeout skrátený na 4 s, max. 3 pokusy; backoff sa drží per-host a neblokuje druhý katalóg.",
+    "Znížené riziko IP blokovania zo Scryfallu: automatická aktualizácia cien po štarte už znovu nesťahuje ceny kariet, ktoré boli aktualizované v posledných 6 hodinách (ručná aktualizácia ich stále obnoví). Ceny MTG sú cacheované podľa presného Scryfall ID + finishu (6 h), Scryfall price požiadavky sú throttlované (200 ms), rešpektujú `Retry-After` a majú timeout; fronta cien je mierne spomalená (180 ms).",
+    "Opravená URL pre presnú cenu MTG printu (`/cards/{id}`, predtým omylom `/cards/cards/{id}`, čo padalo na fuzzy cenu podľa mena).",
+    "Overené: sumár ceny balíka (`binderTotalValue`, hlavička balíka, prehľad aj zdieľanie) počíta `cena × počet kusov` pre každú kartu, takže viac kópií sa násobí správne.",
     "68 Flutter testov a JS testy prechádzajú."
   ]
 }
