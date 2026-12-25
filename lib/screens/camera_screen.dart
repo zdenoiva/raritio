@@ -878,6 +878,15 @@ class _CameraScreenState extends State<CameraScreen> {
         final file = File(path);
         if (await file.exists()) await file.delete();
       } catch (_) {}
+      // BridgeService keeps the cropped card next to the temporary photo for
+      // visual matching; clean it up too so long scan sessions do not pile up
+      // temporary files.
+      for (final suffix in const ['.crop.jpg', '.strip.jpg', '.gray.jpg']) {
+        try {
+          final extra = File('$path$suffix');
+          if (await extra.exists()) await extra.delete();
+        } catch (_) {}
+      }
     }
     if (resumeLive && mounted) {
       unawaited(_startLiveStream());

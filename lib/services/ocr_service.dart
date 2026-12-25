@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -59,6 +60,40 @@ class OCRService {
     );
   }
 
+  /// A stalled ML Kit recognizer stays stuck forever. Drop and recreate it
+  /// after a timeout so the next attempt / scan is fast again.
+  void _resetRecognizer(TextRecognitionScript script) {
+    final existing = _recognizers.remove(script);
+    if (existing == null) return;
+    try {
+      existing.close();
+    } catch (_) {}
+  }
+
+  Future<RecognizedText> _processWithRetry(
+    File imageFile,
+    TextRecognitionScript script, {
+    required Duration timeout,
+  }) async {
+    Object? lastError;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final inputImage = InputImage.fromFile(imageFile);
+        return await _recognizer(
+          script,
+        ).processImage(inputImage).timeout(timeout);
+      } on TimeoutException catch (e) {
+        lastError = e;
+        _resetRecognizer(script);
+      } catch (e) {
+        lastError = e;
+        _resetRecognizer(script);
+        if (attempt == 1) rethrow;
+      }
+    }
+    throw lastError ?? TimeoutException('OCR timeout');
+  }
+
   Future<OcrScanResult?> scanImage(File imageFile) async {
     final size = await _readImageSize(imageFile);
 
@@ -105,10 +140,11 @@ class OCRService {
   /// collector number and set code). No card parsing is applied here.
   Future<String> scanText(File imageFile) async {
     try {
-      final inputImage = InputImage.fromFile(imageFile);
-      final recognized = await _recognizer(TextRecognitionScript.latin)
-          .processImage(inputImage)
-          .timeout(const Duration(seconds: 15));
+      final recognized = await _processWithRetry(
+        imageFile,
+        TextRecognitionScript.latin,
+        timeout: const Duration(seconds: 5),
+      );
       return recognized.text;
     } catch (e) {
       print('OCR text error: $e');
@@ -165,10 +201,11 @@ class OCRService {
     double imageHeight,
   ) async {
     try {
-      final inputImage = InputImage.fromFile(imageFile);
-      final recognized = await _recognizer(script)
-          .processImage(inputImage)
-          .timeout(const Duration(seconds: 12));
+      final recognized = await _processWithRetry(
+        imageFile,
+        script,
+        timeout: const Duration(seconds: 5),
+      );
       if (recognized.text.trim().isEmpty) return null;
       final parsed = _parse(recognized, (width: imageWidth, height: imageHeight));
       if (parsed == null || parsed.trim().isEmpty) return null;
@@ -193,10 +230,11 @@ class OCRService {
     ({double width, double height}) size,
   ) async {
     try {
-      final inputImage = InputImage.fromFile(imageFile);
-      final recognizedText = await _recognizer(script)
-          .processImage(inputImage)
-          .timeout(const Duration(seconds: 15));
+      final recognizedText = await _processWithRetry(
+        imageFile,
+        script,
+        timeout: const Duration(seconds: 6),
+      );
 
       if (recognizedText.text.trim().isEmpty) return null;
 

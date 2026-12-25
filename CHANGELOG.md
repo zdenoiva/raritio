@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.14] - 2026-12-25
+
+- Po väčšom počte skenovaní (napr. ~26 kariet) sa mohol ML Kit OCR recognizer zaseknúť a čakať na 15-sekundovom timeoute, takže ďalšie skenovanie pôsobilo ako 15 s „točenie“. Timeout je teraz 5–6 s, po timeoute/chybe sa recognizer zatvorí a vytvorí nanovo a pokus sa zopakuje; ďalšie skenovanie je znovu rýchle.
+- HTTP požiadavky na katalóg majú 6 s timeout s retry, aby zaseknutá sieť neblokovala hľadanie karty.
+- Po skenovaní sa už nemažú len dočasné fotky, ale aj pomocné `.crop.jpg` / `.strip.jpg` / `.gray.jpg` súbory, takže sa počas dlhej session nehromadia.
+- Pridané testy/overenie (68 Flutter testov, JS testy prechádzajú).
+
 ## [0.8.13] - 2026-12-25
 
 - Live automatické skenovanie už nečaká na čitateľný názov: ak detektor karty vidí kartu v rámiku niekoľko snímok po sebe (aj keď OCR číta len „Ancient“ alebo nič), automaticky spraví kvalitnú still snímku a spustí plný OCR pipeline. Rovnaké hlasovanie názvov ostáva pre rýchle zachytenie, keď je názov čitateľný.

@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.14",
+    "date": "2026-12-25",
+    "changes": [
+      "Po väčšom počte skenovaní (napr. ~26 kariet) sa mohol ML Kit OCR recognizer zaseknúť a čakať na 15-sekundovom timeoute, takže ďalšie skenovanie pôsobilo ako 15 s „točenie“. Timeout je teraz 5–6 s, po timeoute/chybe sa recognizer zatvorí a vytvorí nanovo a pokus sa zopakuje; ďalšie skenovanie je znovu rýchle.",
+      "HTTP požiadavky na katalóg majú 6 s timeout s retry, aby zaseknutá sieť neblokovala hľadanie karty.",
+      "Po skenovaní sa už nemažú len dočasné fotky, ale aj pomocné .crop.jpg / .strip.jpg / .gray.jpg súbory, takže sa počas dlhej session nehromadia.",
+      "Pridané testy/overenie (68 Flutter testov, JS testy prechádzajú)."
+    ]
+  },
+  {
     "version": "0.8.13",
     "date": "2026-12-25",
     "changes": [

@@ -25,7 +25,15 @@ class CardService {
   }) async {
     http.Response? lastResponse;
     for (var attempt = 0; attempt < 4; attempt++) {
-      lastResponse = await http.get(uri, headers: headers);
+      try {
+        lastResponse = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 6));
+      } catch (_) {
+        if (attempt >= 3) rethrow;
+        await Future.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+        continue;
+      }
       final status = lastResponse.statusCode;
       if (status < 500 && status != 429) return lastResponse;
       if (attempt < 3) {
