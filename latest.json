@@ -1,15 +1,15 @@
 {
-  "version": "0.8.2",
-  "versionCode": 802,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.2/raritio-0.8.2.apk",
-  "sha256": "a6aec860ae4bb691f80ebadd1fa7af42e358c4b965e5ee0b834c455645bfbec9",
-  "size": 169821680,
-  "publishedAt": "2026-12-25T08:29:41Z",
+  "version": "0.8.3",
+  "versionCode": 803,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.3/raritio-0.8.3.apk",
+  "sha256": "77f09fb999aac3c07df6ab915b95914bfa969b9be19d7867241e3c0f09b010f1",
+  "size": 169887560,
+  "publishedAt": "2026-12-25T08:59:03Z",
   "changelog": [
-    "Dlhé podržanie karty: výber s ikonou koša sa zruší kliknutím kamkoľvek mimo dlaždice danej karty. Klik na inú dlaždicu výber zruší bez otvorenia detailu.",
-    "Ak je od karty iba 1 kus, kôš (aj tlačidlo v detaile) kartu zmaže okamžite bez otázky na počet. Pri viacerých kusoch sa zobrazí výber 1, 2, 3… alebo posuvník od 1 po maximum.",
-    "Live skenovanie po stabilnom zachytení karty automaticky spraví kvalitnú snímku s autofocusom a expozíciou – rovnakú, ako pri stlačení spúšte – a rozpozná ju plným postupom. Stream snímka s živým čítaním zostáva ako záloha, keď sa snímka nezachytí.",
-    "Oprava OCR názvov: zámena „ek“ namiesto „ex“ (napr. „Jolteon ek“) sa pri hľadaní automaticky skúša aj ako „Jolteon ex“.",
-    "Vizuálne zhody sa pri neistom OCR zapájajú ochotnejšie (hranica podobnosti 0,66 namiesto 0,72), takže odlesky a špeciálne vzory častejšie prepnú na správny print."
+    "Perspektívna korekcia karty: appka pred OCR aj vizuálnym porovnaním nájde okraje karty (detekcia farebných hrán v okolí rámika), vypočíta rohy a kartu vyrovná homografiou na čistý obdĺžnik 2,5 : 3,5 bez stola a skosenia.",
+    "Detekcia používa farebné hrany (RGB), takže nájde kartu aj keď má podobnú svetlosť ako stôl; pri neistej detekcii padá späť na pôvodný orez rámika / 95 % šírky.",
+    "Live skenovanie spracúva celý farebný NV21 obraz (nielen jas), takže warp, OCR pásy aj DINOv2 dostanú skutočnú farbu karty. Vizuálne porovnanie tak sedí s farebným indexom.",
+    "Názov, číslo a kód setu sa po vyrovnaní čítajú z tesných pásov karty, čo stabilizuje OCR pri natočení, odlesku aj menšej karte v rámiku.",
+    "Pridané testy detekcie rohov a perspektívneho warpu (58 testov)."
   ]
 }
