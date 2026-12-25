@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.11",
+    "date": "2026-12-25",
+    "changes": [
+      "Opravené hľadanie základných energií (Basic Fire Energy #010, Basic Fighting Energy #014, SVE): regex na číslo tvaru 123/456 omylom bral časť copyrightu Nintendo/Creatures ako endo/Creature, takže sa skutočné samostatné číslo SVE EN 010/014 vôbec nespracovalo. Pridané hranice tokenov a kontrola plausibility čísla; standalone parser zvládne aj OCR zámeny O10/J014.",
+      "Do okna Popis karty pribudlo tlačidlo Preložiť do slovenčiny: text karty (MTG oracle/flavor text aj obe strany multi-face kariet, Pokémon efekty schopností/útokov/pravidlá) sa preloží strojovým prekladom a zobrazí v slovenčine; dá sa prepínať medzi prekladom a originálom.",
+      "Do testovacej sady pribudli fotky Basic Fire Energy - 010 - Normal - 20261225_162518.jpg a Basic Fighting Energy - 014 - Normal - 20261225_162514.jpg.",
+      "Pridané testy na ochranu proti falošnému / číslu z copyrightu a OCR tvary čísel (66 Flutter testov, JS testy prechádzajú)."
+    ]
+  },
+  {
     "version": "0.8.10",
     "date": "2026-12-25",
     "changes": [

@@ -149,6 +149,33 @@ void main() {
     );
   });
 
+  test('does not treat copyright Nintendo/Creatures as a collector number', () {
+    expect(
+      parser.parseNumberFromText(
+        'SVEEN\n010\n2024Pokemon/Nintendo/Creatures/GAMEFREAK',
+      ),
+      isNull,
+    );
+    expect(
+      parser.parseNumberFromText('2024Pokemon/Nintendo/Creatures/GAMEFREAK'),
+      isNull,
+    );
+    final noisyNumber = parser.parseSetAndStandaloneNumber(
+      'SVEEN\nJ014\nC2024Pokemon/Nintendo/Creatures/GAMEFREAK',
+    );
+    expect(noisyNumber?.setCode, 'SVE');
+    expect(noisyNumber?.number, '014');
+    expect(
+      parser.parseStandaloneNumber(
+        'SVEEN\nO10\n2024Pokemon/Nintendo/Creatures/GAMEFREAK',
+      ),
+      '010',
+    );
+    final oNumber = parser.parseSetAndStandaloneNumber('SVEEN O10');
+    expect(oNumber?.setCode, 'SVE');
+    expect(oNumber?.number, '010');
+  });
+
   test('ignores a 6/6 rules-text fraction when finding the collector number', () {
     final lines = [
       line('The Misty Mountains Cold', 70, 66, 520, 48),

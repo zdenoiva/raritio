@@ -81,10 +81,41 @@ class CardTextParser {
     return text;
   }
 
+  static bool _isAsciiAlnum(int code) {
+    return (code >= 48 && code <= 57) ||
+        (code >= 65 && code <= 90) ||
+        (code >= 97 && code <= 122);
+  }
+
+  /// Rejects slash-like matches inside words or copyright lines such as
+  /// "Nintendo/Creatures", which otherwise looked like "endo/Creature" and
+  /// hid the real standalone collector number on basic energies.
+  static bool _isPlausibleSlashMatch(RegExpMatch match, String source) {
+    if (match.start > 0 && _isAsciiAlnum(source.codeUnitAt(match.start - 1))) {
+      return false;
+    }
+    if (match.end < source.length &&
+        _isAsciiAlnum(source.codeUnitAt(match.end))) {
+      return false;
+    }
+    final left = _normalizeNumberToken(match.group(1)!);
+    final right = _normalizeNumberToken(match.group(2)!);
+    if (left.length > 6 || right.length > 6) return false;
+    if (!RegExp(r'\d').hasMatch(left)) return false;
+    if (!RegExp(r'\d').hasMatch(right) &&
+        !RegExp(r'^[A-Z]{1,3}(?:-[A-Z]{1,3})?$').hasMatch(right)) {
+      return false;
+    }
+    return true;
+  }
+
   /// Collector number from raw OCR text of the bottom strip. The strip only
   /// holds the number line, so the last match is the printed number.
   String? parseNumberFromText(String text) {
-    final matches = _numberPattern.allMatches(text).toList();
+    final matches = _numberPattern
+        .allMatches(text)
+        .where((match) => _isPlausibleSlashMatch(match, text))
+        .toList();
     if (matches.isEmpty) return null;
     return _formatNumberMatch(matches.last);
   }
@@ -184,9 +215,11 @@ class CardTextParser {
     ({String? setCode, String? number})? fallback;
     ({String? setCode, String? number})? result;
 
-    void consider(String rawCode, String numberText) {
+    void consider(String rawCode, String rawNumber) {
       final code = _stripLanguageSuffix(rawCode);
       if (code == null) return;
+      final numberText = _normalizeNumberToken(rawNumber);
+      if (!RegExp(r'^\d{1,4}$').hasMatch(numberText)) return;
       final value = int.tryParse(numberText);
       if (value == null || value <= 0 || value > 999) return;
       final pair = (setCode: code, number: numberText);
@@ -197,18 +230,22 @@ class CardTextParser {
       }
     }
 
-    // "SVE EN 014", "MEE 014", "SV7a 014", and OC'ed "SVEEN 014".
+    // "SVE EN 014", "MEE 014", "SV7a 014", "SVEEN O10" and OCR'ed
+    // "SVEEN J014". A stray one-letter prefix before the number is ignored.
     final separated = RegExp(
       r'(?:^|\s)([A-Z]{2,5}[0-9]?[A-Z]?)\s+'
-      r'(?:(?:EN|DE|FR|IT|ES|PT|JA|KO|ZH|RU|PL|NL)\s+)?'
-      r'(\d{1,4})(?=\s|$)',
+      r'(?:(?:[A-Z]{2,3})\s+)?'
+      r'(?:[A-HJ-NP-Z](?=[0-9OoIl|]{2,4}(?=\s|$)))?'
+      r'([0-9OoIl|]{1,4})(?=\s|$)',
     );
     for (final match in separated.allMatches(normalized)) {
       consider(match.group(1)!, match.group(2)!);
     }
 
-    // "SVE014" (set code and number glued by OCR).
-    final glued = RegExp(r'(?:^|\s)([A-Z]{2,5})(\d{1,4})(?=\s|$)');
+    // "SVE014" or "SVE O10" (set code and number glued by OCR).
+    final glued = RegExp(
+      r'(?:^|\s)([A-Z]{2,5})([0-9OoIl|]{1,4})(?=\s|$)',
+    );
     for (final match in glued.allMatches(normalized)) {
       consider(match.group(1)!, match.group(2)!);
     }
@@ -216,20 +253,27 @@ class CardTextParser {
   }
 
   /// A standalone bottom-line number when the set code could not be read.
-  /// Copyright years (1999-2099) are ignored.
+  /// Copyright years (1999-2099) are ignored, and OCR-confused tokens such
+  /// as "O10", "01O" or a noisy prefix "J014" are repaired.
   String? parseStandaloneNumber(String text) {
     final normalized = _normalizeCodeText(text);
     if (normalized.isEmpty) return null;
     String? fallback;
     for (final match in RegExp(
-      r'(?:^|\s)(\d{1,4})(?=\s|$)',
+      r'(?:^|\s)([A-Za-z]{0,2}[0-9OoIl|]{2,4})(?=\s|$)',
     ).allMatches(normalized)) {
       final token = match.group(1)!;
-      final value = int.tryParse(token);
+      final digits = _normalizeNumberToken(
+        RegExp(r'^[OoIl|]+[0-9OoIl|]+$').hasMatch(token)
+            ? token
+            : token.replaceFirst(RegExp(r'^[A-Za-z]+'), ''),
+      );
+      if (!RegExp(r'^\d{2,4}$').hasMatch(digits)) continue;
+      final value = int.tryParse(digits);
       if (value == null || value <= 0 || value > 999) continue;
       if (value >= 1990 && value <= 2099) continue;
-      if (token.length >= 2 && token.startsWith('0')) return token;
-      fallback ??= token;
+      if (digits.length >= 2 && digits.startsWith('0')) return digits;
+      fallback ??= digits;
     }
     return fallback;
   }
@@ -341,7 +385,13 @@ class CardTextParser {
       // fractions such as "a 6/6 red Dragon token" in the middle of the card;
       // those must never be mistaken for a collector number.
       if (line.boundingBox.top / maxY < 0.68) continue;
-      final match = _numberPattern.firstMatch(line.text);
+      RegExpMatch? match;
+      for (final candidate in _numberPattern.allMatches(line.text)) {
+        if (_isPlausibleSlashMatch(candidate, line.text)) {
+          match = candidate;
+          break;
+        }
+      }
       if (match == null) continue;
       // Prefer the match closest to the bottom of the image.
       final score = line.boundingBox.top / maxY;

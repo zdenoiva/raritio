@@ -178,6 +178,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _handleCardDetails(message);
     } else if (message.startsWith('cardRules:')) {
       unawaited(_handleCardRules(message));
+    } else if (message.startsWith('translateText:')) {
+      unawaited(_handleTranslateText(message));
     } else if (message.startsWith('reloadCardImage:')) {
       _handleReloadCardImage(message);
     } else if (message.startsWith('captureCardPhoto:')) {
@@ -1506,6 +1508,75 @@ class _RaritioTCGState extends State<RaritioTCG> {
           'handleCardRulesError(${jsonEncode(id)})',
         );
       }
+    }
+  }
+
+  Future<void> _handleTranslateText(String message) async {
+    dynamic requestId = '';
+    try {
+      final payload = message.substring('translateText:'.length).trim();
+      final data = jsonDecode(payload);
+      if (data is! Map) return;
+      requestId = data['requestId'] ?? '';
+      final rawTexts = data['texts'];
+      final texts = rawTexts is List
+          ? rawTexts.map((e) => e?.toString() ?? '').toList()
+          : <String>[];
+      final source = (data['source'] ?? 'en').toString().trim();
+      final target = (data['target'] ?? 'sk').toString().trim();
+      if (texts.isEmpty) {
+        _controller.runJavaScript(
+          'handleTextTranslation(${jsonEncode(requestId)}, [], "empty")',
+        );
+        return;
+      }
+      final translated = <String>[];
+      for (final text in texts) {
+        if (text.trim().isEmpty) {
+          translated.add('');
+          continue;
+        }
+        final uri = Uri.parse(
+          'https://translate.googleapis.com/translate_a/single'
+          '?client=gtx&sl=${Uri.encodeComponent(source)}'
+          '&tl=${Uri.encodeComponent(target)}&dt=t'
+          '&q=${Uri.encodeComponent(text)}',
+        );
+        final response = await http
+            .get(uri, headers: const {'User-Agent': 'Mozilla/5.0'})
+            .timeout(const Duration(seconds: 15));
+        if (response.statusCode != 200) {
+          _controller.runJavaScript(
+            'handleTextTranslation(${jsonEncode(requestId)}, [], "http")',
+          );
+          return;
+        }
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        if (decoded is! List || decoded.isEmpty || decoded[0] is! List) {
+          _controller.runJavaScript(
+            'handleTextTranslation(${jsonEncode(requestId)}, [], "format")',
+          );
+          return;
+        }
+        final buffer = StringBuffer();
+        for (final part in decoded[0] as List) {
+          if (part is List && part.isNotEmpty && part[0] != null) {
+            buffer.write(part[0].toString());
+          }
+        }
+        translated.add(buffer.toString().trim());
+      }
+      _controller.runJavaScript(
+        'handleTextTranslation(${jsonEncode(requestId)}, '
+        '${jsonEncode(translated)}, "")',
+      );
+    } catch (e) {
+      print('Translation error: $e');
+      try {
+        _controller.runJavaScript(
+          'handleTextTranslation(${jsonEncode(requestId)}, [], "error")',
+        );
+      } catch (_) {}
     }
   }
 

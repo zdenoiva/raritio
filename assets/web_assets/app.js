@@ -2855,7 +2855,63 @@ function rulesSection(title, body) {
     `;
 }
 
-function renderMtgRulesHtml(card) {
+const rulesTranslations = new Map();
+let rulesShowOriginal = false;
+let rulesTranslationLoading = false;
+let rulesTranslationError = '';
+let rulesTranslationRequestId = '';
+let rulesTranslationCardId = '';
+
+function cardRulesSegments(card) {
+    const segments = [];
+    if (isMtgCard(card)) {
+        const faces = Array.isArray(card.cardFaces)
+            ? card.cardFaces.filter(face => face && (face.oracleText || face.typeLine || face.name))
+            : [];
+        if (faces.length > 0) {
+            faces.forEach(face => {
+                if (face.oracleText) segments.push(String(face.oracleText));
+                if (face.flavorText) segments.push(String(face.flavorText));
+            });
+        } else {
+            if (card.oracleText) segments.push(String(card.oracleText));
+            if (card.flavorText) segments.push(String(card.flavorText));
+        }
+        return segments;
+    }
+    const pr = card.pokemonRules || {};
+    (Array.isArray(pr.abilities) ? pr.abilities : []).forEach(ability => {
+        const text = ability.effect || ability.text || '';
+        if (text) segments.push(String(text));
+    });
+    (Array.isArray(pr.attacks) ? pr.attacks : []).forEach(attack => {
+        if (attack.effect) segments.push(String(attack.effect));
+    });
+    (Array.isArray(pr.rules) ? pr.rules : []).forEach(rule => {
+        if (rule) segments.push(String(rule));
+    });
+    if (pr.effect) segments.push(String(pr.effect));
+    if (pr.description) segments.push(String(pr.description));
+    if (pr.ancientTrait && pr.ancientTrait.text) segments.push(String(pr.ancientTrait.text));
+    return segments;
+}
+
+function rulesTranslator(translations) {
+    let index = 0;
+    const useTranslation = Array.isArray(translations) && translations.length > 0 && !rulesShowOriginal;
+    return original => {
+        const value = original ? String(original) : '';
+        if (!value) return '';
+        const i = index++;
+        if (useTranslation && i < translations.length && translations[i]) {
+            return String(translations[i]);
+        }
+        return value;
+    };
+}
+
+function renderMtgRulesHtml(card, translations = null) {
+    const tr = rulesTranslator(translations);
     const faces = Array.isArray(card.cardFaces) ? card.cardFaces.filter(face => face && (face.oracleText || face.typeLine || face.name)) : [];
     let html = '';
     const headerBits = [];
@@ -2869,13 +2925,17 @@ function renderMtgRulesHtml(card) {
     if (faces.length > 0) {
         faces.forEach(face => {
             const title = [face.name, face.typeLine, face.manaCost].filter(Boolean).join(' • ');
-            const body = [face.oracleText, face.flavorText ? `„${face.flavorText}“` : ''].filter(Boolean).join('\n\n');
+            const oracle = tr(face.oracleText);
+            const flavor = tr(face.flavorText);
+            const body = [oracle, flavor ? `„${flavor}“` : ''].filter(Boolean).join('\n\n');
             html += rulesSection(title || 'Strana karty', body);
         });
     } else {
+        const oracle = tr(card.oracleText);
+        const flavor = tr(card.flavorText);
         const bodyParts = [];
-        if (card.oracleText) bodyParts.push(card.oracleText);
-        if (card.flavorText) bodyParts.push(`„${card.flavorText}“`);
+        if (oracle) bodyParts.push(oracle);
+        if (flavor) bodyParts.push(`„${flavor}“`);
         if (bodyParts.length > 0) {
             html += rulesSection('Text karty', bodyParts.join('\n\n'));
         } else {
@@ -2902,7 +2962,8 @@ function renderMtgRulesHtml(card) {
     return html;
 }
 
-function renderPokemonRulesHtml(card) {
+function renderPokemonRulesHtml(card, translations = null) {
+    const tr = rulesTranslator(translations);
     const pr = card.pokemonRules || {};
     const info = [];
     if (pr.category) info.push(pr.category);
@@ -2920,23 +2981,25 @@ function renderPokemonRulesHtml(card) {
     const abilities = Array.isArray(pr.abilities) ? pr.abilities : [];
     abilities.forEach(ability => {
         const title = [ability.type || 'Schopnosť', ability.name].filter(Boolean).join(' — ');
-        html += rulesSection(title, ability.effect || ability.text || '');
+        html += rulesSection(title, tr(ability.effect || ability.text || ''));
     });
     const attacks = Array.isArray(pr.attacks) ? pr.attacks : [];
     if (attacks.length > 0) {
         const body = attacks.map(attack => {
             const cost = Array.isArray(attack.cost) ? attack.cost.join(' ') : '';
             const head = [attack.name, cost, attack.damage].filter(Boolean).join('  •  ');
-            return attack.effect ? `${head}\n${attack.effect}` : head;
+            const effect = tr(attack.effect || '');
+            return effect ? `${head}\n${effect}` : head;
         }).join('\n\n');
         html += rulesSection('Útoky', body);
     }
     const rules = Array.isArray(pr.rules) ? pr.rules.filter(Boolean) : [];
-    if (rules.length > 0) html += rulesSection('Pravidlá', rules.join('\n'));
-    if (pr.effect) html += rulesSection('Efekt karty', pr.effect);
-    if (pr.description) html += rulesSection('Text karty', pr.description);
+    const translatedRules = rules.map(rule => tr(rule)).filter(Boolean);
+    if (translatedRules.length > 0) html += rulesSection('Pravidlá', translatedRules.join('\n'));
+    if (pr.effect) html += rulesSection('Efekt karty', tr(pr.effect));
+    if (pr.description) html += rulesSection('Text karty', tr(pr.description));
     if (pr.ancientTrait && (pr.ancientTrait.name || pr.ancientTrait.text)) {
-        html += rulesSection(`Staroveká črta — ${pr.ancientTrait.name || ''}`, pr.ancientTrait.text || '');
+        html += rulesSection(`Staroveká črta — ${pr.ancientTrait.name || ''}`, tr(pr.ancientTrait.text || ''));
     }
     if (!html) html += rulesSection('Text karty', 'Pre túto kartu nie je dostupný text pravidiel.');
     const mechanics = findPokemonMechanics(card);
@@ -2995,12 +3058,80 @@ function renderCardRulesModal(card) {
         const extra = isMtgCard(card) ? (card.typeLine || '') : ((card.pokemonRules && (card.pokemonRules.stage || card.pokemonRules.category)) || '');
         subtitle.innerText = [card.name || '', extra].filter(Boolean).join(' • ');
     }
-    content.innerHTML = isMtgCard(card) ? renderMtgRulesHtml(card) : renderPokemonRulesHtml(card);
+    const translations = rulesTranslations.get(card.id) || null;
+    const hasTranslation = Array.isArray(translations) && translations.length > 0;
+    const showTranslated = hasTranslation && !rulesShowOriginal;
+    const toolbar = `
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 12px;">
+            ${hasTranslation ? `<button type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;" onclick="toggleRulesOriginal()">${rulesShowOriginal ? 'Zobraziť slovenský preklad' : 'Zobraziť originál'}</button>` : ''}
+            <button type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;" onclick="translateCardRules()" ${rulesTranslationLoading ? 'disabled' : ''}>${rulesTranslationLoading ? 'Prekladám…' : (hasTranslation ? 'Preložiť znova' : 'Preložiť do slovenčiny')}</button>
+        </div>
+        ${showTranslated ? '<div style="font-size:11px;color:#94a3b8;margin:-6px 0 10px;">Automatický strojový preklad (Google Translate).</div>' : ''}
+        ${rulesTranslationError ? `<div style="font-size:12px;color:#ff8a80;margin:0 0 10px;">${escapeHtml(rulesTranslationError)}</div>` : ''}
+    `;
+    content.innerHTML = toolbar + (isMtgCard(card)
+        ? renderMtgRulesHtml(card, showTranslated ? translations : null)
+        : renderPokemonRulesHtml(card, showTranslated ? translations : null));
+}
+
+function translateCardRules() {
+    if (rulesTranslationLoading) return;
+    const card = findRulesCard(rulesRequestCardId, rulesRequestEntryKey);
+    if (!card) return;
+    const segments = cardRulesSegments(card);
+    if (segments.length === 0) {
+        rulesTranslationError = 'Karta nemá text na preklad.';
+        renderCardRulesModal(card);
+        return;
+    }
+    if (!window.flutterBridge) {
+        rulesTranslationError = 'Preklad vyžaduje pripojenie k internetu.';
+        renderCardRulesModal(card);
+        return;
+    }
+    rulesTranslationLoading = true;
+    rulesTranslationError = '';
+    rulesTranslationCardId = card.id;
+    rulesTranslationRequestId = 'rules_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+    renderCardRulesModal(card);
+    window.flutterBridge.postMessage('translateText:' + JSON.stringify({
+        requestId: rulesTranslationRequestId,
+        texts: segments,
+        source: 'en',
+        target: 'sk'
+    }));
+}
+
+function handleTextTranslation(requestId, translations, error) {
+    if (requestId !== rulesTranslationRequestId) return;
+    rulesTranslationLoading = false;
+    if (error || !Array.isArray(translations) || translations.length === 0) {
+        rulesTranslationError = 'Text karty sa nepodarilo preložiť. Skontroluj pripojenie a skús znova.';
+    } else {
+        rulesTranslations.set(rulesTranslationCardId, translations);
+        rulesTranslationError = '';
+        rulesShowOriginal = false;
+    }
+    const card = findRulesCard(rulesRequestCardId, rulesRequestEntryKey);
+    if (card) renderCardRulesModal(card);
+}
+
+function toggleRulesOriginal() {
+    const card = findRulesCard(rulesRequestCardId, rulesRequestEntryKey);
+    if (!card) return;
+    rulesShowOriginal = !rulesShowOriginal;
+    renderCardRulesModal(card);
 }
 
 function openCardRules(cardId, entryKey = '') {
     const card = findRulesCard(cardId, entryKey);
     if (!card) return;
+    if (rulesRequestCardId !== card.id) {
+        rulesShowOriginal = false;
+        rulesTranslationLoading = false;
+        rulesTranslationError = '';
+        rulesTranslationRequestId = '';
+    }
     rulesRequestCardId = card.id;
     rulesRequestEntryKey = entryKey || cardEntryKey(card);
     const modal = document.getElementById('card-rules-modal');
