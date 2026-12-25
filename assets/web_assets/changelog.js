@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.16",
+    "date": "2026-12-25",
+    "changes": [
+      "Znížené riziko IP blokovania zo Scryfallu: automatická aktualizácia cien po štarte už znovu nesťahuje ceny kariet, ktoré boli aktualizované v posledných 6 hodinách (ručná aktualizácia ich stále obnoví). Ceny MTG sú cacheované podľa presného Scryfall ID + finishu (6 h), Scryfall price požiadavky sú throttlované (200 ms), rešpektujú Retry-After a majú timeout; fronta cien je mierne spomalená (180 ms).",
+      "Opravená URL pre presnú cenu MTG printu (/cards/{id}, predtým omylom /cards/cards/{id}, čo padalo na fuzzy cenu podľa mena).",
+      "Overené: sumár ceny balíka (binderTotalValue, hlavička balíka, prehľad aj zdieľanie) počíta cena × počet kusov pre každú kartu, takže viac kópií sa násobí správne.",
+      "68 Flutter testov a JS testy prechádzajú."
+    ]
+  },
+  {
     "version": "0.8.15",
     "date": "2026-12-25",
     "changes": [

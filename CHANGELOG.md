@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.16] - 2026-12-25
+
+- Znížené riziko IP blokovania zo Scryfallu: automatická aktualizácia cien po štarte už znovu nesťahuje ceny kariet, ktoré boli aktualizované v posledných 6 hodinách (ručná aktualizácia ich stále obnoví). Ceny MTG sú cacheované podľa presného Scryfall ID + finishu (6 h), Scryfall price požiadavky sú throttlované (200 ms), rešpektujú `Retry-After` a majú timeout; fronta cien je mierne spomalená (180 ms).
+- Opravená URL pre presnú cenu MTG printu (`/cards/{id}`, predtým omylom `/cards/cards/{id}`, čo padalo na fuzzy cenu podľa mena).
+- Overené: sumár ceny balíka (`binderTotalValue`, hlavička balíka, prehľad aj zdieľanie) počíta `cena × počet kusov` pre každú kartu, takže viac kópií sa násobí správne.
+- 68 Flutter testov a JS testy prechádzajú.
+
 ## [0.8.15] - 2026-12-25
 
 - Ochrana proti rate-limitu a zaseknutej sieti pri hľadaní kariet (najmä MTG / Scryfall): katalógové GET odpovede sa 10 minút cacheujú, požiadavky sú jemne rozložené (Scryfall ~130 ms, TCGdex ~60 ms), rešpektuje sa `Retry-After` pri 429 a po 429/network chybe sa už neskúšajú ďalšie varianty dopytu (predtým to mohlo točiť ~15 s). Po krátkom backoffe ďalšie skenovanie znovu prejde.

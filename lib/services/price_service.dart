@@ -6,7 +6,53 @@ class PriceService {
   static const String ptcgApiBase = 'https://api.pokemontcg.io/v2';
   static const String mtgApiBase = 'https://api.scryfall.com/cards';
 
+  static const Duration _priceCacheTtl = Duration(hours: 6);
+  final Map<String, ({DateTime at, double price})> _scryfallPriceCache = {};
+  final Map<String, DateTime> _scryfallBackoff = {};
+  DateTime _lastScryfallRequest = DateTime.fromMillisecondsSinceEpoch(0);
+
   String _tcgdexBase(String language) => 'https://api.tcgdex.net/v2/$language';
+
+  Future<void> _throttleScryfall() async {
+    final next = _lastScryfallRequest.add(const Duration(milliseconds: 200));
+    final now = DateTime.now();
+    if (next.isAfter(now)) await Future.delayed(next.difference(now));
+    _lastScryfallRequest = DateTime.now();
+  }
+
+  Future<http.Response?> _getScryfall(Uri uri) async {
+    const headers = {
+      'User-Agent': 'RaritioTCG/1.0',
+      'Accept': 'application/json',
+    };
+    if (_scryfallBackoff['api.scryfall.com']?.isAfter(DateTime.now()) ?? false) {
+      return null;
+    }
+    for (var attempt = 0; attempt < 3; attempt++) {
+      await _throttleScryfall();
+      try {
+        final response = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 5));
+        if (response.statusCode == 429) {
+          final raw = response.headers['retry-after']?.trim() ?? '';
+          final secs = int.tryParse(raw);
+          final wait = Duration(seconds: (secs ?? 1).clamp(1, 8));
+          _scryfallBackoff['api.scryfall.com'] = DateTime.now().add(wait);
+          if (attempt < 2) {
+            await Future.delayed(wait);
+            continue;
+          }
+          return null;
+        }
+        return response;
+      } catch (_) {
+        if (attempt >= 2) return null;
+        await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      }
+    }
+    return null;
+  }
 
   /// Get price for a Pokémon card by ID.
   /// [source] is either 'tcgdex' (default) or 'ptcg' (pokemontcg.io).
@@ -216,30 +262,30 @@ class PriceService {
     String cardId = '',
   }) async {
     try {
-      const headers = {
-        'User-Agent': 'RaritioTCG/1.0',
-        'Accept': 'application/json',
-      };
-      http.Response? response;
       final id = cardId.trim();
+      final cacheKey = '${id}|${finish.toLowerCase().trim()}';
       if (id.isNotEmpty) {
-        try {
-          final byId = await http.get(
-            Uri.parse('$mtgApiBase/cards/${Uri.encodeComponent(id)}'),
-            headers: headers,
-          );
-          if (byId.statusCode == 200) response = byId;
-        } catch (_) {}
+        final cached = _scryfallPriceCache[cacheKey];
+        if (cached != null &&
+            DateTime.now().difference(cached.at) < _priceCacheTtl) {
+          return cached.price;
+        }
+      }
+      http.Response? response;
+      if (id.isNotEmpty) {
+        final byId = await _getScryfall(
+          Uri.parse('$mtgApiBase/${Uri.encodeComponent(id)}'),
+        );
+        if (byId != null && byId.statusCode == 200) response = byId;
       }
       if (response == null) {
         final encodedName = Uri.encodeComponent(cardName);
-        response = await http.get(
+        response = await _getScryfall(
           Uri.parse('$mtgApiBase/named?fuzzy=$encodedName'),
-          headers: headers,
         );
       }
 
-      if (response.statusCode == 200) {
+      if (response != null && response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final prices = data['prices'];
 
@@ -261,7 +307,15 @@ class PriceService {
             final value = prices[key];
             if (value == null) continue;
             final parsed = double.tryParse(value.toString());
-            if (parsed != null && parsed > 0) return parsed;
+            if (parsed != null && parsed > 0) {
+              if (id.isNotEmpty) {
+                _scryfallPriceCache[cacheKey] = (
+                  at: DateTime.now(),
+                  price: parsed,
+                );
+              }
+              return parsed;
+            }
           }
         }
       }
@@ -277,7 +331,9 @@ class PriceService {
     Object? lastError;
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        lastResponse = await http.get(Uri.parse(url));
+        lastResponse = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 6));
         lastError = null;
         if (lastResponse.statusCode < 500) return lastResponse;
       } catch (error) {

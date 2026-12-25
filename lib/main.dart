@@ -2098,7 +2098,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
           'finish': (data['finish'] ?? '').toString(),
         });
       }
-      await Future.delayed(const Duration(milliseconds: 120));
+      await Future.delayed(const Duration(milliseconds: 180));
     }
 
     _priceWorkerRunning = false;

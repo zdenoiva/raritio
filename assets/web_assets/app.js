@@ -4870,9 +4870,21 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
     lastPriceRefresh = now;
 
     const uniqueCards = new Map();
+    const autoPriceMaxAge = 6 * 60 * 60 * 1000;
     state.binders.forEach(binder => {
         binder.cards.forEach(card => {
             if (!card || !card.id) return;
+            // Automatic startup refresh: skip cards whose price was fetched
+            // recently, so reopening the app with a big binder does not fire
+            // dozens of Scryfall requests and trigger an IP rate limit.
+            if (!force) {
+                const updatedAt = Date.parse(String(card.lastUpdated || ''));
+                if (Number.isFinite(updatedAt) &&
+                    now - updatedAt < autoPriceMaxAge &&
+                    Number(card.currentPrice) > 0) {
+                    return;
+                }
+            }
             const key = cardKey(card);
             if (!uniqueCards.has(key)) {
                 uniqueCards.set(key, card);
