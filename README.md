@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **0.8.0** (beta)
+- **0.8.1** (beta)
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -34,7 +34,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Skenovanie kariet
 
-1. Skener beží automaticky: snímky kamery sa spracúvajú v izoláte a ML Kit číta iba pás s názvom (podľa najväčšieho písma, bez viet pravidiel ako Tera) a spodnú lištu karty.
+1. Skener beží automaticky: snímky kamery sa spracúvajú v izoláte, karta sa oreže podľa rámika a ML Kit číta iba zväčšený pás s názvom (podľa najväčšieho písma, bez viet pravidiel ako Tera) a zväčšený spodok karty. Výsledok živého čítania sa použije hneď, vizuál sa spustí iba pri neistej zhode.
 2. Keď sa dvakrát po sebe prečíta rovnaký názov + číslo, snímka sa zamrzne, karta sa oreže na 95 % šírky (pomer 2,5 : 3,5) a vyhľadá sa.
 3. Spodná lišta (zväčšená na 1600 px, odtiene sivej) dá číslo `030/131` a kód setu `PRE`; hľadanie používa presnú zhodu `localId` a set (žiadne zámeny 030 vs 130).
 4. Spúšť je poistka na ručné odfotenie (a na galériu); obrazovka skenera je zamknutá na výšku.

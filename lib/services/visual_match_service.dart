@@ -283,13 +283,20 @@ class VisualMatchService {
   static const double _frameCenterY = 0.46;
 
   /// Returns the closest catalogue cards for a card image, best first.
-  Future<List<VisualMatch>> matchFile(String path, {int limit = 6}) async {
+  /// [fullCard] means the image is already cropped to just the card (live
+  /// scanner), so it is fed to DINOv2 as-is instead of inner frame crops.
+  Future<List<VisualMatch>> matchFile(
+    String path, {
+    int limit = 6,
+    bool fullCard = false,
+  }) async {
     if (!isReady) return const [];
     try {
       // Decode once and build the normalized model inputs off the UI thread.
       final prepared = await Isolate.run(
         () => _prepareQueriesTask(<String, dynamic>{
           'path': path,
+          'fullCard': fullCard,
         }),
       );
       if (prepared == null || prepared.isEmpty) return const [];
@@ -385,12 +392,15 @@ List<Float32List>? _prepareQueriesTask(Map<String, dynamic> args) {
     const stdB = VisualMatchService._stdB;
     const size = VisualMatchService._size;
     final path = args['path'] as String;
+    final fullCard = args['fullCard'] == true;
     final bytes = File(path).readAsBytesSync();
     final photo = img.decodeImage(bytes);
     if (photo == null) return null;
 
-    const scales = VisualMatchService._photoScales;
-    final centerY = VisualMatchService._frameCenterY;
+    final scales = fullCard
+        ? const <double>[1.0]
+        : VisualMatchService._photoScales;
+    final centerY = fullCard ? 0.5 : VisualMatchService._frameCenterY;
     final plane = size * size;
     final result = <Float32List>[];
     for (final scale in scales) {

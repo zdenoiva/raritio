@@ -22,6 +22,7 @@ class BridgeService {
     bool cropToFrame = true,
     double widthFraction = 0.95,
     bool keepCrop = false,
+    bool tightCard = false,
   }) async {
     File? cropFile;
     File? grayFile;
@@ -32,6 +33,7 @@ class BridgeService {
         final prepared = await _scanImageService.prepareImages(
           path,
           widthFraction: widthFraction,
+          tightCard: tightCard,
         );
         if (prepared != null) {
           cropJpeg = prepared.cropJpeg;

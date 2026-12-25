@@ -21,14 +21,19 @@ void main() {
       width: width,
       height: height,
       rotationDegrees: 90,
+      cardLeft: 0.18,
+      cardTop: 0.22,
+      cardRight: 0.82,
+      cardBottom: 0.70,
     );
     expect(prepared, isNotNull);
-    expect(prepared!.nameWidth, greaterThanOrEqualTo(1200));
+    expect(prepared!.nameWidth, 1400);
     expect(prepared.stripWidth, 1600);
     final frame = img.decodeImage(prepared.frameJpeg);
     expect(frame, isNotNull);
-    expect(frame!.width, height);
-    expect(frame.height, width);
+    // The live frame is now a tight card crop (portrait, taller than wide).
+    expect(frame!.width, 1100);
+    expect(frame.height, greaterThan(frame.width));
     expect(img.decodeImage(prepared.nameJpeg), isNotNull);
     expect(img.decodeImage(prepared.stripJpeg), isNotNull);
   });

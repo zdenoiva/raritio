@@ -40,12 +40,14 @@ class ScanImageService {
   Future<ScanPreparation?> prepareImages(
     String path, {
     double widthFraction = 0.95,
+    bool tightCard = false,
   }) async {
     try {
       final map = await Isolate.run(
         () => _prepareImagesTask(<String, dynamic>{
           'path': path,
           'widthFraction': widthFraction,
+          'tightCard': tightCard,
         }),
       );
       if (map == null) return null;
@@ -69,52 +71,74 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
   try {
     final path = args['path'] as String;
     final widthFraction = (args['widthFraction'] as num).toDouble();
+    final tightCard = args['tightCard'] == true;
 
     final bytes = File(path).readAsBytesSync();
     final decoded = img.decodeImage(bytes);
     if (decoded == null) return null;
     final oriented = img.bakeOrientation(decoded);
-    final rect = _cardRect(oriented.width, oriented.height, widthFraction);
-    final card = img.copyCrop(
-      oriented,
-      x: rect.x,
-      y: rect.y,
-      width: rect.width,
-      height: rect.height,
-    );
 
-    var ocrCrop = card;
-    if (ocrCrop.width > 1600) {
-      ocrCrop = img.copyResize(
-        ocrCrop,
-        width: 1600,
-        interpolation: img.Interpolation.average,
+    var ocrCrop = oriented;
+    late int stripTop;
+    late int stripBottom;
+
+    if (tightCard) {
+      // The live scanner already cropped the card; use the whole image for
+      // OCR and read the bottom edge for number + set code.
+      if (ocrCrop.width > 1600) {
+        ocrCrop = img.copyResize(
+          ocrCrop,
+          width: 1600,
+          interpolation: img.Interpolation.average,
+        );
+      }
+      stripTop = (ocrCrop.height * 0.78).round().clamp(
+        0,
+        ocrCrop.height - 1,
+      );
+      stripBottom = ocrCrop.height;
+    } else {
+      final rect = _cardRect(oriented.width, oriented.height, widthFraction);
+      final card = img.copyCrop(
+        oriented,
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+      );
+      ocrCrop = card;
+      if (ocrCrop.width > 1600) {
+        ocrCrop = img.copyResize(
+          ocrCrop,
+          width: 1600,
+          interpolation: img.Interpolation.average,
+        );
+      }
+
+      // The crop is 95 % of the photo width. The card inside the scan frame
+      // is centered at 46 % of the screen height, which lands at different
+      // relative heights inside this crop depending on the photo aspect:
+      //  * 16:9 camera frames -> the crop is shorter than the photo, the card
+      //    bottom sits around 72-90 % of the crop height,
+      //  * 4:3 photos -> the crop spans the full photo height, card bottom
+      //    sits around 60-84 % of the crop height.
+      // Sampling the wrong band used to read the table below the card.
+      final cropHeightFraction = rect.height / oriented.height;
+      final bandStart = cropHeightFraction >= 0.9 ? 0.60 : 0.70;
+      final bandEnd = cropHeightFraction >= 0.9 ? 0.84 : 0.92;
+      stripTop = (ocrCrop.height * bandStart).round().clamp(
+        0,
+        ocrCrop.height - 1,
+      );
+      stripBottom = (ocrCrop.height * bandEnd).round().clamp(
+        stripTop + 1,
+        ocrCrop.height,
       );
     }
     final cropJpeg = img.encodeJpg(ocrCrop, quality: 90);
 
     // Bottom strip with the collector number and printed set code, read from
     // the already cropped card (no second decode of the full photo).
-    //
-    // The crop is 95 % of the photo width. The card inside the scan frame is
-    // centered at 46 % of the screen height, which lands at different relative
-    // heights inside this crop depending on the photo aspect:
-    //  * 16:9 camera frames -> the crop is shorter than the photo, the card
-    //    bottom sits around 72-90 % of the crop height,
-    //  * 4:3 photos -> the crop spans the full photo height, card bottom sits
-    //    around 60-84 % of the crop height.
-    // Sampling the wrong band used to read the table below the card.
-    final cropHeightFraction = rect.height / oriented.height;
-    final bandStart = cropHeightFraction >= 0.9 ? 0.60 : 0.70;
-    final bandEnd = cropHeightFraction >= 0.9 ? 0.84 : 0.92;
-    final stripTop = (ocrCrop.height * bandStart).round().clamp(
-      0,
-      ocrCrop.height - 1,
-    );
-    final stripBottom = (ocrCrop.height * bandEnd).round().clamp(
-      stripTop + 1,
-      ocrCrop.height,
-    );
     var strip = img.copyCrop(
       ocrCrop,
       x: 0,

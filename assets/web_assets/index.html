@@ -4515,7 +4515,94 @@
             }
         }
 
-    </style>
+        /* Long-press delete on card tiles + remove-copies dialog */
+    .card-item {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .card-trash-btn {
+        display: none;
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        z-index: 30;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: #dc2626;
+        color: #fff;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    }
+    .card-item.delete-reveal .card-trash-btn {
+        display: flex;
+    }
+    .card-item.delete-reveal {
+        outline: 2px solid #ef4444;
+        outline-offset: -2px;
+    }
+    .remove-copies-sheet {
+        max-width: 420px;
+        width: calc(100% - 32px);
+    }
+    .remove-copies-sub {
+        color: var(--text-muted);
+        font-size: 0.88rem;
+        margin: 4px 0 14px;
+        line-height: 1.45;
+    }
+    .remove-copy-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 12px 0 16px;
+    }
+    .remove-copy-option {
+        flex: 1 1 72px;
+        min-width: 72px;
+        padding: 14px 8px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        font-weight: 800;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+    .remove-copy-option.active {
+        border-color: var(--accent, #E8C967);
+        background: rgba(232, 201, 103, 0.16);
+        color: var(--accent, #E8C967);
+    }
+    .remove-slider-wrap {
+        margin: 8px 0 16px;
+    }
+    .remove-slider-value {
+        font-size: 1.7rem;
+        font-weight: 900;
+        color: var(--accent, #E8C967);
+        text-align: center;
+        margin-bottom: 4px;
+    }
+    #remove-copies-slider {
+        width: 100%;
+        height: 36px;
+        accent-color: var(--accent, #E8C967);
+    }
+    .remove-copies-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+    }
+    .remove-copies-actions button {
+        flex: 1;
+    }
+</style>
 </head>
 <body>
     <header class="top-header">
@@ -4868,7 +4955,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.0</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.1</span></p>
         </div>
     </div>
 
@@ -4944,6 +5031,27 @@
                 <button class="close-btn" onclick="closeSortPicker()" aria-label="Zavrieť">✕</button>
             </div>
             <div id="sort-options" class="sort-options"></div>
+        </div>
+    </div>
+
+    <!-- Remove Copies Modal -->
+    <div id="remove-copies-modal" class="modal-overlay" onclick="closeRemoveCopiesModal(event)">
+        <div class="modal-content remove-copies-sheet" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Odobrať kartu</h2>
+                <button class="close-btn" onclick="closeRemoveCopiesModal()">×</button>
+            </div>
+            <p id="remove-copies-sub" class="remove-copies-sub"></p>
+            <div id="remove-copies-options" class="remove-copy-options"></div>
+            <div id="remove-slider-wrap" class="remove-slider-wrap" style="display:none;">
+                <div id="remove-copies-value" class="remove-slider-value">1 ks</div>
+                <input id="remove-copies-slider" type="range" min="1" max="1" step="1" value="1"
+                       oninput="selectRemoveCount(this.value)">
+            </div>
+            <div class="remove-copies-actions">
+                <button type="button" class="btn-secondary" onclick="closeRemoveCopiesModal()">Zrušiť</button>
+                <button type="button" class="btn-danger" id="remove-copies-confirm" onclick="confirmRemoveCopies()">Odobrať 1 ks</button>
+            </div>
         </div>
     </div>
 

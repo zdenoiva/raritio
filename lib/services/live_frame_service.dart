@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// One prepared live-camera frame: the upright full frame (used to freeze the
-/// scan) plus tight bands around the card title and the bottom strip, which
-/// are the only regions ML Kit has to read while scanning.
+/// One prepared live-camera frame: a tight card image (used to freeze the
+/// scan and for visual matching) plus zoomed bands for the card title and the
+/// bottom edge (collector number + set code).
 class LiveFramePrepared {
   const LiveFramePrepared({
     required this.frameJpeg,
@@ -38,13 +38,24 @@ class LiveFramePrepared {
   }
 }
 
-/// Turns a raw camera stream frame (NV21 luminance) into upright OCR bands.
+/// Turns a raw camera stream frame (NV21 luminance) into an upright card crop
+/// and zoomed title / bottom OCR bands.
+///
+/// [cardLeft], [cardTop], [cardRight], [cardBottom] are normalized (0..1)
+/// coordinates of the scan frame inside the upright camera image, computed by
+/// the scanner from the on-screen frame rect. Without them a central frame
+/// estimate is used.
+///
 /// Runs in a background isolate so the preview stays smooth.
 Future<LiveFramePrepared?> prepareLiveFrame({
   required Uint8List luminance,
   required int width,
   required int height,
   required int rotationDegrees,
+  double? cardLeft,
+  double? cardTop,
+  double? cardRight,
+  double? cardBottom,
 }) async {
   if (width <= 0 || height <= 0 || luminance.length < width * height) {
     return null;
@@ -56,6 +67,10 @@ Future<LiveFramePrepared?> prepareLiveFrame({
         'width': width,
         'height': height,
         'rotation': rotationDegrees,
+        'left': cardLeft,
+        'top': cardTop,
+        'right': cardRight,
+        'bottom': cardBottom,
       }),
     );
     if (map == null) return null;
@@ -82,14 +97,37 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
     final upright = rotation == 0
         ? gray
         : img.copyRotate(gray, angle: rotation.toDouble());
-    final frameJpeg = img.encodeJpg(upright, quality: 78);
 
-    // The scan frame is centered at 46% of the screen height and spans about
-    // 15%..77% of the height, so the title sits around 15-38% and the
-    // collector number line around 62-80%.
-    final nameCrop = _cropFraction(upright, 0.08, 0.14, 0.92, 0.38);
-    var nameImage = nameCrop;
-    final nameTarget = 1200;
+    // Card region in the upright frame. The scanner passes the exact frame
+    // position; the fallback matches a typical 20:9 portrait screen.
+    var left = _doubleArg(args['left'], 0.17);
+    var top = _doubleArg(args['top'], 0.20);
+    var right = _doubleArg(args['right'], 0.83);
+    var bottom = _doubleArg(args['bottom'], 0.72);
+    if (right - left < 0.1 || bottom - top < 0.1) {
+      left = 0.17;
+      top = 0.20;
+      right = 0.83;
+      bottom = 0.72;
+    }
+
+    final card = _cropNormalized(upright, left, top, right, bottom);
+    var frameImage = card;
+    final frameTarget = 1100;
+    if (frameImage.width < frameTarget) {
+      frameImage = img.copyResize(
+        frameImage,
+        width: frameTarget,
+        interpolation: img.Interpolation.cubic,
+      );
+    }
+    final frameJpeg = img.encodeJpg(frameImage, quality: 88);
+
+    // Title sits in the top third of the card. Read only that band, upscaled
+    // generously so ML Kit gets large, clean letters (no table background).
+    final nameBand = _cropNormalized(frameImage, 0.02, 0.03, 0.98, 0.32);
+    var nameImage = nameBand;
+    final nameTarget = 1400;
     if (nameImage.width < nameTarget) {
       nameImage = img.copyResize(
         nameImage,
@@ -100,8 +138,9 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
     nameImage = _stretchContrast(nameImage);
     final nameJpeg = img.encodeJpg(nameImage, quality: 92);
 
-    final stripCrop = _cropFraction(upright, 0.08, 0.62, 0.92, 0.80);
-    var stripImage = stripCrop;
+    // Collector number, set code and illustrator live in the bottom ~22 %.
+    final stripBand = _cropNormalized(frameImage, 0.02, 0.76, 0.98, 0.99);
+    var stripImage = stripBand;
     final stripTarget = 1600;
     if (stripImage.width < stripTarget) {
       stripImage = img.copyResize(
@@ -127,7 +166,12 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
   }
 }
 
-img.Image _cropFraction(
+double _doubleArg(dynamic value, double fallback) {
+  if (value is num) return value.toDouble();
+  return fallback;
+}
+
+img.Image _cropNormalized(
   img.Image source,
   double left,
   double top,

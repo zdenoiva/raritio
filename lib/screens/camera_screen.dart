@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
@@ -59,7 +60,15 @@ class CameraScreen extends StatefulWidget {
   /// Used by the custom-card-photo flow. It only takes a photo and returns it
   /// without running recognition or showing the card suggestion sheet.
   final bool captureOnly;
-  final Future<ScanRecognition> Function(String path, String game)? onRecognize;
+  final Future<ScanRecognition> Function(
+    String path,
+    String game, {
+    bool tightCard,
+    String? liveQuery,
+    String? liveSetCode,
+    String? liveLanguage,
+  })?
+  onRecognize;
   final Future<Map<String, dynamic>?> Function(Map<String, dynamic> card)?
   onResolveDetails;
   final Future<bool> Function(Map<String, dynamic> card)? onAdd;
@@ -102,7 +111,10 @@ class _CameraScreenState extends State<CameraScreen> {
   String? _liveHint;
   String _liveStableKey = '';
   int _liveStableCount = 0;
+  String _liveStableNameKey = '';
+  int _liveStableNameCount = 0;
   Uint8List? _lastLiveFrameJpeg;
+  Size? _screenSize;
 
   @override
   void initState() {
@@ -292,6 +304,8 @@ class _CameraScreenState extends State<CameraScreen> {
     _liveStreaming = false;
     _liveStableKey = '';
     _liveStableCount = 0;
+    _liveStableNameKey = '';
+    _liveStableNameCount = 0;
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
     try {
@@ -322,9 +336,62 @@ class _CameraScreenState extends State<CameraScreen> {
     // before handing it to the background isolate.
     final luminance = Uint8List(expected);
     luminance.setRange(0, expected, plane.bytes);
+    final rotation = controller.description.sensorOrientation;
+    final uprightWidth = rotation % 180 == 0 ? width : height;
+    final uprightHeight = rotation % 180 == 0 ? height : width;
+    final screen = _screenSize;
+    final cardRect = screen == null
+        ? null
+        : _liveCardRectNorm(screen, uprightWidth, uprightHeight);
     _liveBusy = true;
     unawaited(
-      _processLiveFrame(luminance, width, height, controller),
+      _processLiveFrame(luminance, width, height, controller, cardRect),
+    );
+  }
+
+  /// Normalized position of the on-screen scan frame inside the upright
+  /// camera stream frame, accounting for the BoxFit.cover preview crop.
+  ({double left, double top, double right, double bottom}) _liveCardRectNorm(
+    Size screen,
+    int imageWidth,
+    int imageHeight,
+  ) {
+    final frame = _scanFrameRect(screen);
+    final scale = math.max(
+      screen.width / imageWidth,
+      screen.height / imageHeight,
+    );
+    final displayedWidth = imageWidth * scale;
+    final displayedHeight = imageHeight * scale;
+    final offsetX = (displayedWidth - screen.width) / 2;
+    final offsetY = (displayedHeight - screen.height) / 2;
+    var left = (frame.left + offsetX) / displayedWidth;
+    var top = (frame.top + offsetY) / displayedHeight;
+    var right = (frame.right + offsetX) / displayedWidth;
+    var bottom = (frame.bottom + offsetY) / displayedHeight;
+    // A tiny margin so a card a little off inside the frame still keeps its
+    // title and collector number inside the zoomed bands.
+    final width = right - left;
+    final height = bottom - top;
+    left = (left - width * 0.03).clamp(0.0, 1.0);
+    top = (top - height * 0.02).clamp(0.0, 1.0);
+    right = (right + width * 0.03).clamp(0.0, 1.0);
+    bottom = (bottom + height * 0.02).clamp(0.0, 1.0);
+    return (left: left, top: top, right: right, bottom: bottom);
+  }
+
+  Rect _scanFrameRect(Size screen) {
+    final frameWidth = screen.width * 0.82;
+    var frameHeight = frameWidth / _cardAspect;
+    final maxHeight = screen.height * 0.62;
+    final actualWidth = frameHeight > maxHeight
+        ? maxHeight * _cardAspect
+        : frameWidth;
+    if (frameHeight > maxHeight) frameHeight = maxHeight;
+    return Rect.fromCenter(
+      center: Offset(screen.width / 2, screen.height * 0.46),
+      width: actualWidth,
+      height: frameHeight,
     );
   }
 
@@ -333,6 +400,7 @@ class _CameraScreenState extends State<CameraScreen> {
     int width,
     int height,
     CameraController controller,
+    ({double left, double top, double right, double bottom})? cardRect,
   ) async {
     try {
       final prepared = await prepareLiveFrame(
@@ -340,6 +408,10 @@ class _CameraScreenState extends State<CameraScreen> {
         width: width,
         height: height,
         rotationDegrees: controller.description.sensorOrientation,
+        cardLeft: cardRect?.left,
+        cardTop: cardRect?.top,
+        cardRight: cardRect?.right,
+        cardBottom: cardRect?.bottom,
       );
       if (prepared == null || !mounted) return;
       _lastLiveFrameJpeg = prepared.frameJpeg;
@@ -359,6 +431,8 @@ class _CameraScreenState extends State<CameraScreen> {
       if (name.isEmpty) {
         _liveStableKey = '';
         _liveStableCount = 0;
+        _liveStableNameKey = '';
+        _liveStableNameCount = 0;
         if (mounted && _liveHint != null) setState(() => _liveHint = null);
         return;
       }
@@ -379,12 +453,27 @@ class _CameraScreenState extends State<CameraScreen> {
         _liveStableKey = key;
         _liveStableCount = 1;
       }
+      final nameKey = name.toLowerCase();
+      if (nameKey == _liveStableNameKey) {
+        _liveStableNameCount += 1;
+      } else {
+        _liveStableNameKey = nameKey;
+        _liveStableNameCount = 1;
+      }
       final needed = number.isNotEmpty ? 2 : 3;
-      if (_liveStableCount >= needed &&
+      final strongReady = _liveStableCount >= needed;
+      // On very reflective cards the number may flicker between frames; a
+      // stable title for three frames still triggers the scan.
+      final nameReady = _liveStableNameCount >= 3;
+      if ((strongReady || nameReady) &&
           _liveStreaming &&
           !_processing &&
           !_resultVisible) {
-        await _triggerLiveRecognition();
+        await _triggerLiveRecognition(
+          hintText: number.isNotEmpty ? '$name $number' : name,
+          setCode: setCode,
+          language: nameResult?.language ?? 'en',
+        );
       }
     } catch (_) {
       // A single bad frame must not stop live scanning.
@@ -393,11 +482,17 @@ class _CameraScreenState extends State<CameraScreen> {
     }
   }
 
-  Future<void> _triggerLiveRecognition() async {
+  Future<void> _triggerLiveRecognition({
+    required String hintText,
+    required String setCode,
+    required String language,
+  }) async {
     final frame = _lastLiveFrameJpeg;
     if (frame == null || _processing || _resultVisible) return;
     _liveStableKey = '';
     _liveStableCount = 0;
+    _liveStableNameKey = '';
+    _liveStableNameCount = 0;
     await _stopLiveStream();
     if (!mounted) return;
     try {
@@ -409,7 +504,14 @@ class _CameraScreenState extends State<CameraScreen> {
         ),
       );
       await file.writeAsBytes(frame, flush: true);
-      await _recognizePath(file.path, temporary: true);
+      await _recognizePath(
+        file.path,
+        temporary: true,
+        tightCard: true,
+        liveQuery: hintText,
+        liveSetCode: setCode,
+        liveLanguage: language,
+      );
     } catch (_) {
       unawaited(_startLiveStream());
     }
@@ -418,6 +520,10 @@ class _CameraScreenState extends State<CameraScreen> {
   Future<void> _recognizePath(
     String path, {
     bool temporary = false,
+    bool tightCard = false,
+    String? liveQuery,
+    String? liveSetCode,
+    String? liveLanguage,
   }) async {
     final recognize = widget.onRecognize;
     if (recognize == null || !mounted) return;
@@ -438,7 +544,14 @@ class _CameraScreenState extends State<CameraScreen> {
     });
 
     try {
-      final result = await recognize(path, _game);
+      final result = await recognize(
+        path,
+        _game,
+        tightCard: tightCard,
+        liveQuery: liveQuery,
+        liveSetCode: liveSetCode,
+        liveLanguage: liveLanguage,
+      );
       if (!mounted) return;
 
       setState(() {
@@ -605,6 +718,8 @@ class _CameraScreenState extends State<CameraScreen> {
       _liveHint = null;
       _liveStableKey = '';
       _liveStableCount = 0;
+      _liveStableNameKey = '';
+      _liveStableNameCount = 0;
     });
     if (temporary && path != null) {
       try {
@@ -758,18 +873,8 @@ class _CameraScreenState extends State<CameraScreen> {
   Widget _buildCamera(BuildContext context) {
     final controller = _controller!;
     final screen = MediaQuery.sizeOf(context);
-    final frameWidth = screen.width * 0.82;
-    var frameHeight = frameWidth / _cardAspect;
-    final maxHeight = screen.height * 0.62;
-    final actualWidth = frameHeight > maxHeight
-        ? maxHeight * _cardAspect
-        : frameWidth;
-    if (frameHeight > maxHeight) frameHeight = maxHeight;
-    final frameRect = Rect.fromCenter(
-      center: Offset(screen.width / 2, screen.height * 0.46),
-      width: actualWidth,
-      height: frameHeight,
-    );
+    _screenSize = screen;
+    final frameRect = _scanFrameRect(screen);
 
     return Stack(
       fit: StackFit.expand,

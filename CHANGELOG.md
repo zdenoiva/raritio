@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1] - 2026-12-25
+
+- Odoberanie kariet priamo zo zoznamu: dlhé podržanie dlaždice zobrazí v rohu ikonu koša. Dialóg ponúkne koľko kusov odobrať – tlačidlá 1, 2, 3 (pri viac kusoch podľa počtu), a ak je kariet viac ako 5, číselný posuvník od 1 po maximálny počet.
+- Rovnaký dialóg na odobratie sa otvára aj z detailu karty (tlačidlo „Odstrániť z tohto balíka“).
+- Live skenovanie je presnejšie a rýchlejšie: karta sa oreže presne podľa rámika na obrazovke, OCR číta iba zväčšený vrch karty (názov) a spodok (číslo + kód setu), nie celú kartu.
+- Výsledok z živého čítania sa použije hneď na vyhľadanie bez druhého OCR prechodu; vizuálne overenie sa spustí iba pri neistej zhode. Pri nečitateľnom čísle stačí stabilný názov 3 snímky.
+- Ak sa kód setu prečíta chybne, hľadanie skúsi kartu nájsť aj bez neho.
+- Vizuálne porovnanie dostane presný orez karty (celú kartu bez okolia), čo zvyšuje presnosť pri odleskoch a špeciálnych vzoroch.
+
 ## [0.8.0] - 2026-12-24
 
 - Skenovanie je bez spúšte: kartu stačí držať v rámiku a appka ju rozpozná sama. Dve zhodné čítania zamrznú snímku a otvoria návrh; spúšť zostáva ako poistka a na výber z galérie.

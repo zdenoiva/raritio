@@ -682,15 +682,37 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
   Future<ScanRecognition> _recognizeScanCandidates(
     String path,
-    String game,
-  ) async {
+    String game, {
+    bool tightCard = false,
+    String? liveQuery,
+    String? liveSetCode,
+    String? liveLanguage,
+  }) async {
+    // Live scanning already read the title and collector number from the
+    // zoomed card bands. Use that text directly for an instant result when it
+    // is strong; only fall back to a full OCR pass when it is not.
+    final liveHint = (liveQuery ?? '').trim();
+    if (liveHint.isNotEmpty) {
+      final quick = await _quickLiveRecognition(
+        path: path,
+        game: game,
+        query: liveHint,
+        setCode: (liveSetCode ?? '').trim(),
+        language: (liveLanguage ?? 'en').trim(),
+      );
+      if (quick != null) return quick;
+    }
     String? cropPath;
     try {
-      var ocr = await _bridge.scanImagePath(path, keepCrop: true);
+      var ocr = await _bridge.scanImagePath(
+        path,
+        keepCrop: true,
+        tightCard: tightCard,
+      );
       cropPath = ocr?['cropPath']?.toString();
       final firstSetCode = (ocr?['setCode'] ?? '').toString().trim();
       var text = (ocr?['text'] ?? '').toString().trim();
-      if (ocr == null || text.isEmpty) {
+      if (!tightCard && (ocr == null || text.isEmpty)) {
         // One fallback on the full photo, but only when the frame crop found
         // no readable name. This keeps the normal path fast.
         final full = await _bridge.scanImagePath(path, cropToFrame: false);
@@ -704,6 +726,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         final visual = await _visualCandidates(
           cropPath ?? path,
           language: 'en',
+          fullCard: tightCard,
         );
         if (visual.isNotEmpty) {
           return ScanRecognition(
@@ -732,6 +755,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         final visual = await _visualCandidates(
           cropPath ?? path,
           language: 'en',
+          fullCard: tightCard,
         );
         if (visual.isNotEmpty) {
           return ScanRecognition(
@@ -750,7 +774,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       // If the frame crop missed the collector number, one full-image OCR
       // pass can recover it and pick the correct printing.
-      if (_queryNumber(text).isEmpty) {
+      if (!tightCard && _queryNumber(text).isEmpty) {
         final full = await _bridge.scanImagePath(path, cropToFrame: false);
         final fullText = (full?['text'] ?? '').toString().trim();
         if (full != null &&
@@ -798,7 +822,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
       // Visual fallback: confirms the exact printing when OCR lacks the name
       // or the number, and takes over when OCR found nothing useful.
       if (!strongOcr && game != 'mtg') {
-        final visual = await _visualMatches(cropPath ?? path);
+        final visual = await _visualMatches(
+          cropPath ?? path,
+          fullCard: tightCard,
+        );
         if (visual.isNotEmpty) {
           candidates = await _fuseVisual(
             ocrCandidates: candidates,
@@ -810,14 +837,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         }
       }
 
-      final finalCandidates = candidates.take(6).map((card) {
-        final result = Map<String, dynamic>.from(card);
-        final apiType = (result['cardType'] ?? '').toString();
-        result['cardType'] = apiType.isNotEmpty
-            ? apiType
-            : _cardCategory(rawText, result);
-        return result;
-      }).toList();
+      final finalCandidates = _finalizeScanCandidates(candidates, rawText);
 
       return ScanRecognition(
         query: text,
@@ -844,17 +864,97 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
+  /// Fast path for a live-scanned card: the zoomed title/number bands already
+  /// gave us a query, so no second OCR pass is needed. Returns null when the
+  /// text does not find any card (the caller then runs the full OCR pass).
+  Future<ScanRecognition?> _quickLiveRecognition({
+    required String path,
+    required String game,
+    required String query,
+    required String setCode,
+    required String language,
+  }) async {
+    try {
+      final outcome = await _findCards(
+        query: query,
+        requestedLanguage: language,
+        requestedGame: game,
+        fromOcr: true,
+        setCode: setCode,
+      );
+      var candidates = outcome.results;
+      if (candidates.isEmpty) return null;
+
+      final queryName = _queryName(query);
+      final queryNumber = _queryNumber(query);
+      final topName = queryName.isEmpty
+          ? 0.0
+          : _cardNameScore(
+              queryName,
+              (candidates.first['name'] ?? '').toString(),
+            );
+      final numberMatched =
+          queryNumber.isNotEmpty &&
+          candidates.any(
+            (card) =>
+                _numberKey((card['number'] ?? '').toString()) == queryNumber,
+          );
+      final strongOcr =
+          queryNumber.isNotEmpty && numberMatched && topName >= 0.85;
+
+      if (!strongOcr && game != 'mtg') {
+        final visual = await _visualMatches(path, fullCard: true);
+        if (visual.isNotEmpty) {
+          candidates = await _fuseVisual(
+            ocrCandidates: candidates,
+            visual: visual,
+            language: language,
+            queryName: queryName,
+            queryNumber: queryNumber,
+          );
+        }
+      }
+
+      final finalCandidates = _finalizeScanCandidates(candidates, query);
+      if (finalCandidates.isEmpty) return null;
+      return ScanRecognition(
+        query: query,
+        language: language,
+        candidates: finalCandidates,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<Map<String, dynamic>> _finalizeScanCandidates(
+    List<Map<String, dynamic>> candidates,
+    String rawText,
+  ) {
+    return candidates.take(6).map((card) {
+      final result = Map<String, dynamic>.from(card);
+      final apiType = (result['cardType'] ?? '').toString();
+      result['cardType'] = apiType.isNotEmpty
+          ? apiType
+          : _cardCategory(rawText, result);
+      return result;
+    }).toList();
+  }
+
   Future<void> _prepareVisualMatch() async {
     await _visualMatch.ensureReady();
   }
 
-  Future<List<VisualMatch>> _visualMatches(String path) async {
+  Future<List<VisualMatch>> _visualMatches(
+    String path, {
+    bool fullCard = false,
+  }) async {
     if (!_visualMatch.isReady) {
       unawaited(_visualMatch.ensureReady());
       return const [];
     }
     try {
-      return await _visualMatch.matchFile(path);
+      return await _visualMatch.matchFile(path, fullCard: fullCard);
     } catch (_) {
       return const [];
     }
@@ -863,8 +963,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
   Future<List<Map<String, dynamic>>> _visualCandidates(
     String path, {
     required String language,
+    bool fullCard = false,
   }) async {
-    final visual = await _visualMatches(path);
+    final visual = await _visualMatches(path, fullCard: fullCard);
     if (visual.isEmpty) return [];
     return _visualCards(visual, language: language);
   }
@@ -1176,6 +1277,16 @@ class _RaritioTCGState extends State<RaritioTCG> {
         usedQuery = variant;
       }
       if (bestScore >= 0.9) break;
+    }
+
+    if (results.isEmpty && setCode.isNotEmpty) {
+      // A misread or unknown printed set code must not hide the card.
+      return _findCards(
+        query: query,
+        requestedLanguage: requestedLanguage,
+        requestedGame: requestedGame,
+        fromOcr: fromOcr,
+      );
     }
 
     return (results: results, usedQuery: usedQuery);

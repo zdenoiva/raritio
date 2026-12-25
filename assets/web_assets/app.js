@@ -88,6 +88,11 @@ let lastBinderLikesAt = {};
 let lastBinderLikesSignature = {};
 let finishOptionsCardId = null;
 let finishOptionsCardKey = '';
+let deleteRevealKey = '';
+let removeCopiesTarget = null;
+let removeCopiesCount = 1;
+let suppressCardClick = false;
+let suppressClickTimer = null;
 let gradingConfigured = false;
 let pendingGradingSetupCardId = '';
 let onboardingActive = false;
@@ -1205,6 +1210,13 @@ function cardTileHtml(card, options = {}) {
                 </div>
                 ${state.settings.foilBadges && finish ? `<span class="badge-foil finish-${finishClass(finishKey)}"><span class="badge-spark">✦</span>${escapeHtml(finish)}</span>` : ''}
             </div>
+            <button type="button" class="card-trash-btn"
+                    title="Odobrať karty" aria-label="Odobrať karty"
+                    onclick="event.stopPropagation(); openRemoveDialog('${cardId}', '${entryKey}')">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
+                </svg>
+            </button>
             <div class="card-image-wrap">
                 <img loading="lazy" decoding="async" referrerpolicy="no-referrer"
                      src="${imageSource(card.imageUri)}"
@@ -3370,7 +3382,7 @@ function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
             <div class="binder-picker-title">Zaradenie do balíkov</div>
             ${renderMembershipCheckboxes(card)}
         </div>
-        <button class="btn-danger" onclick="removeCardFromBinder('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}')">Odstrániť z tohto balíka</button>
+        <button class="btn-danger" onclick="openRemoveDialog('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}')">Odstrániť z tohto balíka</button>
     `;
 
     cardModalReturnTo = null;
@@ -3460,6 +3472,145 @@ function removeCardFromBinder(cardId, entryKey = '') {
         showCardDetails(cardId, true, cardKeyValue);
     } else {
         closeCardModal();
+    }
+}
+
+function clearTileDelete() {
+    deleteRevealKey = '';
+    document.querySelectorAll('.card-item.delete-reveal').forEach(node => {
+        node.classList.remove('delete-reveal');
+    });
+}
+
+function showTileDelete(entryKey) {
+    if (!entryKey) return;
+    deleteRevealKey = entryKey;
+    suppressCardClick = true;
+    clearTimeout(suppressClickTimer);
+    suppressClickTimer = setTimeout(() => { suppressCardClick = false; }, 800);
+    document.querySelectorAll('.card-item').forEach(node => {
+        node.classList.toggle('delete-reveal', node.dataset.cardKey === entryKey);
+    });
+}
+
+function openRemoveDialog(cardId, entryKey = '') {
+    const binder = getCurrentBinder();
+    if (!binder) return;
+    const card = binder.cards.find(c => c.id === cardId && cardEntryKey(c) === entryKey) ||
+        binder.cards.find(c => c.id === cardId);
+    if (!card) return;
+    const key = cardEntryKey(card);
+    const max = cardQuantity(card);
+    removeCopiesTarget = { cardId, entryKey: key, max };
+    removeCopiesCount = 1;
+    clearTileDelete();
+
+    const sub = document.getElementById('remove-copies-sub');
+    if (sub) {
+        const variant = cardVariantLabel(card);
+        const number = card.number ? ` #${card.number}` : '';
+        sub.innerText = `${card.name}${number} · ${variant} — v balíku ${max} ks. Koľko kusov chceš odobrať?`;
+    }
+    const options = document.getElementById('remove-copies-options');
+    const sliderWrap = document.getElementById('remove-slider-wrap');
+    const slider = document.getElementById('remove-copies-slider');
+    if (max > 5) {
+        if (options) {
+            options.innerHTML = [1, 2, 3].map(n => `
+                <button type="button" class="remove-copy-option" data-remove-count="${n}"
+                        onclick="selectRemoveCount(${n})">${n} ks</button>
+            `).join('');
+        }
+        if (sliderWrap) sliderWrap.style.display = 'block';
+        if (slider) {
+            slider.min = '1';
+            slider.max = String(max);
+            slider.value = '1';
+        }
+    } else {
+        if (options) {
+            options.innerHTML = Array.from({ length: max }, (_, i) => i + 1).map(n => `
+                <button type="button" class="remove-copy-option" data-remove-count="${n}"
+                        onclick="selectRemoveCount(${n})">${n} ks</button>
+            `).join('');
+        }
+        if (sliderWrap) sliderWrap.style.display = 'none';
+    }
+    selectRemoveCount(1);
+    const modal = document.getElementById('remove-copies-modal');
+    if (modal) modal.classList.add('active');
+}
+
+function selectRemoveCount(value) {
+    const target = removeCopiesTarget;
+    if (!target) return;
+    const chosen = Math.max(1, Math.min(target.max, Math.floor(Number(value) || 1)));
+    removeCopiesCount = chosen;
+    const slider = document.getElementById('remove-copies-slider');
+    if (slider && target.max > 5) slider.value = String(chosen);
+    const valueEl = document.getElementById('remove-copies-value');
+    if (valueEl) {
+        valueEl.innerText = target.max > 5 ? `${chosen} z ${target.max} ks` : `${chosen} ks`;
+    }
+    document.querySelectorAll('#remove-copies-options .remove-copy-option').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.removeCount) === chosen);
+    });
+    const confirm = document.getElementById('remove-copies-confirm');
+    if (confirm) {
+        confirm.innerText = chosen === target.max
+            ? `Odobrať všetkých ${chosen} ks`
+            : `Odobrať ${chosen} ks`;
+    }
+}
+
+function closeRemoveCopiesModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = document.getElementById('remove-copies-modal');
+    if (modal) modal.classList.remove('active');
+    removeCopiesTarget = null;
+    removeCopiesCount = 1;
+}
+
+function confirmRemoveCopies() {
+    const target = removeCopiesTarget;
+    if (!target) return;
+    const binder = getCurrentBinder();
+    if (!binder) return;
+    const index = binder.cards.findIndex(c => cardEntryKey(c) === target.entryKey);
+    if (index < 0) {
+        closeRemoveCopiesModal();
+        return;
+    }
+    const card = binder.cards[index];
+    const amount = Math.max(1, Math.min(target.max, removeCopiesCount));
+    const remaining = cardQuantity(card) - amount;
+    if (remaining > 0) {
+        card.quantity = remaining;
+        card.lastUpdated = new Date().toISOString();
+    } else {
+        binder.cards.splice(index, 1);
+    }
+
+    cleanupOrphanData();
+    saveState();
+    renderBinderSelector();
+    renderBinder();
+    if (document.getElementById('binder-modal').classList.contains('active')) {
+        renderBinderPicker();
+    }
+    if (document.getElementById('overview-modal').classList.contains('active')) {
+        renderOverview();
+    }
+    closeRemoveCopiesModal();
+
+    if (previewCardId === target.cardId && cardModalReturnTo !== 'search') {
+        const nextCard = binder.cards.find(c => cardEntryKey(c) === target.entryKey) ||
+            binder.cards.find(c => c.id === target.cardId);
+        if (nextCard) {
+            showCardDetails(target.cardId, true, cardEntryKey(nextCard));
+        } else {
+            closeCardModal();
+        }
     }
 }
 
@@ -4920,10 +5071,13 @@ function closeCardModal(event) {
 }
 
 function closeAllModals() {
-    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal'].forEach(id => {
+    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.remove('active');
     });
+    deleteRevealKey = '';
+    removeCopiesTarget = null;
+    removeCopiesCount = 1;
     const input = document.getElementById('search-input');
     if (input) input.blur();
     editingBinderId = null;
@@ -5296,10 +5450,71 @@ function init() {
 
     const grid = document.getElementById('card-grid');
     if (grid) {
+        let longPressTimer = null;
+        let longPressStart = null;
+        const cancelLongPress = () => {
+            if (longPressTimer) clearTimeout(longPressTimer);
+            longPressTimer = null;
+            longPressStart = null;
+        };
+
+        grid.addEventListener('touchstart', event => {
+            if (event.touches.length !== 1) {
+                cancelLongPress();
+                return;
+            }
+            if (event.target.closest('.card-trash-btn') || event.target.closest('.card-reorder')) return;
+            const item = event.target.closest('.card-item');
+            if (!item) return;
+            const touch = event.touches[0];
+            longPressStart = { x: touch.clientX, y: touch.clientY, key: item.dataset.cardKey || '' };
+            if (longPressTimer) clearTimeout(longPressTimer);
+            longPressTimer = setTimeout(() => {
+                longPressTimer = null;
+                if (!longPressStart) return;
+                showTileDelete(longPressStart.key);
+                try {
+                    if (navigator.vibrate) navigator.vibrate(18);
+                } catch (_) {}
+            }, 420);
+        }, { passive: true });
+
+        grid.addEventListener('touchmove', event => {
+            if (!longPressStart) return;
+            const touch = event.touches[0];
+            if (!touch) return;
+            if (Math.hypot(
+                touch.clientX - longPressStart.x,
+                touch.clientY - longPressStart.y
+            ) > 12) {
+                cancelLongPress();
+            }
+        }, { passive: true });
+        grid.addEventListener('touchend', cancelLongPress);
+        grid.addEventListener('touchcancel', cancelLongPress);
+
+        grid.addEventListener('contextmenu', event => {
+            const item = event.target.closest('.card-item');
+            if (!item) return;
+            event.preventDefault();
+            cancelLongPress();
+            showTileDelete(item.dataset.cardKey || '');
+        });
+
         grid.addEventListener('click', event => {
             if (event.target.closest('.card-reorder')) return;
+            if (event.target.closest('.card-trash-btn')) return;
             const item = event.target.closest('.card-item');
             if (!item || !grid.contains(item)) return;
+            if (suppressCardClick) {
+                suppressCardClick = false;
+                return;
+            }
+            if (deleteRevealKey) {
+                const sameItem = item.dataset.cardKey === deleteRevealKey;
+                clearTileDelete();
+                if (sameItem) return;
+            }
             showCardDetails(item.dataset.cardId, false, item.dataset.cardKey || '');
         });
     }
