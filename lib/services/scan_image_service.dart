@@ -92,6 +92,51 @@ class ScanImageService {
       return null;
     }
   }
+
+  /// High-resolution crop of just the bottom collector line. Used as an OCR
+  /// fallback when the normal strip pass did not find the set code/number
+  /// (tiny print on basic energies and foils).
+  Future<Uint8List?> bottomLineJpeg(Uint8List cropJpeg) async {
+    try {
+      return await Isolate.run(() => _bottomLineTask(cropJpeg));
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+Uint8List? _bottomLineTask(Uint8List cropJpeg) {
+  try {
+    final decoded = img.decodeImage(cropJpeg);
+    if (decoded == null) return null;
+    final top = (decoded.height * 0.86).round().clamp(
+      0,
+      decoded.height - 1,
+    );
+    var strip = img.copyCrop(
+      decoded,
+      x: 0,
+      y: top,
+      width: decoded.width,
+      height: decoded.height - top,
+    );
+    const target = 2200;
+    if (strip.width < target) {
+      strip = img.copyResize(
+        strip,
+        width: target,
+        interpolation: img.Interpolation.cubic,
+      );
+    }
+    strip = img.adjustColor(
+      img.grayscale(strip),
+      contrast: 1.55,
+      brightness: 1.05,
+    );
+    return img.encodeJpg(strip, quality: 95);
+  } catch (_) {
+    return null;
+  }
 }
 
 Map<String, dynamic>? _rotateImagesTask(Map<String, dynamic> args) {

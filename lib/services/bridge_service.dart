@@ -190,7 +190,35 @@ class BridgeService {
     } catch (_) {
       // The strip pass is optional; the main OCR still works.
     }
-    final outcome = _buildOutcome(result, text, stripText);
+    var outcome = _buildOutcome(result, text, stripText);
+    if (outcome.number.isEmpty || outcome.setCode.isEmpty) {
+      // Tiny collector lines on basic energies / foils are sometimes missed
+      // by the normal strip pass. Try a larger, tighter bottom-line crop once
+      // before giving up on the set code / number.
+      final bottomBytes = await _scanImageService.bottomLineJpeg(cropBytes);
+      if (bottomBytes != null) {
+        final bottomFile = File('$cropPath.bottom.jpg');
+        try {
+          await bottomFile.writeAsBytes(bottomBytes, flush: true);
+          final bottomText = await _ocrService.scanText(bottomFile);
+          if (bottomText.trim().isNotEmpty) {
+            final merged = _buildOutcome(
+              result,
+              text,
+              '$stripText\n$bottomText',
+            );
+            if (merged.number.isNotEmpty || merged.setCode.isNotEmpty) {
+              outcome = merged;
+            }
+          }
+        } catch (_) {
+        } finally {
+          try {
+            if (await bottomFile.exists()) await bottomFile.delete();
+          } catch (_) {}
+        }
+      }
+    }
     return _ScanOutcome(
       result: outcome.result,
       text: outcome.text,

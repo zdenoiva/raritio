@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.13",
+    "date": "2026-12-25",
+    "changes": [
+      "Live automatické skenovanie už nečaká na čitateľný názov: ak detektor karty vidí kartu v rámiku niekoľko snímok po sebe (aj keď OCR číta len „Ancient“ alebo nič), automaticky spraví kvalitnú still snímku a spustí plný OCR pipeline. Rovnaké hlasovanie názvov ostáva pre rýchle zachytenie, keď je názov čitateľný.",
+      "Ešte robustnejšie čítanie spodnej lišty: pridaný záložný vysokorozlišovací OCR výrez spodnej časti karty (2200 px, spodných ~14 %) pri každej karte, kde bežný pásik nenašiel číslo alebo kód setu; live pásik je užší (0,86–0,995) a 1600 px.",
+      "Parser zvládne OCR rozseknutý kód setu (SV E EN 010 → SVE 010), zámenu EM/EW/EH/FN za EN v kóde setu (SVEEM 010 → SVE 010) a pri páde set cache skúsi priamy TCGdex set id (SVE → sve).",
+      "Obalové odznaky (Ancient!, Ancient™, Future, Paradox, VSTAR…) sa ignorujú aj s interpunkciou; z názvu sa odstráni prilepený odznak (Scream Tail Ancient → Scream Tail).",
+      "Pridané testy na tieto OCR tvary (68 Flutter testov, JS testy prechádzajú)."
+    ]
+  },
+  {
     "version": "0.8.12",
     "date": "2026-12-25",
     "changes": [

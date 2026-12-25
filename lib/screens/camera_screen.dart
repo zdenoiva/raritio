@@ -116,6 +116,7 @@ class _CameraScreenState extends State<CameraScreen> {
   bool _liveStreaming = false;
   bool _liveBusy = false;
   String? _liveHint;
+  int _liveCardStreak = 0;
   final List<({String name, String number, String setCode, String language, DateTime at})>
   _liveReadings = [];
   Uint8List? _lastLiveFrameJpeg;
@@ -311,6 +312,7 @@ class _CameraScreenState extends State<CameraScreen> {
   Future<void> _stopLiveStream() async {
     _liveStreaming = false;
     _liveReadings.clear();
+    _liveCardStreak = 0;
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
     try {
@@ -423,6 +425,9 @@ class _CameraScreenState extends State<CameraScreen> {
       if (prepared == null || !mounted) return;
       _lastLiveFrameJpeg = prepared.frameJpeg;
       if (!_liveStreaming || _processing || _resultVisible) return;
+      _liveCardStreak = prepared.cardDetected
+          ? _liveCardStreak + 1
+          : 0;
 
       var dir = _liveTempDir;
       if (dir == null) {
@@ -450,6 +455,19 @@ class _CameraScreenState extends State<CameraScreen> {
       if (name.isEmpty) {
         await stripFuture;
         if (mounted && _liveHint != null) setState(() => _liveHint = null);
+        // The card is physically in frame but live OCR only saw artwork /
+        // noise. Capture a still and let the full-resolution pipeline read
+        // the title and number instead of waiting forever.
+        if (_liveCardStreak >= 4 &&
+            _liveStreaming &&
+            !_processing &&
+            !_resultVisible) {
+          await _triggerLiveRecognition(
+            hintText: '',
+            setCode: '',
+            language: 'en',
+          );
+        }
         return;
       }
       final stripText = await stripFuture;
@@ -542,6 +560,18 @@ class _CameraScreenState extends State<CameraScreen> {
           setCode: chosen.setCode,
           language: chosen.language,
         );
+      } else if (_liveCardStreak >= 4 &&
+          _liveStreaming &&
+          !_processing &&
+          !_resultVisible) {
+        // Name keeps flickering (e.g. OCR alternates between title and an
+        // artwork badge). A card has been detected for several frames, so
+        // take the still photo and resolve it with the full OCR pipeline.
+        await _triggerLiveRecognition(
+          hintText: '',
+          setCode: '',
+          language: 'en',
+        );
       }
     } catch (_) {
       // A single bad frame must not stop live scanning.
@@ -565,6 +595,7 @@ class _CameraScreenState extends State<CameraScreen> {
       return;
     }
     _liveReadings.clear();
+    _liveCardStreak = 0;
     await _stopLiveStream();
     if (!mounted) return;
 
@@ -840,6 +871,7 @@ class _CameraScreenState extends State<CameraScreen> {
       _addError = null;
       _liveHint = null;
       _liveReadings.clear();
+      _liveCardStreak = 0;
     });
     if (temporary && path != null) {
       try {

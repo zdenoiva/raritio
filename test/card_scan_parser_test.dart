@@ -174,6 +174,13 @@ void main() {
     final oNumber = parser.parseSetAndStandaloneNumber('SVEEN O10');
     expect(oNumber?.setCode, 'SVE');
     expect(oNumber?.number, '010');
+    final splitCode = parser.parseSetAndStandaloneNumber('SV E EN 010');
+    expect(splitCode?.setCode, 'SVE');
+    expect(splitCode?.number, '010');
+    final confusedLang = parser.parseSetAndStandaloneNumber('SVEEM 010');
+    expect(confusedLang?.setCode, 'SVE');
+    expect(confusedLang?.number, '010');
+    expect(parser.parsePlainText('Ancient!'), isNull);
   });
 
   test('ignores a 6/6 rules-text fraction when finding the collector number', () {

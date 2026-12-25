@@ -17,6 +17,7 @@ class LiveFramePrepared {
     required this.nameHeight,
     required this.stripWidth,
     required this.stripHeight,
+    this.cardDetected = false,
   });
 
   final Uint8List frameJpeg;
@@ -26,6 +27,7 @@ class LiveFramePrepared {
   final int nameHeight;
   final int stripWidth;
   final int stripHeight;
+  final bool cardDetected;
 
   factory LiveFramePrepared.fromMap(Map<String, dynamic> map) {
     return LiveFramePrepared(
@@ -36,6 +38,7 @@ class LiveFramePrepared {
       nameHeight: map['nameHeight'] as int,
       stripWidth: map['stripWidth'] as int,
       stripHeight: map['stripHeight'] as int,
+      cardDetected: map['cardDetected'] == true,
     );
   }
 }
@@ -153,9 +156,9 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
     // Read only the bottom ~15 %: the old 24 % band included rules/flavour
     // text, which made ML Kit much slower and added noise around the tiny
     // collector line. 1400 px wide is still >2x upscale from the card crop.
-    final stripBand = _cropNormalized(frameImage, 0.02, 0.84, 0.98, 0.995);
+    final stripBand = _cropNormalized(frameImage, 0.02, 0.86, 0.98, 0.995);
     var stripImage = stripBand;
-    final stripTarget = 1400;
+    final stripTarget = 1600;
     if (stripImage.width < stripTarget) {
       stripImage = img.copyResize(
         stripImage,
@@ -176,6 +179,7 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
       'nameHeight': nameImage.height,
       'stripWidth': stripImage.width,
       'stripHeight': stripImage.height,
+      'cardDetected': quad != null,
     };
   } catch (_) {
     return null;

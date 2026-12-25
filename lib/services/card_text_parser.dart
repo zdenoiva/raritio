@@ -30,6 +30,37 @@ class CardTextParser {
     r'基础|基礎|1阶进化|1階進化|2阶进化|2階進化|物品|支援者|竞技场|競技場|能量|宝可梦|寶可夢)$',
   );
 
+  /// Artwork badges / card furniture that OCR sometimes reads as a line in
+  /// the title band. Checked after stripping punctuation so "Ancient™" or
+  /// "Ancient." is rejected too.
+  static const Set<String> _badgeWords = {
+    'ANCIENT',
+    'ANCIENTTRAIT',
+    'FUTURE',
+    'PARADOX',
+    'SINGLESTRIKE',
+    'RAPIDSTRIKE',
+    'FUSIONSTRIKE',
+    'TEAMFLARE',
+    'RADIANT',
+    'VUNION',
+    'VSTAR',
+    'VMAX',
+    'RULEBOX',
+    'BASIC',
+    'STAGE',
+    'STAGE1',
+    'STAGE2',
+    'TERA',
+    'TRAINER',
+    'SUPPORTER',
+    'ITEM',
+    'STADIUM',
+    'TOOL',
+    'ENERGY',
+    'POKEMON',
+  };
+
   /// Collector number as printed: "049/182", "TG01/TG30", "GG01/GG70", "S-P".
   /// Digit positions also accept the letters OCR confuses with digits; they
   /// are repaired in [_normalizeNumberToken].
@@ -192,7 +223,8 @@ class CardTextParser {
   /// valid set code.
   static String? _stripLanguageSuffix(String code) {
     if (code.length >= 4) {
-      for (final mark in _languageMarks) {
+      // EM / EW / EH / FN are common OCR misreads of the EN language mark.
+      for (final mark in <String>{..._languageMarks, 'EM', 'EW', 'EH', 'FN'}) {
         if (code.length > mark.length + 1 && code.endsWith(mark)) {
           final prefix = code.substring(0, code.length - mark.length);
           if (_validSetCode(prefix)) return prefix;
@@ -200,6 +232,25 @@ class CardTextParser {
       }
     }
     return _validSetCode(code) ? code : null;
+  }
+
+  /// Repairs a set code split by OCR into single letters ("SV E EN 010" ->
+  /// "SVE EN 010"). A one-letter token is attached to the previous all-letter
+  /// token, which is how the tiny SVE / PRE logo gets misread.
+  static String _joinSplitCodeTokens(String normalized) {
+    final tokens = normalized.split(' ');
+    final out = <String>[];
+    for (final token in tokens) {
+      if (token.length == 1 &&
+          RegExp(r'^[A-Z]$').hasMatch(token) &&
+          out.isNotEmpty &&
+          RegExp(r'^[A-Z]{1,4}$').hasMatch(out.last)) {
+        out[out.length - 1] = '${out.last}$token';
+      } else {
+        out.add(token);
+      }
+    }
+    return out.join(' ');
   }
 
   /// Set code + standalone collector number without a "/total" part.
@@ -230,25 +281,31 @@ class CardTextParser {
       }
     }
 
-    // "SVE EN 014", "MEE 014", "SV7a 014", "SVEEN O10" and OCR'ed
-    // "SVEEN J014". A stray one-letter prefix before the number is ignored.
-    final separated = RegExp(
-      r'(?:^|\s)([A-Z]{2,5}[0-9]?[A-Z]?)\s+'
-      r'(?:(?:[A-Z]{2,3})\s+)?'
-      r'(?:[A-HJ-NP-Z](?=[0-9OoIl|]{2,4}(?=\s|$)))?'
-      r'([0-9OoIl|]{1,4})(?=\s|$)',
-    );
-    for (final match in separated.allMatches(normalized)) {
-      consider(match.group(1)!, match.group(2)!);
+    void scan(String source) {
+      // "SVE EN 014", "MEE 014", "SV7a 014", "SVEEN O10" and OCR'ed
+      // "SVEEN J014". A stray one-letter prefix before the number is ignored.
+      final separated = RegExp(
+        r'(?:^|\s)([A-Z]{2,5}[0-9]?[A-Z]?)\s+'
+        r'(?:(?:[A-Z]{2,3})\s+)?'
+        r'(?:[A-HJ-NP-Z](?=[0-9OoIl|]{2,4}(?=\s|$)))?'
+        r'([0-9OoIl|]{1,4})(?=\s|$)',
+      );
+      for (final match in separated.allMatches(source)) {
+        consider(match.group(1)!, match.group(2)!);
+      }
+
+      // "SVE014" or "SVE O10" (set code and number glued by OCR).
+      final glued = RegExp(
+        r'(?:^|\s)([A-Z]{2,5})([0-9OoIl|]{1,4})(?=\s|$)',
+      );
+      for (final match in glued.allMatches(source)) {
+        consider(match.group(1)!, match.group(2)!);
+      }
     }
 
-    // "SVE014" or "SVE O10" (set code and number glued by OCR).
-    final glued = RegExp(
-      r'(?:^|\s)([A-Z]{2,5})([0-9OoIl|]{1,4})(?=\s|$)',
-    );
-    for (final match in glued.allMatches(normalized)) {
-      consider(match.group(1)!, match.group(2)!);
-    }
+    scan(normalized);
+    final joined = _joinSplitCodeTokens(normalized);
+    if (joined != normalized) scan(joined);
     return result ?? fallback;
   }
 
@@ -505,6 +562,13 @@ class CardTextParser {
     final text = raw.trim();
     if (text.isEmpty) return true;
     final upper = text.toUpperCase();
+    final lettersOnly = upper.replaceAll(RegExp(r'[^A-Z]'), '');
+    if (lettersOnly.isNotEmpty &&
+        lettersOnly.length <= 16 &&
+        text.length <= 24 &&
+        _badgeWords.contains(lettersOnly)) {
+      return true;
+    }
 
     // Card type / stage labels.
     if (RegExp(
@@ -591,6 +655,16 @@ class CardTextParser {
     // A bare 2-3 digit number after the name is an HP value that OCR glued
     // to the name ("Jolteon ex 260").
     name = name.replaceAll(RegExp(r'\s+\d{2,3}\s*$'), '');
+
+    // Remove trailing artwork badge words glued to the title by OCR
+    // ("Scream Tail Ancient" -> "Scream Tail").
+    name = name.replaceAll(
+      RegExp(
+        r'\s+(?:Ancient|Future|Paradox|Radiant|VSTAR|VMAX|Rule\s*Box)\s*$',
+        caseSensitive: false,
+      ),
+      '',
+    );
 
     // Remove leading stage labels.
     name = name.replaceAll(

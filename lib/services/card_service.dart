@@ -123,6 +123,12 @@ class CardService {
     for (final entry in info.entries) {
       if ((entry.value['abbreviation'] ?? '') == wanted) return entry.key;
     }
+    // Some sets (e.g. SVE) use their printed abbreviation as the TCGdex id.
+    final lower = wanted.toLowerCase();
+    if (info.containsKey(lower)) return lower;
+    if (info.isEmpty && RegExp(r'^[a-z0-9]{2,5}$').hasMatch(lower)) {
+      return lower;
+    }
     return null;
   }
 
