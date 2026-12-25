@@ -1,14 +1,15 @@
 {
-  "version": "0.8.11",
-  "versionCode": 811,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.11/raritio-0.8.11.apk",
-  "sha256": "4104faf01afa40c11a01739ec0eae0c162533e8bdacffa6d6a1c8be370bda834",
-  "size": 170119024,
-  "publishedAt": "2026-12-25T15:46:02Z",
+  "version": "0.8.12",
+  "versionCode": 812,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.12/raritio-0.8.12.apk",
+  "sha256": "3cae609ea7e9c978fb530b827a917d3c43f030ae18216017415d0a4f32b0c5e8",
+  "size": 170136056,
+  "publishedAt": "2026-12-25T15:55:42Z",
   "changelog": [
-    "Opravené hľadanie základných energií (`Basic Fire Energy #010`, `Basic Fighting Energy #014`, SVE): regex na číslo tvaru `123/456` omylom bral časť copyrightu `Nintendo/Creatures` ako `endo/Creature`, takže sa skutočné samostatné číslo `SVE EN 010/014` vôbec nespracovalo. Pridané hranice tokenov a kontrola plausibility čísla; standalone parser zvládne aj OCR zámeny `O10`/`J014`.",
-    "Do okna **Popis karty** pribudlo tlačidlo **Preložiť do slovenčiny**: text karty (MTG oracle/flavor text aj obe strany multi-face kariet, Pokémon efekty schopností/útokov/pravidlá) sa preloží strojovým prekladom a zobrazí v slovenčine; dá sa prepínať medzi prekladom a originálom.",
-    "Do testovacej sady pribudli fotky `Basic Fire Energy - 010 - Normal - 20261225_162518.jpg` a `Basic Fighting Energy - 014 - Normal - 20261225_162514.jpg`.",
-    "Pridané testy na ochranu proti falošnému `/` číslu z copyrightu a OCR tvary čísel (66 Flutter testov, JS testy prechádzajú)."
+    "Automatické live rozpoznávanie je odolnejšie voči blikajúcemu OCR: namiesto dvoch striktne po sebe idúcich rovnakých snímok sa hlasuje nad poslednými ~3 sekundami. Dva zhodné názvy (aj keď sa číslo medzitým neprečíta alebo zmení) už spustia zachytenie; ak bolo v niektorom čítaní číslo, použije sa.",
+    "Parser už neberie označenia v obrázku ako názov karty (`Ancient`, `Future`, `Paradox`, `Single Strike`, `Rapid Strike`, `Fusion Strike`, `Radiant`, `VSTAR`, `VMAX`, `Rule Box` a pod.). `parsePlainText` už nevráti samotný junk text, takže live skener nehľadá napr. „Ancient“ namiesto „Scream Tail“.",
+    "Kliknutím na názov karty v jej detaile sa názov skopíruje do schránky (s krátkym potvrdením „Názov karty skopírovaný.“).",
+    "Do testovacej sady pribudla fotka `Scream Tail - 042-131 - Normal - 20261225_163417.jpg`.",
+    "Pridané testy na `Ancient`/`Future` badge a čistý parser (68 Flutter testov, JS testy prechádzajú)."
   ]
 }
