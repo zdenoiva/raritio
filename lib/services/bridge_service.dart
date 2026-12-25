@@ -29,6 +29,7 @@ class BridgeService {
     File? stripFile;
     try {
       Uint8List? cropJpeg;
+      var cropTight = false;
       if (cropToFrame) {
         final prepared = await _scanImageService.prepareImages(
           path,
@@ -37,6 +38,7 @@ class BridgeService {
         );
         if (prepared != null) {
           cropJpeg = prepared.cropJpeg;
+          cropTight = prepared.tight;
           cropFile = File('$path.crop.jpg');
           await cropFile.writeAsBytes(prepared.cropJpeg, flush: true);
           stripFile = File('$path.strip.jpg');
@@ -108,6 +110,7 @@ class BridgeService {
         'stripText': stripText,
         'setCode': setCode,
         'number': number,
+        'cropTight': cropTight,
         if (keepCrop && cropFile != null) 'cropPath': cropFile.path,
       };
     } catch (e) {

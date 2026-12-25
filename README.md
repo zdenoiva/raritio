@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **0.8.2** (beta)
+- **0.8.3** (beta)
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -34,9 +34,9 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Skenovanie kariet
 
-1. Skener beží automaticky: snímky kamery sa spracúvajú v izoláte, karta sa oreže podľa rámika a ML Kit číta iba zväčšený pás s názvom (podľa najväčšieho písma, bez viet pravidiel ako Tera) a zväčšený spodok karty. Výsledok živého čítania sa použije hneď, vizuál sa spustí iba pri neistej zhode.
-2. Keď sa dvakrát po sebe prečíta rovnaký názov + číslo, snímka sa zamrzne, karta sa oreže na 95 % šírky (pomer 2,5 : 3,5) a vyhľadá sa.
-3. Spodná lišta (zväčšená na 1600 px, odtiene sivej) dá číslo `030/131` a kód setu `PRE`; hľadanie používa presnú zhodu `localId` a set (žiadne zámeny 030 vs 130).
+1. Skener beží automaticky: farebné snímky kamery sa spracúvajú v izoláte, karta sa nájde podľa farebných hrán okolo rámika a perspektívne sa vyrovná (homografia) na obdĺžnik 2,5 : 3,5 bez stola.
+2. ML Kit číta iba zväčšený pás s názvom (podľa najväčšieho písma, bez viet pravidiel ako Tera) a zväčšený spodok karty. Po stabilnom čítaní appka sama spraví kvalitnú snímku s autofocusom (ako spúšť) a kartu vyhľadá.
+3. Spodná lišta dá číslo `030/131` a kód setu `PRE`; hľadanie používa presnú zhodu `localId` a set (žiadne zámeny 030 vs 130). Ak sa kód setu prečíta chybne, skúsi to bez neho.
 4. Spúšť je poistka na ručné odfotenie (a na galériu); obrazovka skenera je zamknutá na výšku.
 5. Záložné **vizuálne rozpoznávanie**: DINOv2-small (ONNX) + index všetkých ~22 000 anglických kariet TCGdexu. Model a index (~33 MB) sa stiahnu raz na pozadí a počítajú v izoláte; pri silnom OCR sa vizuál nespúšťa. Index sa dá prestavať cez `tool/build_visual_index.py`.
 6. Rovnaká karta s rovnakým prevedením sa pridaním počíta ako ďalší kus (×2, ×3…). Prevedenia (Normal, Holo, Reverse Holo, Poké Ball / Master Ball reverse, Etched, MTG Normal / Foil / Etched) sú oddelené položky.

@@ -17,7 +17,7 @@ void main() {
       }
     }
     final prepared = await prepareLiveFrame(
-      luminance: luminance,
+      nv21: luminance,
       width: width,
       height: height,
       rotationDegrees: 90,
@@ -32,8 +32,9 @@ void main() {
     final frame = img.decodeImage(prepared.frameJpeg);
     expect(frame, isNotNull);
     // The live frame is now a tight card crop (portrait, taller than wide).
-    expect(frame!.width, 1100);
+    expect(frame!.width, 700);
     expect(frame.height, greaterThan(frame.width));
+    expect(frame.getPixel(frame.width ~/ 2, frame.height ~/ 2).r, greaterThan(10));
     expect(img.decodeImage(prepared.nameJpeg), isNotNull);
     expect(img.decodeImage(prepared.stripJpeg), isNotNull);
   });
@@ -91,14 +92,16 @@ void main() {
         y2: top + cardHeight,
         color: img.ColorRgb8(235, 235, 235),
       );
-      // Collector number line near the bottom edge of the card.
-      final bandTop = top + cardHeight - (cardHeight * 0.06).round();
+      // Collector number line near the bottom edge of the card (with a small
+      // white border below, like real cards have).
+      final bandTop = top + cardHeight - (cardHeight * 0.10).round();
+      final bandBottom = top + cardHeight - (cardHeight * 0.03).round();
       img.fillRect(
         photo,
         x1: left,
         y1: bandTop,
         x2: left + cardWidth,
-        y2: top + cardHeight,
+        y2: bandBottom,
         color: img.ColorRgb8(200, 0, 0),
       );
       final path = '${dir.path}/photo_${width}x$height.jpg';

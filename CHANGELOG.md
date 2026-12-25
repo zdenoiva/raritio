@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.3] - 2026-12-25
+
+- Perspektívna korekcia karty: appka pred OCR aj vizuálnym porovnaním nájde okraje karty (detekcia farebných hrán v okolí rámika), vypočíta rohy a kartu vyrovná homografiou na čistý obdĺžnik 2,5 : 3,5 bez stola a skosenia.
+- Detekcia používa farebné hrany (RGB), takže nájde kartu aj keď má podobnú svetlosť ako stôl; pri neistej detekcii padá späť na pôvodný orez rámika / 95 % šírky.
+- Live skenovanie spracúva celý farebný NV21 obraz (nielen jas), takže warp, OCR pásy aj DINOv2 dostanú skutočnú farbu karty. Vizuálne porovnanie tak sedí s farebným indexom.
+- Názov, číslo a kód setu sa po vyrovnaní čítajú z tesných pásov karty, čo stabilizuje OCR pri natočení, odlesku aj menšej karte v rámiku.
+- Pridané testy detekcie rohov a perspektívneho warpu (58 testov).
+
 ## [0.8.2] - 2026-12-25
 
 - Dlhé podržanie karty: výber s ikonou koša sa zruší kliknutím kamkoľvek mimo dlaždice danej karty. Klik na inú dlaždicu výber zruší bez otvorenia detailu.

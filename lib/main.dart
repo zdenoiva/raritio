@@ -710,9 +710,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
         tightCard: tightCard,
       );
       cropPath = ocr?['cropPath']?.toString();
+      final cropTight = tightCard || ocr?['cropTight'] == true;
       final firstSetCode = (ocr?['setCode'] ?? '').toString().trim();
       var text = (ocr?['text'] ?? '').toString().trim();
-      if (!tightCard && (ocr == null || text.isEmpty)) {
+      if (!cropTight && (ocr == null || text.isEmpty)) {
         // One fallback on the full photo, but only when the frame crop found
         // no readable name. This keeps the normal path fast.
         final full = await _bridge.scanImagePath(path, cropToFrame: false);
@@ -726,7 +727,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         final visual = await _visualCandidates(
           cropPath ?? path,
           language: 'en',
-          fullCard: tightCard,
+          fullCard: cropTight,
         );
         if (visual.isNotEmpty) {
           return ScanRecognition(
@@ -755,7 +756,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         final visual = await _visualCandidates(
           cropPath ?? path,
           language: 'en',
-          fullCard: tightCard,
+          fullCard: cropTight,
         );
         if (visual.isNotEmpty) {
           return ScanRecognition(
@@ -774,7 +775,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       // If the frame crop missed the collector number, one full-image OCR
       // pass can recover it and pick the correct printing.
-      if (!tightCard && _queryNumber(text).isEmpty) {
+      if (!cropTight && _queryNumber(text).isEmpty) {
         final full = await _bridge.scanImagePath(path, cropToFrame: false);
         final fullText = (full?['text'] ?? '').toString().trim();
         if (full != null &&
@@ -824,7 +825,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (!strongOcr && game != 'mtg') {
         final visual = await _visualMatches(
           cropPath ?? path,
-          fullCard: tightCard,
+          fullCard: cropTight,
         );
         if (visual.isNotEmpty) {
           candidates = await _fuseVisual(

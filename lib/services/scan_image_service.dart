@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'card_detection_service.dart';
+
 /// Result of one decode of a card photo: the card crop (for OCR + visual
 /// matching) and an upscaled grayscale strip of the bottom edge (collector
 /// number + set code).
@@ -13,6 +15,7 @@ class ScanPreparation {
     required this.stripJpeg,
     required this.cropWidth,
     required this.cropHeight,
+    required this.tight,
   });
 
   final Uint8List cropJpeg;
@@ -20,12 +23,18 @@ class ScanPreparation {
   final int cropWidth;
   final int cropHeight;
 
+  /// True when the crop is a canonical tight card (warped to 2.5 : 3.5 or
+  /// already cropped by the live scanner), so the visual matcher can feed it
+  /// to DINOv2 as-is.
+  final bool tight;
+
   factory ScanPreparation.fromMap(Map<String, dynamic> map) {
     return ScanPreparation(
       cropJpeg: map['crop'] as Uint8List,
       stripJpeg: map['strip'] as Uint8List,
       cropWidth: map['width'] as int,
       cropHeight: map['height'] as int,
+      tight: map['tight'] == true,
     );
   }
 }
@@ -79,12 +88,13 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
     final oriented = img.bakeOrientation(decoded);
 
     var ocrCrop = oriented;
+    var tight = tightCard;
     late int stripTop;
     late int stripBottom;
 
     if (tightCard) {
-      // The live scanner already cropped the card; use the whole image for
-      // OCR and read the bottom edge for number + set code.
+      // The live scanner already cropped/warped the card; use the whole image
+      // for OCR and read the bottom edge for number + set code.
       if (ocrCrop.width > 1600) {
         ocrCrop = img.copyResize(
           ocrCrop,
@@ -98,42 +108,69 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
       );
       stripBottom = ocrCrop.height;
     } else {
-      final rect = _cardRect(oriented.width, oriented.height, widthFraction);
-      final card = img.copyCrop(
-        oriented,
-        x: rect.x,
-        y: rect.y,
-        width: rect.width,
-        height: rect.height,
+      // Detect the card quadrilateral around the expected scan frame and
+      // warp it to an upright 2.5 : 3.5 card. This removes table background,
+      // tilt and perspective before OCR and DINOv2.
+      final expected = CardDetector.expectedFrameForPhoto(
+        oriented.width,
+        oriented.height,
       );
-      ocrCrop = card;
-      if (ocrCrop.width > 1600) {
-        ocrCrop = img.copyResize(
-          ocrCrop,
-          width: 1600,
-          interpolation: img.Interpolation.average,
+      final quad = CardDetector.detect(
+        oriented,
+        expectedLeft: expected.left,
+        expectedTop: expected.top,
+        expectedRight: expected.right,
+        expectedBottom: expected.bottom,
+      );
+      final warped = quad == null
+          ? null
+          : CardDetector.warpCard(oriented, quad, outWidth: 840);
+      if (warped != null) {
+        tight = true;
+        ocrCrop = warped;
+        stripTop = (ocrCrop.height * 0.76).round().clamp(
+          0,
+          ocrCrop.height - 1,
+        );
+        stripBottom = ocrCrop.height;
+      } else {
+        final rect = _cardRect(oriented.width, oriented.height, widthFraction);
+        final card = img.copyCrop(
+          oriented,
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+        );
+        ocrCrop = card;
+        if (ocrCrop.width > 1600) {
+          ocrCrop = img.copyResize(
+            ocrCrop,
+            width: 1600,
+            interpolation: img.Interpolation.average,
+          );
+        }
+
+        // The crop is 95 % of the photo width. The card inside the scan frame
+        // is centered at 46 % of the screen height, which lands at different
+        // relative heights inside this crop depending on the photo aspect:
+        //  * 16:9 camera frames -> the crop is shorter than the photo, the card
+        //    bottom sits around 72-90 % of the crop height,
+        //  * 4:3 photos -> the crop spans the full photo height, card bottom
+        //    sits around 60-84 % of the crop height.
+        // Sampling the wrong band used to read the table below the card.
+        final cropHeightFraction = rect.height / oriented.height;
+        final bandStart = cropHeightFraction >= 0.9 ? 0.60 : 0.70;
+        final bandEnd = cropHeightFraction >= 0.9 ? 0.84 : 0.92;
+        stripTop = (ocrCrop.height * bandStart).round().clamp(
+          0,
+          ocrCrop.height - 1,
+        );
+        stripBottom = (ocrCrop.height * bandEnd).round().clamp(
+          stripTop + 1,
+          ocrCrop.height,
         );
       }
-
-      // The crop is 95 % of the photo width. The card inside the scan frame
-      // is centered at 46 % of the screen height, which lands at different
-      // relative heights inside this crop depending on the photo aspect:
-      //  * 16:9 camera frames -> the crop is shorter than the photo, the card
-      //    bottom sits around 72-90 % of the crop height,
-      //  * 4:3 photos -> the crop spans the full photo height, card bottom
-      //    sits around 60-84 % of the crop height.
-      // Sampling the wrong band used to read the table below the card.
-      final cropHeightFraction = rect.height / oriented.height;
-      final bandStart = cropHeightFraction >= 0.9 ? 0.60 : 0.70;
-      final bandEnd = cropHeightFraction >= 0.9 ? 0.84 : 0.92;
-      stripTop = (ocrCrop.height * bandStart).round().clamp(
-        0,
-        ocrCrop.height - 1,
-      );
-      stripBottom = (ocrCrop.height * bandEnd).round().clamp(
-        stripTop + 1,
-        ocrCrop.height,
-      );
     }
     final cropJpeg = img.encodeJpg(ocrCrop, quality: 90);
 
@@ -165,6 +202,7 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
       'strip': stripJpeg,
       'width': ocrCrop.width,
       'height': ocrCrop.height,
+      'tight': tight,
     };
   } catch (_) {
     return null;

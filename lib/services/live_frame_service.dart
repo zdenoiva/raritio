@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'card_detection_service.dart';
+
 /// One prepared live-camera frame: a tight card image (used to freeze the
 /// scan and for visual matching) plus zoomed bands for the card title and the
 /// bottom edge (collector number + set code).
@@ -48,7 +50,7 @@ class LiveFramePrepared {
 ///
 /// Runs in a background isolate so the preview stays smooth.
 Future<LiveFramePrepared?> prepareLiveFrame({
-  required Uint8List luminance,
+  required Uint8List nv21,
   required int width,
   required int height,
   required int rotationDegrees,
@@ -57,13 +59,13 @@ Future<LiveFramePrepared?> prepareLiveFrame({
   double? cardRight,
   double? cardBottom,
 }) async {
-  if (width <= 0 || height <= 0 || luminance.length < width * height) {
+  if (width <= 0 || height <= 0 || nv21.length < width * height) {
     return null;
   }
   try {
     final map = await Isolate.run(
       () => _prepareLiveTask(<String, dynamic>{
-        'luminance': luminance,
+        'nv21': nv21,
         'width': width,
         'height': height,
         'rotation': rotationDegrees,
@@ -82,21 +84,15 @@ Future<LiveFramePrepared?> prepareLiveFrame({
 
 Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
   try {
-    final luminance = args['luminance'] as Uint8List;
+    final nv21 = args['nv21'] as Uint8List;
     final width = args['width'] as int;
     final height = args['height'] as int;
     final rotation = ((args['rotation'] as int) % 360 + 360) % 360;
 
-    final gray = img.Image.fromBytes(
-      width: width,
-      height: height,
-      bytes: luminance.buffer,
-      bytesOffset: luminance.offsetInBytes,
-      numChannels: 1,
-    );
+    final color = _nv21ToRgb(nv21, width, height);
     final upright = rotation == 0
-        ? gray
-        : img.copyRotate(gray, angle: rotation.toDouble());
+        ? color
+        : img.copyRotate(color, angle: rotation.toDouble());
 
     // Card region in the upright frame. The scanner passes the exact frame
     // position; the fallback matches a typical 20:9 portrait screen.
@@ -111,9 +107,24 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
       bottom = 0.72;
     }
 
-    final card = _cropNormalized(upright, left, top, right, bottom);
+    img.Image card;
+    final quad = CardDetector.detect(
+      upright,
+      expectedLeft: left,
+      expectedTop: top,
+      expectedRight: right,
+      expectedBottom: bottom,
+    );
+    final warped = quad == null
+        ? null
+        : CardDetector.warpCard(upright, quad, outWidth: 520);
+    if (warped != null) {
+      card = warped;
+    } else {
+      card = _cropNormalized(upright, left, top, right, bottom);
+    }
     var frameImage = card;
-    final frameTarget = 1100;
+    final frameTarget = 700;
     if (frameImage.width < frameTarget) {
       frameImage = img.copyResize(
         frameImage,
@@ -149,7 +160,9 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
         interpolation: img.Interpolation.cubic,
       );
     }
-    stripImage = img.adjustColor(stripImage, contrast: 1.4, brightness: 1.05);
+    stripImage = img.grayscale(
+      img.adjustColor(stripImage, contrast: 1.4, brightness: 1.05),
+    );
     final stripJpeg = img.encodeJpg(stripImage, quality: 92);
 
     return <String, dynamic>{
@@ -164,6 +177,58 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
   } catch (_) {
     return null;
   }
+}
+
+/// Converts an NV21 buffer (Y plane + interleaved VU chroma) to RGB.
+img.Image _nv21ToRgb(Uint8List nv21, int width, int height) {
+  final image = img.Image(width: width, height: height, numChannels: 3);
+  final out = image.getBytes();
+  final wh = width * height;
+  if (nv21.length < wh + (wh >> 1)) {
+    // Only luminance was supplied: build a grayscale RGB image.
+    for (var i = 0; i < wh; i++) {
+      final y = nv21[i];
+      out[i * 3] = y;
+      out[i * 3 + 1] = y;
+      out[i * 3 + 2] = y;
+    }
+    return image;
+  }
+  final rAdd = Int16List(256);
+  final gAddU = Int16List(256);
+  final gAddV = Int16List(256);
+  final bAdd = Int16List(256);
+  for (var i = 0; i < 256; i++) {
+    final d = i - 128;
+    rAdd[i] = (1436 * d) >> 10;
+    gAddU[i] = (352 * d) >> 10;
+    gAddV[i] = (731 * d) >> 10;
+    bAdd[i] = (1815 * d) >> 10;
+  }
+  for (var y = 0; y < height; y++) {
+    final row = y * width;
+    final uvRow = wh + (y >> 1) * width;
+    for (var x = 0; x < width; x++) {
+      final yv = nv21[row + x];
+      final uvIdx = uvRow + (x & ~1);
+      final v = nv21[uvIdx];
+      final u = nv21[uvIdx + 1];
+      var r = yv + rAdd[v];
+      var g = yv - gAddU[u] - gAddV[v];
+      var b = yv + bAdd[u];
+      if (r < 0) r = 0;
+      if (r > 255) r = 255;
+      if (g < 0) g = 0;
+      if (g > 255) g = 255;
+      if (b < 0) b = 0;
+      if (b > 255) b = 255;
+      final o = (row + x) * 3;
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
+    }
+  }
+  return image;
 }
 
 double _doubleArg(dynamic value, double fallback) {

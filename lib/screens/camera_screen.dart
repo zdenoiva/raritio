@@ -331,11 +331,13 @@ class _CameraScreenState extends State<CameraScreen> {
     if (width <= 0 || height <= 0) return;
     final plane = image.planes.first;
     final expected = width * height;
+    final expectedFull = expected + (expected >> 1);
     if (plane.bytes.length < expected) return;
-    // The camera plugin reuses its frame buffers, so copy the luminance plane
-    // before handing it to the background isolate.
-    final luminance = Uint8List(expected);
-    luminance.setRange(0, expected, plane.bytes);
+    // The NV21 frame is luminance followed by interleaved VU chroma. Copy
+    // the whole buffer (not just Y) so the card detector and DINOv2 work with
+    // real colour instead of a gray stream frame.
+    final nv21 = Uint8List(expectedFull);
+    nv21.setRange(0, math.min(expectedFull, plane.bytes.length), plane.bytes);
     final rotation = controller.description.sensorOrientation;
     final uprightWidth = rotation % 180 == 0 ? width : height;
     final uprightHeight = rotation % 180 == 0 ? height : width;
@@ -345,7 +347,7 @@ class _CameraScreenState extends State<CameraScreen> {
         : _liveCardRectNorm(screen, uprightWidth, uprightHeight);
     _liveBusy = true;
     unawaited(
-      _processLiveFrame(luminance, width, height, controller, cardRect),
+      _processLiveFrame(nv21, width, height, controller, cardRect),
     );
   }
 
@@ -396,7 +398,7 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   Future<void> _processLiveFrame(
-    Uint8List luminance,
+    Uint8List nv21,
     int width,
     int height,
     CameraController controller,
@@ -404,7 +406,7 @@ class _CameraScreenState extends State<CameraScreen> {
   ) async {
     try {
       final prepared = await prepareLiveFrame(
-        luminance: luminance,
+        nv21: nv21,
         width: width,
         height: height,
         rotationDegrees: controller.description.sensorOrientation,
