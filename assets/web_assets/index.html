@@ -19,6 +19,8 @@
             --success: #10b981;
             --danger: #ef4444;
             --radius: 12px;
+            --focus-ring: rgba(59, 130, 246, 0.2);
+            --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
@@ -248,6 +250,152 @@
             align-items: center;
             gap: 12px;
             margin-bottom: 16px;
+        }
+
+        .binder-filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .binder-filter-bar .binder-search-input {
+            flex: 1 1 auto;
+            width: auto;
+            min-width: 0;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 12px;
+            box-sizing: border-box;
+            font-size: 0.88rem;
+            border-radius: 12px;
+            background-color: var(--surface);
+            border-color: var(--border);
+            color: var(--text);
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .binder-filter-bar .binder-search-input::-webkit-search-cancel-button,
+        .binder-filter-bar .binder-search-input::-webkit-search-decoration {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .binder-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex: 0 0 auto;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 12px;
+            box-sizing: border-box;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.82rem;
+            font-weight: 750;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s, color 0.2s;
+        }
+
+        .binder-filter-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .binder-filter-btn.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--surface-light);
+        }
+
+        .binder-filter-badge {
+            min-width: 17px;
+            height: 17px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 0.64rem;
+            font-weight: 800;
+            line-height: 17px;
+            text-align: center;
+        }
+
+        .binder-filter-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+        }
+
+        .binder-filter-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .binder-filter-field {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .binder-filter-field .field-label {
+            margin: 0 0 6px;
+            font-size: 0.6rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .binder-filter-field select.text-input {
+            width: 100%;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 34px 0 11px;
+            box-sizing: border-box;
+            font-size: 0.82rem;
+            border-radius: 12px;
+            background-position: right 10px center;
+            background-size: 13px 13px;
+        }
+
+        .binder-filter-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 24px;
+            margin: -2px 0 10px;
+        }
+
+        .binder-filter-count {
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .binder-filter-clear-btn {
+            width: auto !important;
+            margin-top: 0 !important;
+            padding: 5px 11px !important;
+            border-radius: 999px !important;
+            font-size: 0.68rem;
+            line-height: 1.2;
+        }
+
+        @media (max-width: 360px) {
+            .binder-filter-grid { grid-template-columns: 1fr; }
         }
 
         .binder-toolbar {
@@ -971,6 +1119,10 @@
             margin: 20px 0 7px;
         }
 
+        .move-cards-form .field-label {
+            margin: 0 0 6px;
+        }
+
         .text-input {
             width: 100%;
             background: var(--bg);
@@ -985,10 +1137,37 @@
 
         .text-input:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+            box-shadow: 0 0 0 3px var(--focus-ring);
         }
 
-        .text-input::placeholder { color: #5b6472; }
+        .text-input::placeholder { color: var(--text-muted); opacity: 0.72; }
+
+        select.text-input {
+            -webkit-appearance: none;
+            appearance: none;
+            background-color: var(--bg);
+            background-image: var(--select-arrow);
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 14px 14px;
+            padding-right: 40px;
+            line-height: 1.25;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+        select.text-input::-ms-expand { display: none; }
+
+        .text-input option {
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        .text-input optgroup {
+            background-color: var(--bg);
+            color: var(--text-muted);
+            font-weight: 700;
+        }
 
         .name-dialog-actions {
             display: flex;
@@ -3507,6 +3686,8 @@
             --success: #ffcb05;
             --header-bg: rgba(11, 18, 32, 0.9);
             --nav-bg: rgba(11, 18, 32, 0.96);
+            --focus-ring: rgba(227, 53, 13, 0.24);
+            --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffcb05' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
             background:
                 radial-gradient(circle at 14% 0%, rgba(227, 53, 13, 0.25), transparent 36%),
                 radial-gradient(circle at 90% 4%, rgba(255, 203, 5, 0.14), transparent 34%),
@@ -3526,6 +3707,8 @@
             --success: #e8c967;
             --header-bg: rgba(6, 23, 36, 0.9);
             --nav-bg: rgba(6, 23, 36, 0.96);
+            --focus-ring: rgba(201, 162, 39, 0.24);
+            --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8c967' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
             background:
                 radial-gradient(circle at 18% 0%, rgba(45, 212, 191, 0.14), transparent 36%),
                 radial-gradient(circle at 88% 8%, rgba(201, 162, 39, 0.12), transparent 34%),
@@ -3545,6 +3728,8 @@
             --success: #e8c967;
             --header-bg: rgba(22, 18, 15, 0.92);
             --nav-bg: rgba(22, 18, 15, 0.97);
+            --focus-ring: rgba(201, 162, 39, 0.24);
+            --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8c967' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
             background:
                 radial-gradient(circle at 20% 0%, rgba(201, 162, 39, 0.14), transparent 34%),
                 radial-gradient(circle at 90% 8%, rgba(120, 83, 45, 0.2), transparent 38%),
@@ -3564,6 +3749,8 @@
             --success: #86efac;
             --header-bg: rgba(8, 13, 22, 0.84);
             --nav-bg: rgba(8, 13, 22, 0.88);
+            --focus-ring: rgba(125, 211, 252, 0.22);
+            --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9fbff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
             background:
                 radial-gradient(circle at 8% 4%, rgba(125, 211, 252, 0.2), transparent 32%),
                 radial-gradient(circle at 92% 2%, rgba(192, 132, 252, 0.2), transparent 34%),
@@ -3715,6 +3902,11 @@
 
         body[data-theme="magic"] .btn-primary,
         body[data-theme="stone"] .btn-primary {
+            color: #140f0a;
+        }
+
+        body[data-theme="magic"] .binder-filter-badge,
+        body[data-theme="stone"] .binder-filter-badge {
             color: #140f0a;
         }
 
@@ -4049,6 +4241,68 @@
             background: rgba(13, 19, 30, 0.86);
             border: 1px solid rgba(255, 255, 255, 0.16);
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+
+        body[data-theme="glass"] .text-input {
+            background-color: rgba(255, 255, 255, 0.10);
+            border-color: rgba(255, 255, 255, 0.28);
+            color: #f4f9ff;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+
+        body[data-theme="glass"] .binder-filter-bar .binder-search-input {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.055));
+            border-color: rgba(255, 255, 255, 0.28);
+            color: #f4f9ff;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+        }
+
+        body[data-theme="glass"] select.text-input {
+            background-color: rgba(255, 255, 255, 0.10);
+            background-image: var(--select-arrow);
+            padding-right: 40px;
+        }
+
+        body[data-theme="glass"] .binder-filter-field select.text-input {
+            padding-right: 34px;
+        }
+
+        body[data-theme="glass"] .text-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--focus-ring), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        body[data-theme="glass"] .text-input::placeholder {
+            color: rgba(226, 240, 255, 0.64);
+            opacity: 1;
+        }
+
+        body[data-theme="glass"] .text-input option,
+        body[data-theme="glass"] .text-input optgroup {
+            background-color: #13202e;
+            color: #f4f9ff;
+        }
+
+        body[data-theme="glass"] .binder-filter-btn {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.055));
+            border-color: rgba(255, 255, 255, 0.28);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        body[data-theme="glass"] .binder-filter-btn.active {
+            background: rgba(125, 211, 252, 0.18);
+            border-color: rgba(125, 211, 252, 0.75);
+            color: #d9fbff;
+        }
+
+        body[data-theme="glass"] .binder-filter-badge {
+            color: #07111c;
+        }
+
+        body[data-theme="glass"] .binder-filter-panel {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.045));
+            border-color: rgba(255, 255, 255, 0.26);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 14px 34px rgba(0, 0, 0, 0.28);
         }
 
         body[data-theme="glass"] .settings-section {
@@ -4653,14 +4907,55 @@
     </header>
 
     <main>
-        <div class="binder-filter-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
-            <input id="binder-filter-input" class="text-input" type="search"
+        <div class="binder-filter-bar">
+            <input id="binder-filter-input" class="text-input binder-search-input" type="search"
                    placeholder="Hľadať v balíku: názov, text, typ, edícia…"
-                   autocomplete="off" oninput="setBinderFilter(this.value)"
-                   style="flex:1; min-width:180px;">
-            <span id="binder-filter-count" style="font-size:11px; color:#94a3b8; white-space:nowrap;"></span>
-            <button id="binder-filter-clear" class="btn-secondary" type="button"
-                    style="display:none; padding:8px 10px;" onclick="clearBinderFilter()">Vymazať</button>
+                   autocomplete="off" oninput="setBinderFilter(this.value)">
+            <button id="binder-filter-toggle" class="binder-filter-btn" type="button"
+                    onclick="toggleBinderFilterPanel()" aria-expanded="false" aria-controls="binder-filter-panel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/>
+                </svg>
+                <span>Filter</span>
+                <span id="binder-filter-badge" class="binder-filter-badge hidden">0</span>
+            </button>
+        </div>
+        <div id="binder-filter-panel" class="binder-filter-panel hidden">
+            <div class="binder-filter-grid">
+                <label class="binder-filter-field" for="binder-filter-game">
+                    <span class="field-label">Hra</span>
+                    <select id="binder-filter-game" class="text-input" onchange="handleBinderFilterGameChange()">
+                        <option value="">Všetky hry</option>
+                        <option value="pokemon">Pokémon</option>
+                        <option value="mtg">MTG</option>
+                    </select>
+                </label>
+                <label class="binder-filter-field" for="binder-filter-kind">
+                    <span class="field-label">Farba / typ / kategória</span>
+                    <select id="binder-filter-kind" class="text-input" onchange="setBinderStructuredFilter('kind', this.value)"></select>
+                </label>
+                <label class="binder-filter-field" for="binder-filter-set">
+                    <span class="field-label">Edícia (set)</span>
+                    <select id="binder-filter-set" class="text-input" onchange="setBinderStructuredFilter('set', this.value)"></select>
+                </label>
+                <label class="binder-filter-field" for="binder-filter-rarity">
+                    <span class="field-label">Rarita</span>
+                    <select id="binder-filter-rarity" class="text-input" onchange="setBinderStructuredFilter('rarity', this.value)"></select>
+                </label>
+                <label class="binder-filter-field" for="binder-filter-finish">
+                    <span class="field-label">Prevedenie</span>
+                    <select id="binder-filter-finish" class="text-input" onchange="setBinderStructuredFilter('finish', this.value)"></select>
+                </label>
+                <label class="binder-filter-field" for="binder-filter-language">
+                    <span class="field-label">Jazyk</span>
+                    <select id="binder-filter-language" class="text-input" onchange="setBinderStructuredFilter('language', this.value)"></select>
+                </label>
+            </div>
+        </div>
+        <div id="binder-filter-summary" class="binder-filter-summary hidden">
+            <span id="binder-filter-count" class="binder-filter-count"></span>
+            <button id="binder-filter-clear" class="btn-secondary binder-filter-clear-btn hidden" type="button"
+                    onclick="clearBinderFilter()">Vymazať filtre</button>
         </div>
         <div class="binder-toolbar">
             <button id="binder-sort-button" class="sort-button" onclick="showSortPicker()" aria-haspopup="dialog">
@@ -4964,7 +5259,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.17</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.18</span></p>
         </div>
     </div>
 

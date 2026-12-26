@@ -1581,6 +1581,13 @@ class CardService {
       'keywords': keywords,
       'layout': card['layout']?.toString() ?? '',
       'cardFaces': faces,
+      // Metadata lets older saved MTG cards fill a missing edition after
+      // opening "Popis karty" (and keeps the set picker complete).
+      'set': card['set_name']?.toString() ?? '',
+      'setId': card['set']?.toString() ?? '',
+      'rarity': card['rarity']?.toString() ?? '',
+      'number': card['collector_number']?.toString() ?? '',
+      'artist': card['artist']?.toString() ?? '',
       'rulesLoaded': true,
     };
   }

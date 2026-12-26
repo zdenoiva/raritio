@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.18",
+    "date": "2026-12-26",
+    "changes": [
+      "Opravené vyhľadávacie pole v balíku v Glass téme (už nie je čierne, má priesvitný glass vzhľad) a vo všetkých témach má rovnakú výšku ako ovládanie zoradenia (#binder-sort-button).",
+      "Do balíka pribudol filter: tlačidlo Filter otvorí panel s výberom hry, farby/typu/kategórie, edície (setu), rarity, prevedenia a jazyka; kombinuje sa s textovým vyhľadávaním a zobrazuje počet zobrazených kariet aj počet aktívnych filtrov.",
+      "V presune/kopírovaní kariet sa výber farby/typu/kategórie a edície prispôsobuje zvolenej hre: MTG zobrazí len MTG možnosti a MTG edície, Pokémon len Pokémon možnosti a Pokémon edície. Zmena hry vyčistí neplatné voľby.",
+      "Všetky <select> prvky v appke (presun/kopírovanie aj filter balíka) sú štýlované podľa aktívnej témy vrátane Glass (vlastná šípka, pozadie, okraj a focus).",
+      "MTG edície sa v ponuke edícií zobrazujú s názvom a kódom (napr. Foundations (FDN)); staršie MTG karty s chýbajúcim názvom edície dostanú názov z kódu a po otvorení Popisu karty sa doplnia aj chýbajúce údaje o edícii.",
+      "Overené: flutter analyze bez chýb/varovaní, 68 Flutter testov a JS testy (vrátane nových testov filtra a závislosti výberov od hry) prechádzajú."
+    ]
+  },
+  {
     "version": "0.8.17",
     "date": "2026-12-25",
     "changes": [

@@ -77,6 +77,9 @@ let searchRequestId = 0;
 let overviewBinderId = null;
 let reorderMode = false;
 let binderFilterQuery = '';
+let binderFilterPanelOpen = false;
+const BINDER_FILTER_KEYS = ['game', 'kind', 'set', 'rarity', 'finish', 'language'];
+const binderFilters = { game: '', kind: '', set: '', rarity: '', finish: '', language: '' };
 let sharedSyncTimer = null;
 let cardNodes = new Map();
 let valueSnapshotTimer = null;
@@ -1522,6 +1525,210 @@ const MTG_COLOR_FILTER_LABELS = {
     G: 'zelena green'
 };
 
+// Scryfall stores the set code in `set` and the full set name in `set_name`.
+// Older saved cards may only carry the code (or only the name), so keep a
+// small code -> name map for readable MTG set labels in filter selects.
+const MTG_SET_NAMES_BY_CODE = {
+    lea: 'Limited Edition Alpha',
+    leb: 'Limited Edition Beta',
+    '2ed': 'Unlimited Edition',
+    '3ed': 'Revised Edition',
+    '4ed': 'Fourth Edition',
+    '5ed': 'Fifth Edition',
+    '6ed': 'Classic Sixth Edition',
+    '7ed': 'Seventh Edition',
+    '8ed': 'Eighth Edition',
+    '9ed': 'Ninth Edition',
+    '10e': 'Tenth Edition',
+    m10: 'Magic 2010',
+    m11: 'Magic 2011',
+    m12: 'Magic 2012',
+    m13: 'Magic 2013',
+    m14: 'Magic 2014',
+    m15: 'Magic 2015',
+    ori: 'Magic Origins',
+    m19: 'Core Set 2019',
+    m20: 'Core Set 2020',
+    m21: 'Core Set 2021',
+    fdn: 'Foundations',
+    dft: 'Aetherdrift',
+    blb: 'Bloomburrow',
+    otj: 'Outlaws of Thunder Junction',
+    mkm: 'Murders at Karlov Manor',
+    lci: 'The Lost Caverns of Ixalan',
+    woe: 'Wilds of Eldraine',
+    mom: 'March of the Machine',
+    mat: 'March of the Machine: The Aftermath',
+    one: 'Phyrexia: All Will Be One',
+    bro: "The Brothers' War",
+    dmu: 'Dominaria United',
+    snc: 'Streets of New Capenna',
+    neo: 'Kamigawa: Neon Dynasty',
+    vow: 'Innistrad: Crimson Vow',
+    mid: 'Innistrad: Midnight Hunt',
+    afr: 'Adventures in the Forgotten Realms',
+    stx: 'Strixhaven: School of Mages',
+    khm: 'Kaldheim',
+    znr: 'Zendikar Rising',
+    iko: 'Ikoria: Lair of Behemoths',
+    thb: 'Theros Beyond Death',
+    eld: 'Throne of Eldraine',
+    war: 'War of the Spark',
+    rna: 'Ravnica Allegiance',
+    grn: 'Guilds of Ravnica',
+    dom: 'Dominaria',
+    rix: 'Rivals of Ixalan',
+    xln: 'Ixalan',
+    hou: 'Hour of Devastation',
+    akh: 'Amonkhet',
+    aer: 'Aether Revolt',
+    kld: 'Kaladesh',
+    emn: 'Eldritch Moon',
+    soi: 'Shadows over Innistrad',
+    ogw: 'Oath of the Gatewatch',
+    bfz: 'Battle for Zendikar',
+    dtk: 'Dragons of Tarkir',
+    frf: 'Fate Reforged',
+    ktk: 'Khans of Tarkir',
+    ths: 'Theros',
+    rtr: 'Return to Ravnica',
+    avr: 'Avacyn Restored',
+    isd: 'Innistrad',
+    nph: 'New Phyrexia',
+    mbs: 'Mirrodin Besieged',
+    som: 'Scars of Mirrodin',
+    roe: 'Rise of the Eldrazi',
+    wwk: 'Worldwake',
+    zen: 'Zendikar',
+    ala: 'Shards of Alara',
+    lrw: 'Lorwyn',
+    mor: 'Morningtide',
+    shm: 'Shadowmoor',
+    eve: 'Eventide',
+    tsp: 'Time Spiral',
+    plc: 'Planar Chaos',
+    fut: 'Future Sight',
+    rav: 'Ravnica: City of Guilds',
+    gpt: 'Guildpact',
+    dis: 'Dissension',
+    dsk: 'Duskmourn: House of Horror',
+    tdm: 'Tarkir: Dragonstorm',
+    fin: 'Final Fantasy',
+    eoe: 'Edge of Eternities',
+    spg: 'Special Guests',
+    mh1: 'Modern Horizons',
+    mh2: 'Modern Horizons 2',
+    mh3: 'Modern Horizons 3',
+    '2xm': 'Double Masters',
+    '2x2': 'Double Masters 2022',
+    uma: 'Ultimate Masters',
+    ema: 'Eternal Masters',
+    ima: 'Iconic Masters',
+    cmm: 'Commander Masters',
+    cmr: 'Commander Legends',
+    clb: "Commander Legends: Battle for Baldur's Gate",
+    c21: 'Commander 2021',
+    c20: 'Commander 2020',
+    c19: 'Commander 2019',
+    c18: 'Commander 2018',
+    c17: 'Commander 2017',
+    c16: 'Commander 2016',
+    c15: 'Commander 2015',
+    c14: 'Commander 2014',
+    c13: 'Commander 2013',
+    dmc: 'Dominaria United Commander',
+    onc: 'Phyrexia: All Will Be One Commander',
+    otc: 'Outlaws of Thunder Junction Commander',
+    m3c: 'Modern Horizons 3 Commander',
+    blc: 'Bloomburrow Commander',
+    drc: 'Aetherdrift Commander',
+    eoc: 'Edge of Eternities Commander',
+    brr: "The Brothers' War Retro Artifacts",
+    sta: 'Strixhaven Mystical Archive',
+    plst: 'The List',
+    sld: 'Secret Lair Drop',
+    big: 'The Big Score'
+};
+
+const MOVE_KIND_GROUPS = [
+    {
+        game: 'mtg',
+        label: 'MTG – farba',
+        options: [
+            ['mtg-color-W', 'Biela (White)'],
+            ['mtg-color-U', 'Modrá (Blue)'],
+            ['mtg-color-B', 'Čierna (Black)'],
+            ['mtg-color-R', 'Červená (Red)'],
+            ['mtg-color-G', 'Zelená (Green)'],
+            ['mtg-color-C', 'Bezfarebná (Colorless)']
+        ]
+    },
+    {
+        game: 'mtg',
+        label: 'MTG – typ',
+        options: [
+            ['mtg-type-land', 'Land (krajina)'],
+            ['mtg-type-creature', 'Creature (tvor)'],
+            ['mtg-type-instant', 'Instant'],
+            ['mtg-type-sorcery', 'Sorcery'],
+            ['mtg-type-artifact', 'Artifact'],
+            ['mtg-type-enchantment', 'Enchantment'],
+            ['mtg-type-planeswalker', 'Planeswalker'],
+            ['mtg-type-battle', 'Battle'],
+            ['mtg-type-saga', 'Saga']
+        ]
+    },
+    {
+        game: 'pokemon',
+        label: 'Pokémon – kategória',
+        options: [
+            ['poke-cat-pokemon', 'Pokémon'],
+            ['poke-cat-trainer', 'Trainer'],
+            ['poke-cat-energy', 'Energy']
+        ]
+    },
+    {
+        game: 'pokemon',
+        label: 'Pokémon – Trainer typ',
+        options: [
+            ['poke-trainer-item', 'Item'],
+            ['poke-trainer-supporter', 'Supporter'],
+            ['poke-trainer-stadium', 'Stadium'],
+            ['poke-trainer-tool', 'Pokémon Tool']
+        ]
+    },
+    {
+        game: 'pokemon',
+        label: 'Pokémon – typ',
+        options: [
+            ['poke-type-grass', 'Grass'],
+            ['poke-type-fire', 'Fire'],
+            ['poke-type-water', 'Water'],
+            ['poke-type-lightning', 'Lightning'],
+            ['poke-type-psychic', 'Psychic'],
+            ['poke-type-fighting', 'Fighting'],
+            ['poke-type-darkness', 'Darkness'],
+            ['poke-type-metal', 'Metal'],
+            ['poke-type-dragon', 'Dragon'],
+            ['poke-type-fairy', 'Fairy'],
+            ['poke-type-colorless', 'Colorless']
+        ]
+    }
+];
+
+function moveCardsKindOptions(game = '') {
+    const normalizedGame = game === 'mtg' || game === 'pokemon' ? game : '';
+    const groups = MOVE_KIND_GROUPS.filter(group => !normalizedGame || group.game === normalizedGame);
+    return `
+        <option value="">Všetko (bez obmedzenia)</option>
+        ${groups.map(group => `
+            <optgroup label="${escapeHtml(group.label)}">
+                ${group.options.map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}
+            </optgroup>
+        `).join('')}
+    `;
+}
+
 function pushFilterText(value, parts, depth = 0) {
     if (value === null || value === undefined || depth > 4) return;
     if (Array.isArray(value)) {
@@ -1560,11 +1767,191 @@ function cardFilterText(card) {
     return normalizeFilterText(parts.join(' '));
 }
 
+function cardSetValue(card) {
+    if (!card) return '';
+    const rawSet = String(card.set || '').trim();
+    const rawId = String(card.setId || '').trim();
+    if (isMtgCard(card)) {
+        const code = (rawId || (/^[A-Za-z0-9-]{2,8}$/.test(rawSet) ? rawSet : '')).toLowerCase();
+        const known = MTG_SET_NAMES_BY_CODE[code];
+        if (known) return known;
+    }
+    return rawSet || rawId;
+}
+
+function cardMatchesSet(card, selectedSet) {
+    if (!selectedSet) return true;
+    const wanted = normalizeFilterText(selectedSet).trim();
+    const candidates = [cardSetValue(card), card && card.set, card && card.setId]
+        .map(value => normalizeFilterText(String(value || '').trim()))
+        .filter(Boolean);
+    return candidates.includes(wanted);
+}
+
+function collectBinderSetOptions(cards, game = '') {
+    const byValue = new Map();
+    (cards || []).forEach(card => {
+        if (!card) return;
+        if (game && gameClass(card.game) !== game) return;
+        const value = cardSetValue(card);
+        if (!value) return;
+        const entry = byValue.get(value) || { value, codes: new Set() };
+        if (isMtgCard(card)) {
+            [card.set, card.setId].forEach(raw => {
+                const text = String(raw || '').trim();
+                if (!text || text.toUpperCase() === value.toUpperCase()) return;
+                if (/^[A-Za-z0-9-]{2,8}$/.test(text)) entry.codes.add(text.toUpperCase());
+            });
+        }
+        byValue.set(value, entry);
+    });
+    return Array.from(byValue.values())
+        .map(entry => {
+            const code = Array.from(entry.codes).sort()[0];
+            return { value: entry.value, label: code ? `${entry.value} (${code})` : entry.value };
+        })
+        .sort((a, b) => a.label.localeCompare(b.label, 'sk'));
+}
+
+function collectBinderRarityOptions(cards, game = '') {
+    const byKey = new Map();
+    (cards || []).forEach(card => {
+        if (!card || (game && gameClass(card.game) !== game)) return;
+        const rarity = normalizeRarity(card.rarity);
+        if (!rarity || rarity === 'Neznáma') return;
+        const key = rarity.toLowerCase();
+        if (!byKey.has(key)) {
+            byKey.set(key, rarity.charAt(0).toUpperCase() + rarity.slice(1));
+        }
+    });
+    const order = ['common', 'uncommon', 'rare', 'mythic', 'special', 'bonus', 'holo', 'promo'];
+    return Array.from(byKey.entries())
+        .sort((a, b) => {
+            const ai = order.indexOf(a[0]);
+            const bi = order.indexOf(b[0]);
+            if (ai !== -1 || bi !== -1) {
+                return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+            }
+            return a[1].localeCompare(b[1], 'sk');
+        })
+        .map(([key, label]) => ({ value: key, label }));
+}
+
+function collectBinderFinishOptions(cards, game = '') {
+    const values = new Set();
+    (cards || []).forEach(card => {
+        if (!card || (game && gameClass(card.game) !== game)) return;
+        const finishes = finishList(card).map(normalizeFinish).filter(Boolean);
+        if (finishes.length === 0) values.add('normal');
+        else finishes.forEach(finish => values.add(finish));
+    });
+    return Array.from(values)
+        .sort((a, b) => finishLabelValue(a).localeCompare(finishLabelValue(b), 'sk'))
+        .map(value => ({ value, label: finishLabelValue(value) }));
+}
+
+function collectBinderLanguageOptions(cards, game = '') {
+    const values = new Set();
+    (cards || []).forEach(card => {
+        if (!card || (game && gameClass(card.game) !== game)) return;
+        values.add(normalizeLanguage(card.language));
+    });
+    return Array.from(values)
+        .sort()
+        .map(value => ({ value, label: `${languageFlag(value)} ${languageLabel(value)}` }));
+}
+
+function setSelectOptions(select, options, placeholder, selected) {
+    if (!select) return '';
+    const html = `<option value="">${escapeHtml(placeholder)}</option>` +
+        (options || []).map(option =>
+            `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`
+        ).join('');
+    if (select.dataset.optionsHtml !== html) {
+        select.innerHTML = html;
+        select.dataset.optionsHtml = html;
+    }
+    const selectedValue = String(selected || '');
+    const optionNodes = select.options ? Array.from(select.options) : [];
+    const allowed = optionNodes.some(option => option.value === selectedValue);
+    const nextValue = allowed ? selectedValue : '';
+    if (select.value !== nextValue) select.value = nextValue;
+    return nextValue;
+}
+
+function populateBinderFilterSelects(cards) {
+    if (!binderFilterPanelOpen && binderStructuredFilterCount() === 0) return;
+    const game = binderFilters.game;
+    const gameSelect = document.getElementById('binder-filter-game');
+    if (gameSelect && gameSelect.value !== game) gameSelect.value = game;
+
+    const scoped = (cards || []).filter(card => !game || gameClass(card.game) === game);
+
+    const kindSelect = document.getElementById('binder-filter-kind');
+    if (kindSelect) {
+        const html = moveCardsKindOptions(game);
+        if (kindSelect.dataset.optionsKey !== html) {
+            kindSelect.innerHTML = html;
+            kindSelect.dataset.optionsKey = html;
+        }
+        const kindOptions = kindSelect.options ? Array.from(kindSelect.options) : [];
+        if (!kindOptions.some(option => option.value === binderFilters.kind)) {
+            binderFilters.kind = '';
+        }
+        if (kindSelect.value !== binderFilters.kind) kindSelect.value = binderFilters.kind;
+    }
+
+    const setSelect = document.getElementById('binder-filter-set');
+    binderFilters.set = setSelectOptions(setSelect, collectBinderSetOptions(scoped, game), 'Všetky edície', binderFilters.set);
+
+    const raritySelect = document.getElementById('binder-filter-rarity');
+    binderFilters.rarity = setSelectOptions(raritySelect, collectBinderRarityOptions(scoped, game), 'Všetky rarity', binderFilters.rarity);
+
+    const finishSelect = document.getElementById('binder-filter-finish');
+    binderFilters.finish = setSelectOptions(finishSelect, collectBinderFinishOptions(scoped, game), 'Všetky prevedenia', binderFilters.finish);
+
+    const languageSelect = document.getElementById('binder-filter-language');
+    binderFilters.language = setSelectOptions(languageSelect, collectBinderLanguageOptions(scoped, game), 'Všetky jazyky', binderFilters.language);
+}
+
+function binderStructuredFilterCount() {
+    return BINDER_FILTER_KEYS.reduce((count, key) => count + (binderFilters[key] ? 1 : 0), 0);
+}
+
+function binderFilterIsActive() {
+    return normalizeFilterText(binderFilterQuery).trim().length > 0 || binderStructuredFilterCount() > 0;
+}
+
+function binderCardFilter() {
+    return {
+        game: binderFilters.game,
+        kind: binderFilters.kind,
+        set: binderFilters.set,
+        rarity: binderFilters.rarity,
+        finish: binderFilters.finish,
+        language: binderFilters.language,
+        text: binderFilterQuery
+    };
+}
+
 function updateBinderFilterControls(total, visible) {
     const clear = document.getElementById('binder-filter-clear');
     const count = document.getElementById('binder-filter-count');
-    const active = normalizeFilterText(binderFilterQuery).trim().length > 0;
-    if (clear) clear.style.display = active ? '' : 'none';
+    const summary = document.getElementById('binder-filter-summary');
+    const badge = document.getElementById('binder-filter-badge');
+    const toggle = document.getElementById('binder-filter-toggle');
+    const structured = binderStructuredFilterCount();
+    const active = normalizeFilterText(binderFilterQuery).trim().length > 0 || structured > 0;
+    if (clear) clear.classList.toggle('hidden', !active);
+    if (summary) summary.classList.toggle('hidden', total <= 0);
+    if (badge) {
+        badge.innerText = String(structured);
+        badge.classList.toggle('hidden', structured === 0);
+    }
+    if (toggle) {
+        toggle.classList.toggle('active', active);
+        toggle.setAttribute('aria-expanded', binderFilterPanelOpen ? 'true' : 'false');
+    }
     if (count) {
         count.innerText = active
             ? `${visible} / ${total}`
@@ -1578,10 +1965,46 @@ function setBinderFilter(value) {
     renderBinder(true);
 }
 
+function toggleBinderFilterPanel() {
+    binderFilterPanelOpen = !binderFilterPanelOpen;
+    const panel = document.getElementById('binder-filter-panel');
+    if (panel) panel.classList.toggle('hidden', !binderFilterPanelOpen);
+    const toggle = document.getElementById('binder-filter-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', binderFilterPanelOpen ? 'true' : 'false');
+    if (binderFilterPanelOpen) {
+        const binder = getCurrentBinder();
+        if (binder) populateBinderFilterSelects(binder.cards);
+    }
+}
+
+function handleBinderFilterGameChange() {
+    const select = document.getElementById('binder-filter-game');
+    const nextGame = select ? String(select.value || '') : '';
+    if (binderFilters.game !== nextGame) {
+        binderFilters.game = nextGame;
+        binderFilters.kind = '';
+        binderFilters.set = '';
+    }
+    renderBinder(true);
+}
+
+function setBinderStructuredFilter(key, value) {
+    if (!BINDER_FILTER_KEYS.includes(key)) return;
+    binderFilters[key] = String(value || '');
+    renderBinder(true);
+}
+
 function clearBinderFilter(reRender = true) {
     binderFilterQuery = '';
-    const input = document.getElementById('binder-filter-input');
-    if (input && input.value) input.value = '';
+    BINDER_FILTER_KEYS.forEach(key => { binderFilters[key] = ''; });
+    const ids = [
+        'binder-filter-input', 'binder-filter-game', 'binder-filter-kind', 'binder-filter-set',
+        'binder-filter-rarity', 'binder-filter-finish', 'binder-filter-language'
+    ];
+    ids.forEach(id => {
+        const node = document.getElementById(id);
+        if (node && node.value) node.value = '';
+    });
     if (reRender) renderBinder(true);
 }
 
@@ -1605,11 +2028,16 @@ function renderBinder(preserveScroll = false) {
         sortButton.classList.toggle('compact', sortMode === 'custom');
     }
 
-    const filterTokens = normalizeFilterText(binderFilterQuery)
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-    const filterActive = filterTokens.length > 0;
+    const grid = document.getElementById('card-grid');
+    const emptyState = document.getElementById('empty-state');
+    if (!grid || !emptyState) return;
+
+    const filterInput = document.getElementById('binder-filter-input');
+    if (filterInput && filterInput.value !== binderFilterQuery) {
+        filterInput.value = binderFilterQuery;
+    }
+    populateBinderFilterSelects(binder.cards);
+    const filterActive = binderFilterIsActive();
 
     const reorderButton = document.getElementById('reorder-toggle');
     if (reorderButton) {
@@ -1619,10 +2047,6 @@ function renderBinder(preserveScroll = false) {
         reorderButton.classList.toggle('active', canReorder && reorderMode);
         reorderButton.innerText = reorderMode ? 'Hotovo' : 'Presúvať';
     }
-
-    const grid = document.getElementById('card-grid');
-    const emptyState = document.getElementById('empty-state');
-    if (!grid || !emptyState) return;
 
     const setEmptyStateCopy = (title, text) => {
         const heading = emptyState.querySelector('h3');
@@ -1645,23 +2069,17 @@ function renderBinder(preserveScroll = false) {
     }
 
     const allCards = sortedBinderCards(binder.cards, sortMode);
+    const activeFilter = binderCardFilter();
     const cards = filterActive
-        ? allCards.filter(card => {
-            const haystack = cardFilterText(card);
-            return filterTokens.every(token => haystack.includes(token));
-        })
+        ? allCards.filter(card => cardMatchesMoveFilter(card, activeFilter))
         : allCards;
     updateBinderFilterControls(allCards.length, cards.length);
-    if (document.getElementById('binder-filter-input') &&
-        document.getElementById('binder-filter-input').value !== binderFilterQuery) {
-        document.getElementById('binder-filter-input').value = binderFilterQuery;
-    }
 
     if (cards.length === 0) {
         grid.innerHTML = '';
         grid.classList.add('hidden');
         emptyState.classList.remove('hidden');
-        setEmptyStateCopy('Nenašli sa žiadne karty', 'Skús iný výraz alebo vymaž filter.');
+        setEmptyStateCopy('Nenašli sa žiadne karty', 'Skús iný výraz alebo uprav filter.');
         cardNodes = new Map();
         updateBinderTotal();
         requestBinderLikes();
@@ -2074,7 +2492,7 @@ function cardPokemonCategory(card) {
 function cardMatchesMoveFilter(card, filter) {
     const game = gameClass(card.game);
     if (filter.game && game !== filter.game) return false;
-    if (filter.set && String(card.set || card.setId || '') !== filter.set) return false;
+    if (filter.set && !cardMatchesSet(card, filter.set)) return false;
     if (filter.kind) {
         const kind = filter.kind;
         if (kind.startsWith('mtg-color-')) {
@@ -2110,6 +2528,23 @@ function cardMatchesMoveFilter(card, filter) {
                 ? pr.types.map(type => String(type || '').toLowerCase())
                 : [];
             if (!types.includes(wanted)) return false;
+        }
+    }
+    if (filter.rarity) {
+        if (normalizeFilterText(normalizeRarity(card.rarity)) !== normalizeFilterText(filter.rarity)) {
+            return false;
+        }
+    }
+    if (filter.finish) {
+        const wantedFinish = normalizeFinish(filter.finish);
+        const finishes = finishList(card).map(normalizeFinish).filter(Boolean);
+        const fallbackFinish = primaryFinish(card) || 'normal';
+        const matched = finishes.includes(wantedFinish) || fallbackFinish === wantedFinish;
+        if (!matched) return false;
+    }
+    if (filter.language) {
+        if (normalizeLanguage(card.language) !== normalizeLanguage(filter.language)) {
+            return false;
         }
     }
     if (filter.text) {
@@ -2154,53 +2589,36 @@ function updateMoveCardsPreview() {
     });
 }
 
-function moveCardsKindOptions() {
-    return `
-        <option value="">Všetko (bez obmedzenia)</option>
-        <optgroup label="MTG – farba">
-            <option value="mtg-color-W">Biela (White)</option>
-            <option value="mtg-color-U">Modrá (Blue)</option>
-            <option value="mtg-color-B">Čierna (Black)</option>
-            <option value="mtg-color-R">Červená (Red)</option>
-            <option value="mtg-color-G">Zelená (Green)</option>
-            <option value="mtg-color-C">Bezfarebná (Colorless)</option>
-        </optgroup>
-        <optgroup label="MTG – typ">
-            <option value="mtg-type-land">Land (krajina)</option>
-            <option value="mtg-type-creature">Creature (tvor)</option>
-            <option value="mtg-type-instant">Instant</option>
-            <option value="mtg-type-sorcery">Sorcery</option>
-            <option value="mtg-type-artifact">Artifact</option>
-            <option value="mtg-type-enchantment">Enchantment</option>
-            <option value="mtg-type-planeswalker">Planeswalker</option>
-            <option value="mtg-type-battle">Battle</option>
-            <option value="mtg-type-saga">Saga</option>
-        </optgroup>
-        <optgroup label="Pokémon – kategória">
-            <option value="poke-cat-pokemon">Pokémon</option>
-            <option value="poke-cat-trainer">Trainer</option>
-            <option value="poke-cat-energy">Energy</option>
-        </optgroup>
-        <optgroup label="Pokémon – Trainer typ">
-            <option value="poke-trainer-item">Item</option>
-            <option value="poke-trainer-supporter">Supporter</option>
-            <option value="poke-trainer-stadium">Stadium</option>
-            <option value="poke-trainer-tool">Pokémon Tool</option>
-        </optgroup>
-        <optgroup label="Pokémon – typ">
-            <option value="poke-type-grass">Grass</option>
-            <option value="poke-type-fire">Fire</option>
-            <option value="poke-type-water">Water</option>
-            <option value="poke-type-lightning">Lightning</option>
-            <option value="poke-type-psychic">Psychic</option>
-            <option value="poke-type-fighting">Fighting</option>
-            <option value="poke-type-darkness">Darkness</option>
-            <option value="poke-type-metal">Metal</option>
-            <option value="poke-type-dragon">Dragon</option>
-            <option value="poke-type-fairy">Fairy</option>
-            <option value="poke-type-colorless">Colorless</option>
-        </optgroup>
-    `;
+function syncMoveFilterOptions({ resetKind = false, resetSet = false } = {}) {
+    const source = state.binders.find(binder => binder.id === moveCardsSourceId);
+    const gameNode = document.getElementById('move-filter-game');
+    if (!gameNode) return;
+    const game = String(gameNode.value || '').trim();
+
+    const kindSelect = document.getElementById('move-filter-kind');
+    if (kindSelect) {
+        const html = moveCardsKindOptions(game);
+        if (kindSelect.dataset.optionsKey !== html) {
+            kindSelect.innerHTML = html;
+            kindSelect.dataset.optionsKey = html;
+        }
+        const kindOptions = kindSelect.options ? Array.from(kindSelect.options) : [];
+        if (resetKind || !kindOptions.some(option => option.value === kindSelect.value)) {
+            kindSelect.value = '';
+        }
+    }
+
+    const setSelect = document.getElementById('move-filter-set');
+    if (setSelect) {
+        const previousSet = resetSet ? '' : String(setSelect.value || '');
+        const sets = source ? collectBinderSetOptions(source.cards, game) : [];
+        setSelectOptions(setSelect, sets, 'Všetky edície', previousSet);
+    }
+}
+
+function handleMoveFilterGameChange() {
+    syncMoveFilterOptions({ resetKind: true, resetSet: true });
+    updateMoveCardsPreview();
 }
 
 function openMoveCardsModal() {
@@ -2226,16 +2644,11 @@ function openMoveCardsModal() {
         modal.classList.add('active');
         return;
     }
-    const sets = Array.from(new Set(
-        source.cards
-            .map(card => String(card.set || card.setId || '').trim())
-            .filter(Boolean)
-    )).sort((a, b) => a.localeCompare(b, 'sk'));
     content.innerHTML = `
-        <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="move-cards-form" style="display:flex; flex-direction:column; gap:10px;">
             <div>
                 <label class="field-label" for="move-filter-game">Hra</label>
-                <select id="move-filter-game" class="text-input" onchange="updateMoveCardsPreview()" style="width:100%;">
+                <select id="move-filter-game" class="text-input" onchange="handleMoveFilterGameChange()" style="width:100%;">
                     <option value="">Všetky hry</option>
                     <option value="pokemon">Pokémon</option>
                     <option value="mtg">MTG</option>
@@ -2243,16 +2656,11 @@ function openMoveCardsModal() {
             </div>
             <div>
                 <label class="field-label" for="move-filter-kind">Farba / typ / kategória</label>
-                <select id="move-filter-kind" class="text-input" onchange="updateMoveCardsPreview()" style="width:100%;">
-                    ${moveCardsKindOptions()}
-                </select>
+                <select id="move-filter-kind" class="text-input" onchange="updateMoveCardsPreview()" style="width:100%;"></select>
             </div>
             <div>
                 <label class="field-label" for="move-filter-set">Edícia (set)</label>
-                <select id="move-filter-set" class="text-input" onchange="updateMoveCardsPreview()" style="width:100%;">
-                    <option value="">Všetky edície</option>
-                    ${sets.map(set => `<option value="${escapeHtml(set)}">${escapeHtml(set)}</option>`).join('')}
-                </select>
+                <select id="move-filter-set" class="text-input" onchange="updateMoveCardsPreview()" style="width:100%;"></select>
             </div>
             <div>
                 <label class="field-label" for="move-filter-text">Názov alebo text karty</label>
@@ -2267,7 +2675,7 @@ function openMoveCardsModal() {
                     ${others.map(binder => `<option value="${escapeHtml(binder.id)}">${escapeHtml(binder.name)} (${binderCardCount(binder)} ks)</option>`).join('')}
                 </select>
             </div>
-            <div id="move-cards-preview" style="font-size:12px; color:#94a3b8; font-weight:700;"></div>
+            <div id="move-cards-preview" style="font-size:12px; color:var(--text-muted); font-weight:700;"></div>
             <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
                 <button id="move-cards-move-btn" class="btn-primary" type="button" onclick="applyMoveOrCopyCards('move')">Presunúť do cieľového balíka</button>
                 <button id="move-cards-copy-btn" class="btn-secondary" type="button" onclick="applyMoveOrCopyCards('copy')">Skopírovať do cieľového balíka</button>
@@ -2276,6 +2684,7 @@ function openMoveCardsModal() {
     `;
     closeBinderActions();
     modal.classList.add('active');
+    syncMoveFilterOptions();
     updateMoveCardsPreview();
 }
 
@@ -3640,6 +4049,13 @@ function handleCardRules(data) {
         if (data.game === 'mtg' || isMtgCard(card)) {
             mtgFields.forEach(field => {
                 if (data[field] !== undefined) card[field] = data[field];
+            });
+            ['set', 'setId', 'rarity', 'number', 'artist'].forEach(field => {
+                const value = data[field];
+                if (value !== undefined && value !== null && String(value).trim() !== '' &&
+                    !String(card[field] || '').trim()) {
+                    card[field] = value;
+                }
             });
         }
         if (data.pokemonRules) card.pokemonRules = data.pokemonRules;
