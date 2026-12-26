@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.0",
+    "date": "2026-12-26",
+    "changes": [
+      "Zarovnanie deck toolbaru: tlačidlo + Zostaviť deck už nie je posunuté nižšie — všetky tri prvky (výber decku, Zostaviť deck, ⋯) majú rovnakú výšku 40 px a sú vertikálne zarovnané.",
+      "Farebné označenie: B je všade čierne s bielym písmenom (aj v označení farieb decku v hlavičke/súhrne a v zozname deckov), nie fialové. Výber farieb v sprievodcovi zobrazuje iba farebné kruhy so skratkami W / U / B / R / G (bez textových názvov farieb); čierna B je čierna s bielym B.",
+      "Zoznam deckov v menu: karta decku je prekopaná podľa vzoru balíkov — jeden riadok s názvom a ceruzkou, počet kariet + odznak „Aktuálny“, štítky formátu/archetypu/farieb, vizuálna kôpka kariet z decku (skutočné obrázky kariet, prípadne náhradné placeholdery) a iba jedna cena dole. Odstránená duplicitná cena a rozhádzané zalomenie.",
+      "Virtuálna karta: z obrázka aj textu virtuálnej základnej krajiny zmizli surové MTG kódy (({T}: Add {R}.)); karta má čistý generovaný vizuál a v detaile/popise slovenské označenie „Virtuálna základná krajina“.",
+      "Testy: 108 Flutter testov, deck builder browser test 52/52, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; flutter analyze bez chýb/varovaní."
+    ]
+  },
+  {
     "version": "0.8.26",
     "date": "2026-12-26",
     "changes": [

@@ -5163,15 +5163,17 @@
     .deck-picker-button {
         flex: 1 1 120px;
         min-width: 0;
+        height: 40px;
         display: flex;
         align-items: center;
         gap: 8px;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 11px;
-        padding: 9px 11px;
+        padding: 0 11px;
         color: var(--text);
         font-weight: 700;
+        line-height: 1.2;
         cursor: pointer;
         text-align: left;
     }
@@ -5179,16 +5181,24 @@
     .deck-toolbar .btn-primary {
         flex: 0 0 auto;
         width: auto;
-        padding: 9px 12px;
+        height: 40px;
+        margin-top: 0;
+        padding: 0 13px;
         border-radius: 11px;
         font-size: 0.82rem;
         font-weight: 800;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         white-space: nowrap;
     }
     .deck-toolbar .icon-btn {
         flex: 0 0 auto;
         width: 40px;
-        height: 38px;
+        height: 40px;
+        margin: 0;
+        padding: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -5411,58 +5421,67 @@
     .deck-color-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
         align-items: center;
     }
     .deck-color-choice {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        padding: 0;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        border-radius: 999px;
-        padding: 6px 11px 6px 7px;
-        font-size: 0.76rem;
-        font-weight: 800;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 1rem;
+        font-weight: 900;
+        line-height: 1;
         border: 2px solid transparent;
         cursor: pointer;
-        opacity: 0.8;
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(0, 0, 0, 0.25);
+        opacity: 0.78;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.28);
         transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
     }
     .deck-color-choice .deck-color-key {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 21px;
-        height: 21px;
-        border-radius: 50%;
-        background: rgba(0, 0, 0, 0.22);
-        font-size: 0.72rem;
+        width: auto;
+        height: auto;
+        border-radius: 0;
+        background: transparent;
+        font-size: 1rem;
         font-weight: 900;
         line-height: 1;
     }
-    .deck-color-choice .deck-color-check {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.92);
-        color: #111827;
-        font-size: 0.62rem;
-        font-weight: 900;
-    }
     .deck-color-choice.active {
         opacity: 1;
-        transform: translateY(-1px);
-        box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff, 0 4px 10px rgba(0, 0, 0, 0.35);
+        transform: translateY(-1px) scale(1.04);
+        box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff, 0 5px 12px rgba(0, 0, 0, 0.4);
+    }
+    .deck-color-choice.active::after {
+        content: '✓';
+        position: absolute;
+        right: -4px;
+        bottom: -4px;
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #fff;
+        color: #111827;
+        font-size: 0.58rem;
+        font-weight: 900;
+        line-height: 1;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     }
     .deck-color-choice.color-W { background: #f1e6c8; color: #4a3b12; }
-    .deck-color-choice.color-W .deck-color-key { background: rgba(74, 59, 18, 0.18); }
-    .deck-color-choice.color-U { background: #2563eb; color: #fff; }
-    .deck-color-choice.color-B { background: #352c49; color: #f3e8ff; }
-    .deck-color-choice.color-R { background: #dc2626; color: #fff; }
-    .deck-color-choice.color-G { background: #16a34a; color: #fff; }
+    .deck-color-choice.color-U { background: #2563eb; color: #ffffff; }
+    .deck-color-choice.color-B { background: #0b0b0d; color: #ffffff; border-color: rgba(255, 255, 255, 0.45); }
+    .deck-color-choice.color-R { background: #dc2626; color: #ffffff; }
+    .deck-color-choice.color-G { background: #16a34a; color: #ffffff; }
     .deck-price-row {
         margin-top: 8px;
     }
@@ -5543,8 +5562,45 @@
     }
     .deck-builder-loading { text-align: center; padding: 32px 12px; color: var(--text-muted); }
     .deck-builder-loading strong { display: block; color: var(--text); margin-bottom: 6px; }
-    .deck-picker-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 0.7rem; color: var(--text-muted); }
-    .deck-picker-card .binder-card-stack { display: none; }
+    .deck-picker-tags {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 5px;
+        min-height: 20px;
+    }
+    .deck-picker-tag {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 1px 6px;
+        background: var(--surface);
+        color: var(--text-muted);
+        font-size: 0.62rem;
+        font-weight: 700;
+        line-height: 1.5;
+        white-space: nowrap;
+    }
+    .deck-picker-colors {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+    .deck-picker-colors .deck-color-dot {
+        width: 17px;
+        height: 17px;
+        margin-left: 0;
+        font-size: 0.56rem;
+    }
+    .deck-picker-card .binder-card-stack {
+        display: block;
+        margin-top: 10px;
+    }
+    .deck-picker-card .binder-card-total {
+        margin-top: 2px;
+    }
 </style>
 </head>
 <body>
@@ -5948,7 +6004,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.26</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.0</span></p>
         </div>
     </div>
 

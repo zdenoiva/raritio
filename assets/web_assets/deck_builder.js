@@ -547,9 +547,8 @@ function mtgDeckVirtualLandImage(color) {
         `<rect x="9" y="9" width="282" height="402" rx="13" fill="none" stroke="${palette.fg}" stroke-width="3" stroke-dasharray="10 7"/>` +
         `<circle cx="150" cy="150" r="66" fill="${palette.fg}" opacity="0.16"/>` +
         `<text x="150" y="162" text-anchor="middle" font-family="Georgia,serif" font-size="44" font-weight="700" fill="${palette.fg}">${initial}</text>` +
-        `<text x="150" y="292" text-anchor="middle" font-family="Georgia,serif" font-size="34" font-weight="700" fill="${palette.fg}">${land.name}</text>` +
-        `<text x="150" y="330" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="${palette.fg}">VIRTUÁLNA ZÁKLADNÁ KRAJINA</text>` +
-        `<text x="150" y="356" text-anchor="middle" font-family="sans-serif" font-size="12" fill="${palette.fg}">${land.oracle}</text>` +
+        `<text x="150" y="296" text-anchor="middle" font-family="Georgia,serif" font-size="34" font-weight="700" fill="${palette.fg}">${land.name}</text>` +
+        `<text x="150" y="342" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="${palette.fg}">VIRTUÁLNA ZÁKLADNÁ KRAJINA</text>` +
         `</svg>`;
     return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 }
@@ -584,7 +583,7 @@ function mtgDeckVirtualLand(color) {
         colors: [],
         colorIdentity: [color],
         typeLine: `Basic Land — ${land.name}`,
-        oracleText: land.oracle,
+        oracleText: 'Virtuálna základná krajina — slúži ako náhrada za chýbajúcu kartu v tvojej zbierke.',
         keywords: [],
         virtual: true,
         deckRole: 'land',
@@ -1258,12 +1257,22 @@ function updateDeckTotal() {
 }
 
 function deckColorDotsHtml(colors) {
-    const palette = { W: '#f8fafc', U: '#60a5fa', B: '#a78bfa', R: '#f87171', G: '#4ade80', C: '#cbd5e1' };
+    const palette = {
+        W: { bg: '#f1e6c8', fg: '#4a3b12' },
+        U: { bg: '#2563eb', fg: '#ffffff' },
+        B: { bg: '#0b0b0d', fg: '#ffffff' },
+        R: { bg: '#dc2626', fg: '#ffffff' },
+        G: { bg: '#16a34a', fg: '#ffffff' },
+        C: { bg: '#cbd5e1', fg: '#111827' }
+    };
     const list = Array.isArray(colors) ? colors : [];
     if (list.length === 0) {
-        return '<span class="deck-color-dot" style="background:#cbd5e1" title="Bezfarebný">C</span>';
+        return '<span class="deck-color-dot" style="background:#cbd5e1;color:#111827" title="Bezfarebný">C</span>';
     }
-    return list.map(color => `<span class="deck-color-dot" style="background:${palette[color] || '#cbd5e1'}" title="${escapeHtml(MTG_DECK_COLOR_NAMES[color] || color)}">${escapeHtml(color)}</span>`).join('');
+    return list.map(color => {
+        const info = palette[color] || palette.C;
+        return `<span class="deck-color-dot" style="background:${info.bg};color:${info.fg}" title="${escapeHtml(MTG_DECK_COLOR_NAMES[color] || color)}">${escapeHtml(color)}</span>`;
+    }).join('');
 }
 
 function deckCurveHtml(stats) {
@@ -1393,10 +1402,12 @@ function renderDeckPicker() {
     container.innerHTML = decks.map(deck => {
         const stats = summarizeMtgDeck(deck.cards, deck.sideboard, deck.format, mtgDeckExchangeRate());
         const isCurrent = deck.id === state.currentDeckId;
-        const images = (deck.cards || [])
-            .filter(card => !card.virtual && card.imageUri)
-            .slice(0, 3)
-            .map(card => thumbnailImageSource(card.imageUri));
+        const imageCards = (deck.cards || [])
+            .filter(card => card && card.imageUri)
+            .slice()
+            .sort((a, b) => Number(a.virtual === true) - Number(b.virtual === true))
+            .slice(0, 3);
+        const images = imageCards.map(card => thumbnailImageSource(card.imageUri));
         const stack = Array.from({ length: 3 }, (_, index) => {
             if (images.length === 0) return '<span class="stack-placeholder"></span>';
             return `<img src="${images[index % images.length]}" alt="" loading="lazy" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
@@ -1407,17 +1418,17 @@ function renderDeckPicker() {
                  role="button" tabindex="0"
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDeck(${jsString(deck.id)});}">
                 <div class="binder-card-top">
-                    <div class="binder-card-name">${escapeHtml(deck.name || 'Deck')}</div>
+                    <div class="binder-card-name" title="${escapeHtml(deck.name || 'Deck')}">${escapeHtml(deck.name || 'Deck')}</div>
                     <button class="binder-edit-btn" onclick="event.stopPropagation();openRenameDeck(${jsString(deck.id)})" title="Premenovať deck" aria-label="Premenovať deck">✎</button>
                 </div>
                 <div class="binder-card-meta">
                     <span>${stats.count}/${stats.format.deckSize} kariet</span>
                     ${isCurrent ? '<span class="binder-current-badge">Aktuálny</span>' : ''}
                 </div>
-                <div class="deck-picker-meta">
-                    <span>${escapeHtml(mtgDeckFormatLabel(deck.format))}</span>
-                    <span>${escapeHtml(mtgDeckColorLabel(deck.colors))}</span>
-                    <span>${formatEur(stats.value)}</span>
+                <div class="deck-picker-tags">
+                    <span class="deck-picker-tag">${escapeHtml(mtgDeckFormatLabel(deck.format))}</span>
+                    <span class="deck-picker-tag">${escapeHtml(mtgDeckArchetypeLabel(deck.archetype))}</span>
+                    <span class="deck-picker-colors">${deckColorDotsHtml(deck.colors)}</span>
                 </div>
                 <div class="binder-card-stack">${stack}</div>
                 <div class="binder-card-total">${formatEur(stats.value)}</div>
@@ -1832,10 +1843,8 @@ function renderDeckBuilderWizard() {
             ${['W', 'U', 'B', 'R', 'G'].map(color => {
                 const active = colors.includes(color);
                 return `
-                    <button type="button" class="deck-color-choice color-${color} ${active ? 'active' : ''}" title="${escapeHtml(MTG_DECK_COLOR_NAMES[color])}" aria-pressed="${active ? 'true' : 'false'}" onclick="deckWizardToggleColor('${color}')">
+                    <button type="button" class="deck-color-choice color-${color} ${active ? 'active' : ''}" title="${escapeHtml(MTG_DECK_COLOR_NAMES[color])}" aria-label="${escapeHtml(MTG_DECK_COLOR_NAMES[color])}" aria-pressed="${active ? 'true' : 'false'}" onclick="deckWizardToggleColor('${color}')">
                         <span class="deck-color-key">${color}</span>
-                        <span>${escapeHtml(MTG_DECK_COLOR_NAMES[color])}</span>
-                        ${active ? '<span class="deck-color-check">✓</span>' : ''}
                     </button>
                 `;
             }).join('')}
