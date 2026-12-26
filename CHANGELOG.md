@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.26] - 2026-12-26
+
+- **Oprava pochopenia menu Balíky:** zobrazenie hlavičky je vrátené z verzie 0.8.24 — dvojriadková hlavička s výberom balíka/decku (ikona, názov, šípka), celkovou hodnotou a akciami hore; ostatné časti obrazovky zostali nezmenené.
+- **Riadok Zbierka | Decky na hranie** je presunutý z hlavnej obrazovky do menu, ktoré sa otvorí kliknutím na **Balíky** (alebo na výber balíka/decku v hlavičke). V menu sa prepína medzi zoznamom balíkov a zoznamom deckov, zobrazuje aktuálny balík/deck a tlačidlo podľa zvoleného typu (Vytvoriť nový balík / Zostaviť nový deck); výber položky prepne zobrazenie a zatvorí menu.
+- Zmeny z 0.8.25 (plná šírka deck panelu, farebné možnosti farieb, limit ceny karty v sprievodcovi decku) zostávajú zachované.
+- Testy: 108 Flutter testov, deck builder browser test 45/45, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní.
+
 ## [0.8.25] - 2026-12-26
 
 - **Deck builder doladenie:** panel decku a prepínač Zbierka / Decky na hranie sú teraz na plnú šírku kariet (rovnaké zarovnanie ako mriežka kariet).

@@ -1172,6 +1172,44 @@ function updateCollectionViewTabs() {
     }
 }
 
+function syncLibraryPickerLayout() {
+    const isDecks = libraryView === 'decks';
+    const collectionTab = document.getElementById('view-tab-collection');
+    const decksTab = document.getElementById('view-tab-decks');
+    if (collectionTab) {
+        collectionTab.classList.toggle('active', !isDecks);
+        collectionTab.setAttribute('aria-selected', !isDecks ? 'true' : 'false');
+    }
+    if (decksTab) {
+        decksTab.classList.toggle('active', isDecks);
+        decksTab.setAttribute('aria-selected', isDecks ? 'true' : 'false');
+    }
+    const binderList = document.getElementById('binder-picker-content');
+    const deckList = document.getElementById('deck-picker-content');
+    const binderCreate = document.getElementById('binder-create-btn');
+    const deckCreate = document.getElementById('deck-create-btn');
+    if (binderList) binderList.classList.toggle('hidden', isDecks);
+    if (deckList) deckList.classList.toggle('hidden', !isDecks);
+    if (binderCreate) binderCreate.classList.toggle('hidden', isDecks);
+    if (deckCreate) deckCreate.classList.toggle('hidden', !isDecks);
+    if (isDecks) {
+        const shared = document.getElementById('shared-binder-picker');
+        if (shared) shared.classList.add('hidden');
+    }
+    const title = document.getElementById('library-picker-title');
+    if (title) title.innerText = isDecks ? 'Decky na hranie' : 'Balíky';
+    const label = document.getElementById('picker-current-label');
+    if (label) {
+        if (isDecks) {
+            const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
+            label.innerText = deck ? deck.name : 'Žiadny deck';
+        } else {
+            const binder = typeof getCurrentBinder === 'function' ? getCurrentBinder() : null;
+            label.innerText = binder ? binder.name : '—';
+        }
+    }
+}
+
 function hideDeckViewPanels() {
     const panel = document.getElementById('deck-panel');
     if (panel) {
@@ -1347,11 +1385,9 @@ function renderDeckPicker() {
     const container = document.getElementById('deck-picker-content');
     if (!container) return;
     const decks = Array.isArray(state.decks) ? state.decks : [];
-    const currentDeck = decks.find(deck => deck.id === state.currentDeckId);
-    const currentLabel = document.getElementById('deck-picker-current-label');
-    if (currentLabel) currentLabel.innerText = currentDeck ? currentDeck.name : 'Zatiaľ žiadny';
     if (decks.length === 0) {
         container.innerHTML = '<p class="modal-subtitle" style="grid-column:1/-1;text-align:center;padding:18px 8px;">Zatiaľ žiadne decky. Zostav prvý deck z MTG zbierky.</p>';
+        if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
         return;
     }
     container.innerHTML = decks.map(deck => {
@@ -1388,22 +1424,30 @@ function renderDeckPicker() {
             </div>
         `;
     }).join('');
+    if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
 }
 
 function showDeckPicker() {
+    if (libraryView !== 'decks') {
+        libraryView = 'decks';
+        if (typeof renderBinderSelector === 'function') renderBinderSelector();
+    }
+    if (typeof showBinderPicker === 'function') {
+        showBinderPicker();
+        return;
+    }
     renderDeckPicker();
-    const modal = document.getElementById('deck-picker-modal');
+    syncLibraryPickerLayout();
+    const modal = document.getElementById('binder-modal');
     if (modal) modal.classList.add('active');
 }
 
 function closeDeckPicker(event) {
-    if (event && event.target !== event.currentTarget) return;
-    const modal = document.getElementById('deck-picker-modal');
-    if (modal) modal.classList.remove('active');
+    if (typeof closeBinderPicker === 'function') closeBinderPicker(event);
 }
 
 function renderDeckPickerIfOpen() {
-    const modal = document.getElementById('deck-picker-modal');
+    const modal = document.getElementById('binder-modal');
     if (modal && modal.classList.contains('active')) renderDeckPicker();
 }
 
@@ -1531,7 +1575,7 @@ function openRenameDeck(deckId) {
     if (title) title.innerText = 'Premenovať deck';
     if (hint) hint.innerText = 'Zadaj nový názov decku.';
     if (input) input.value = deck.name || '';
-    const picker = document.getElementById('deck-picker-modal');
+    const picker = document.getElementById('binder-modal');
     if (picker) picker.classList.remove('active');
     const modal = document.getElementById('deck-name-modal');
     if (modal) modal.classList.add('active');

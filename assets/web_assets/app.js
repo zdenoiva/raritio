@@ -2381,21 +2381,23 @@ function renderBinder(preserveScroll = false) {
 
 function renderBinderSelector() {
     const binder = getCurrentBinder();
-    const binderLabel = document.getElementById('binder-picker-label');
-    if (binderLabel) binderLabel.innerText = binder ? binder.name : 'Balíky';
     const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
-    const deckLabel = document.getElementById('deck-picker-current-label');
-    if (deckLabel) deckLabel.innerText = deck ? deck.name : 'Zatiaľ žiadny';
-
-    if (libraryView === 'decks') {
-        if (typeof renderDeckPickerIfOpen === 'function') renderDeckPickerIfOpen();
-        return;
+    const label = document.getElementById('binder-picker-label');
+    if (label) {
+        label.innerText = libraryView === 'decks'
+            ? (deck ? deck.name : 'Decky')
+            : (binder ? binder.name : 'Balíky');
     }
+    if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
 
-    // Keep an open picker in sync when a binder is renamed or created.
+    // Keep an open picker in sync when a binder/deck is renamed or created.
     const picker = document.getElementById('binder-modal');
     if (picker && picker.classList.contains('active')) {
-        renderBinderPicker();
+        if (libraryView === 'decks' && typeof renderDeckPickerIfOpen === 'function') {
+            renderDeckPickerIfOpen();
+        } else {
+            renderBinderPicker();
+        }
     }
 }
 
@@ -2453,6 +2455,7 @@ function renderBinderPicker() {
     }).join('');
 
     renderSharedBinderPicker();
+    if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
 }
 
 function renderSharedBinderPicker() {
@@ -2460,7 +2463,7 @@ function renderSharedBinderPicker() {
     const grid = document.getElementById('shared-binder-grid');
     if (!section || !grid) return;
 
-    if (!Array.isArray(state.sharedBinders) || state.sharedBinders.length === 0) {
+    if (libraryView === 'decks' || !Array.isArray(state.sharedBinders) || state.sharedBinders.length === 0) {
         section.classList.add('hidden');
         grid.innerHTML = '';
         return;
@@ -2498,11 +2501,9 @@ function renderSharedBinderPicker() {
 }
 
 function showBinderPicker() {
-    if (libraryView === 'decks' && typeof showDeckPicker === 'function') {
-        showDeckPicker();
-        return;
-    }
     renderBinderPicker();
+    if (typeof renderDeckPicker === 'function') renderDeckPicker();
+    if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
     refreshSharedBinderSummaries();
     document.getElementById('binder-modal').classList.add('active');
 }
@@ -7097,7 +7098,6 @@ function handleAndroidBack() {
     if (closeIfOpen('sort-modal', closeSortPicker)) return true;
     if (closeIfOpen('deck-actions-modal', closeDeckActions)) return true;
     if (closeIfOpen('binder-actions-modal', closeBinderActions)) return true;
-    if (closeIfOpen('deck-picker-modal', closeDeckPicker)) return true;
     if (closeIfOpen('binder-modal', closeBinderPicker)) return true;
     if (closeIfOpen('overview-modal', closeOverview)) return true;
     if (closeIfOpen('rarity-legend-modal', closeRarityLegend)) return true;

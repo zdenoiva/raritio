@@ -103,25 +103,13 @@
             line-height: 1;
         }
 
-        .top-brand-row .total-value {
-            margin-left: auto;
-            font-size: 1rem;
-        }
-
         .top-brand-row .header-actions {
-            margin-left: 0;
+            margin-left: auto;
             flex: 0 0 auto;
-            gap: 5px;
         }
 
-        .top-brand-row .header-actions .icon-btn {
-            width: 32px;
-            height: 32px;
-        }
-
-        .top-brand-row .header-actions .icon-btn svg {
-            width: 18px;
-            height: 18px;
+        .top-meta-row .total-value {
+            margin-left: auto;
         }
 
         .top-brand {
@@ -5566,7 +5554,23 @@
                 <span class="brand-mark" aria-hidden="true">R</span>
                 <span class="brand-word">RARITIO</span>
             </div>
+            <div class="binder-heading">
+                <button id="binder-picker-button" class="binder-picker-button" onclick="showBinderPicker()" title="Vybrať balík alebo deck">
+                    <span class="binder-picker-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                            <rect x="3.5" y="7" width="11" height="14" rx="2" transform="rotate(-10 9 14)"/>
+                            <rect x="6.5" y="5" width="11" height="14" rx="2" transform="rotate(-3 12 12)"/>
+                            <rect x="9.5" y="3" width="11" height="14" rx="2"/>
+                        </svg>
+                    </span>
+                    <span id="binder-picker-label" class="binder-picker-label">Môj balík</span>
+                    <span class="binder-picker-chevron" aria-hidden="true">▾</span>
+                </button>
+                <button class="icon-btn binder-more-btn" onclick="openCurrentActions()" title="Spravovať balík alebo deck" aria-label="Spravovať balík alebo deck">⋯</button>
+            </div>
             <div class="total-value" id="total-value">0,00 €</div>
+        </div>
+        <div class="top-meta-row">
             <div class="header-actions">
                 <button id="notifications-btn" class="icon-btn notification-btn" onclick="openNotifications()" title="Upozornenia" aria-label="Upozornenia">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -5575,7 +5579,6 @@
                     </svg>
                     <span id="notifications-badge" class="notification-badge hidden">0</span>
                 </button>
-                <button class="icon-btn binder-more-btn" onclick="openCurrentActions()" title="Spravovať balík alebo deck" aria-label="Spravovať balík alebo deck">⋯</button>
                 <button id="refresh-prices-btn" class="icon-btn" onclick="manualRefreshPrices()" title="Aktualizovať ceny" aria-label="Aktualizovať ceny">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
@@ -5593,10 +5596,6 @@
     </header>
 
     <main>
-        <div id="collection-view-switch" class="collection-view-switch" role="tablist" aria-label="Zbierka alebo decky">
-            <button id="view-tab-collection" class="collection-view-tab active" type="button" role="tab" aria-selected="true" onclick="setLibraryView('collection')">Zbierka</button>
-            <button id="view-tab-decks" class="collection-view-tab" type="button" role="tab" aria-selected="false" onclick="setLibraryView('decks')">Decky na hranie</button>
-        </div>
         <div id="deck-panel" class="deck-panel hidden"></div>
         <div id="binder-controls" class="binder-filter-bar">
             <input id="binder-filter-input" class="text-input binder-search-input" type="search"
@@ -5949,7 +5948,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.25</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.26</span></p>
         </div>
     </div>
 
@@ -6099,19 +6098,27 @@
         </div>
     </div>
 
-    <!-- Binder Picker Modal -->
+    <!-- Binder & Deck Picker Modal -->
     <div id="binder-modal" class="modal-overlay" onclick="closeBinderPicker(event)">
         <div class="modal-content binder-sheet" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <div>
-                    <h2>Balíky</h2>
-                    <p class="modal-subtitle">Aktuálny balík: <strong id="binder-picker-label">Môj balík</strong>. Vyber iný alebo ho premenuj.</p>
+                    <h2 id="library-picker-title">Balíky a decky</h2>
+                    <p class="modal-subtitle">Aktuálne: <strong id="picker-current-label">Môj balík</strong>. Vyber položku alebo ju premenuj.</p>
                 </div>
                 <button class="close-btn" onclick="closeBinderPicker()">✕</button>
             </div>
+            <div id="collection-view-switch" class="collection-view-switch picker-view-switch" role="tablist" aria-label="Zbierka alebo decky">
+                <button id="view-tab-collection" class="collection-view-tab active" type="button" role="tab" aria-selected="true" onclick="setLibraryView('collection')">Zbierka</button>
+                <button id="view-tab-decks" class="collection-view-tab" type="button" role="tab" aria-selected="false" onclick="setLibraryView('decks')">Decky na hranie</button>
+            </div>
             <div id="binder-picker-content" class="binder-grid"></div>
-            <button class="binder-create-btn" onclick="openCreateBinder()">
+            <div id="deck-picker-content" class="binder-grid hidden"></div>
+            <button id="binder-create-btn" class="binder-create-btn" onclick="openCreateBinder()">
                 <span class="binder-create-plus">+</span> Vytvoriť nový balík
+            </button>
+            <button id="deck-create-btn" class="binder-create-btn hidden" onclick="openDeckBuilder()">
+                <span class="binder-create-plus">+</span> Zostaviť nový deck
             </button>
             <div id="shared-binder-picker" class="shared-binder-picker hidden">
                 <div class="binder-picker-title shared-binder-title">Zdieľané balíky</div>
@@ -6193,23 +6200,6 @@
                 <button class="close-btn" onclick="closeDeckBuilderModal()" aria-label="Zavrieť">×</button>
             </div>
             <div id="deck-builder-content"></div>
-        </div>
-    </div>
-
-    <!-- Deck Picker Modal -->
-    <div id="deck-picker-modal" class="modal-overlay" onclick="closeDeckPicker(event)">
-        <div class="modal-content binder-sheet" onclick="event.stopPropagation()">
-            <div class="modal-header">
-                <div>
-                    <h2>Decky na hranie</h2>
-                    <p class="modal-subtitle">Aktuálny deck: <strong id="deck-picker-current-label">—</strong>. Vyber deck alebo zostav nový.</p>
-                </div>
-                <button class="close-btn" onclick="closeDeckPicker()">✕</button>
-            </div>
-            <div id="deck-picker-content" class="binder-grid"></div>
-            <button class="binder-create-btn" onclick="openDeckBuilder()">
-                <span class="binder-create-plus">+</span> Zostaviť nový deck
-            </button>
         </div>
     </div>
 
