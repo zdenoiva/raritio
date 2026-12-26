@@ -42,6 +42,7 @@ class BridgeService {
     double widthFraction = 0.95,
     bool keepCrop = false,
     bool tightCard = false,
+    bool chineseOnly = false,
   }) async {
     File? cropFile;
     File? stripFile;
@@ -69,6 +70,7 @@ class BridgeService {
           cropFile!.path,
           stripFile!.path,
           '${path}.gray.jpg',
+          chineseOnly: chineseOnly,
         );
         if (_needsRotationRetry(best)) {
           // A sideways or upside-down card produces little or no usable text
@@ -88,6 +90,7 @@ class BridgeService {
               cropFile.path,
               stripFile.path,
               '${path}.gray.jpg',
+              chineseOnly: chineseOnly,
             );
             if (_qualityOf(outcome) > _qualityOf(best)) {
               best = outcome;
@@ -105,7 +108,9 @@ class BridgeService {
         // original image directly.
         OcrScanResult? result;
         try {
-          result = await _ocrService.scanImage(File(path));
+          result = chineseOnly
+              ? await _ocrService.scanImageChinese(File(path))
+              : await _ocrService.scanImage(File(path));
         } catch (e) {
           print('OCR main pass failed: $e');
         }
@@ -148,14 +153,19 @@ class BridgeService {
     Uint8List stripBytes,
     String cropPath,
     String stripPath,
-    String grayPath,
-  ) async {
+    String grayPath, {
+    bool chineseOnly = false,
+  }) async {
     await File(cropPath).writeAsBytes(cropBytes, flush: true);
     await File(stripPath).writeAsBytes(stripBytes, flush: true);
 
+    Future<OcrScanResult?> recognize(File file) => chineseOnly
+        ? _ocrService.scanImageChinese(file)
+        : _ocrService.scanImage(file);
+
     OcrScanResult? result;
     try {
-      result = await _ocrService.scanImage(File(cropPath));
+      result = await recognize(File(cropPath));
     } catch (e) {
       print('OCR main pass failed: $e');
     }
@@ -169,7 +179,7 @@ class BridgeService {
         final grayFile = File(grayPath);
         try {
           await grayFile.writeAsBytes(grayBytes, flush: true);
-          final grayResult = await _ocrService.scanImage(grayFile);
+          final grayResult = await recognize(grayFile);
           if (grayResult != null && grayResult.text.isNotEmpty) {
             result = grayResult;
             text = grayResult.text;

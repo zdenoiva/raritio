@@ -758,6 +758,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         query: liveHint,
         setCode: (liveSetCode ?? '').trim(),
         language: (liveLanguage ?? 'en').trim(),
+        tightCard: tightCard,
       );
       if (quick != null) return quick;
     }
@@ -888,6 +889,23 @@ class _RaritioTCGState extends State<RaritioTCG> {
               topName >= 0.85) ||
           exactSetNumber;
 
+      // Latin OCR sometimes reads a Chinese card title as random Latin noise
+      // ("Fes", "AEA", ...), then the catalogue/visual fallback returns an
+      // English printing. Before using visual matching, retry the title with
+      // the Chinese OCR model and look it up in the Simplified Chinese index.
+      final originalHasCjk = RegExp(
+        r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]',
+      ).hasMatch(text);
+      if (!strongOcr && game != 'mtg' && !originalHasCjk) {
+        final chinese = await _rescueChineseCard(
+          cropPath ?? path,
+          cropToFrame: cropPath == null,
+          fallbackSetCode: setCode,
+          fallbackNumber: (ocr['number'] ?? '').toString(),
+        );
+        if (chinese != null) return chinese;
+      }
+
       // Visual fallback: confirms the exact printing when OCR lacks the name
       // or the number, and takes over when OCR found nothing useful.
       if (!strongOcr && game != 'mtg') {
@@ -933,6 +951,47 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
+  Future<ScanRecognition?> _rescueChineseCard(
+    String path, {
+    required bool cropToFrame,
+    required String fallbackSetCode,
+    required String fallbackNumber,
+  }) async {
+    try {
+      final cnOcr = await _bridge.scanImagePath(
+        path,
+        cropToFrame: cropToFrame,
+        chineseOnly: true,
+      );
+      final cnText = (cnOcr?['text'] ?? '').toString().trim();
+      if (cnText.isEmpty) return null;
+      if (!RegExp(
+        r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]',
+      ).hasMatch(cnText)) {
+        return null;
+      }
+      // Kana means the card is Japanese, not Simplified Chinese.
+      if (RegExp(r'[\u3040-\u30ff]').hasMatch(cnText)) return null;
+      final ocrSetCode = (cnOcr?['setCode'] ?? '').toString().trim();
+      final ocrNumber = (cnOcr?['number'] ?? '').toString().trim();
+      final candidates = await _chineseCardService.search(
+        cnText,
+        setCode: ocrSetCode.isNotEmpty ? ocrSetCode : fallbackSetCode,
+        collectorNumber: ocrNumber.isNotEmpty ? ocrNumber : fallbackNumber,
+      );
+      if (candidates.isEmpty) return null;
+      final finalized = _finalizeScanCandidates(candidates, cnText);
+      if (finalized.isEmpty) return null;
+      return ScanRecognition(
+        query: cnText,
+        language: 'zh-cn',
+        candidates: finalized,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Fast path for a live-scanned card: the zoomed title/number bands already
   /// gave us a query, so no second OCR pass is needed. Returns null when the
   /// text does not find any card (the caller then runs the full OCR pass).
@@ -942,6 +1001,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
     required String query,
     required String setCode,
     required String language,
+    bool tightCard = false,
   }) async {
     try {
       final outcome = await _findCards(
@@ -982,6 +1042,23 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (game == 'mtg' && !strongOcr) return null;
 
       if (!strongOcr && game != 'mtg') {
+        final originalHasCjk = RegExp(
+          r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]',
+        ).hasMatch(query);
+        if (!originalHasCjk) {
+          // A Chinese card misread by the Latin live-model must be retried
+          // with the Chinese OCR model; never let the quick visual fallback
+          // turn it into an English printing. If rescue does not match, return
+          // null so the full still-photo OCR pipeline handles the crop.
+          final chinese = await _rescueChineseCard(
+            path,
+            cropToFrame: !tightCard,
+            fallbackSetCode: setCode,
+            fallbackNumber: '',
+          );
+          if (chinese != null) return chinese;
+          return null;
+        }
         final visual = await _visualMatches(path, fullCard: true);
         if (visual.isNotEmpty) {
           candidates = await _fuseVisual(

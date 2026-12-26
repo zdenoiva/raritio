@@ -187,6 +187,25 @@ class OCRService {
     );
   }
 
+  /// Chinese-only OCR pass used as a rescue when the Latin model misread a
+  /// Simplified Chinese card title as Latin noise and the normal flow fell
+  /// back to an English/Japanese printing.
+  Future<OcrScanResult?> scanImageChinese(File imageFile) async {
+    final size = await _readImageSize(imageFile);
+    final candidate = await _recognize(
+      imageFile,
+      TextRecognitionScript.chinese,
+      'zh-cn',
+      size,
+    );
+    if (candidate == null) return null;
+    return OcrScanResult(
+      text: candidate.text,
+      rawText: candidate.rawText,
+      language: 'zh-cn',
+    );
+  }
+
   /// Raw OCR text of a small image (used for the bottom strip with the
   /// collector number and set code). No card parsing is applied here.
   Future<String> scanText(File imageFile) async {

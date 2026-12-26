@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.22",
+    "date": "2026-12-26",
+    "changes": [
+      "Čínske karty sa už neukladajú ako anglické: ak latinský OCR model prečíta čínsky názov ako latinský šum (Fes, AEA, …) a karta by sa inak našla iba vizuálne ako anglická, Raritio pred vizuálnym fallbackom spustí čínsky OCR a vyhľadá kartu v čínskom katalógu. Výsledná karta má čínsky názov, edíciu, číslo, pravidlá, čínsky obrázok a jazyk zh-cn (čínska vlajka).",
+      "Pridaná čínska OCR rescue cesta v OCRService/BridgeService; upravené testy a overené na čínskych vzoroch."
+    ]
+  },
+  {
     "version": "0.8.21",
     "date": "2026-12-26",
     "changes": [

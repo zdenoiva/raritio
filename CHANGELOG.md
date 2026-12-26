@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.22] - 2026-12-26
+
+- Čínske karty sa už neukladajú ako anglické: ak latinský OCR model prečíta čínsky názov ako latinský šum (`Fes`, `AEA`, …) a karta by sa inak našla iba vizuálne ako anglická, Raritio pred vizuálnym fallbackom spustí čínsky OCR a vyhľadá kartu v čínskom katalógu. Výsledná karta má čínsky názov, edíciu, číslo, pravidlá, čínsky obrázok a jazyk `zh-cn` (čínska vlajka).
+- Pridaná čínska OCR rescue cesta v `OCRService`/`BridgeService`; upravené testy a overené na čínskych vzoroch.
+
 ## [0.8.21] - 2026-12-26
 
 - Zjednotený riadiaci riadok balíka: vyhľadávanie, radenie, filter (a tlačidlo Presúvať) sú v jednom kompaktnom riadku; počet kariet a tlačidlo Vymazať filtre sú v paneli filtra. Pri balíku s menej ako 5 kartami sa tento riadok skryje, aby nový malý balík zostal čistý.
