@@ -80,6 +80,7 @@ let binderFilterQuery = '';
 let binderFilterPanelOpen = false;
 const BINDER_FILTER_KEYS = ['game', 'kind', 'set', 'rarity', 'finish', 'language'];
 const binderFilters = { game: '', kind: '', set: '', rarity: '', finish: '', language: '' };
+let themedSelectState = null;
 let sharedSyncTimer = null;
 let cardNodes = new Map();
 let valueSnapshotTimer = null;
@@ -1912,6 +1913,7 @@ function populateBinderFilterSelects(cards) {
 
     const languageSelect = document.getElementById('binder-filter-language');
     binderFilters.language = setSelectOptions(languageSelect, collectBinderLanguageOptions(scoped, game), 'Všetky jazyky', binderFilters.language);
+    refreshThemedSelects();
 }
 
 function binderStructuredFilterCount() {
@@ -2005,7 +2007,204 @@ function clearBinderFilter(reRender = true) {
         const node = document.getElementById(id);
         if (node && node.value) node.value = '';
     });
+    refreshThemedSelects();
     if (reRender) renderBinder(true);
+}
+
+// --- Theme-aware custom select sheet ---
+// Android WebView renders native <select> dropdowns as an OS dialog (white
+// background on dark themes). Every select.text-input is wrapped with a
+// theme-styled trigger button; tapping it opens our own bottom sheet. The
+// native select remains in the DOM (hidden) so existing value/onchange code
+// keeps working unchanged.
+function themedSelectOptions(select) {
+    if (!select || !select.options) return [];
+    return Array.from(select.options).map(option => {
+        const parent = option.parentElement || option.parentNode;
+        const isGroup = parent && String(parent.tagName || '').toLowerCase() === 'optgroup';
+        const group = isGroup
+            ? String(parent.label || (parent.getAttribute && parent.getAttribute('label')) || '').trim()
+            : '';
+        return {
+            value: String(option.value ?? ''),
+            label: String(option.textContent || option.label || option.value || '').trim(),
+            group,
+            disabled: option.disabled === true
+        };
+    });
+}
+
+function themedSelectTitle(select) {
+    if (!select) return '';
+    const selectors = [];
+    if (select.id) {
+        selectors.push(`label[for="${select.id}-trigger"]`, `label[for="${select.id}"]`);
+    }
+    if (document.querySelector) {
+        for (const selector of selectors) {
+            const label = document.querySelector(selector);
+            if (!label) continue;
+            const labelSpan = label.querySelector ? label.querySelector('.field-label') : null;
+            const text = String((labelSpan ? labelSpan.textContent : label.textContent) || '').trim();
+            if (text) return text;
+        }
+    }
+    const field = select.closest ? select.closest('.binder-filter-field') : null;
+    const fieldLabel = field && field.querySelector ? field.querySelector('.field-label') : null;
+    if (fieldLabel) return String(fieldLabel.textContent || '').trim();
+    return String(select.getAttribute ? select.getAttribute('aria-label') || '' : '').trim();
+}
+
+function themedSelectOptionLabel(select) {
+    if (!select || !select.options || select.options.length === 0) return '';
+    const index = Number(select.selectedIndex);
+    const option = index >= 0 && index < select.options.length ? select.options[index] : select.options[0];
+    return option ? String(option.textContent || option.label || option.value || '').trim() : '';
+}
+
+function refreshThemedSelect(select) {
+    if (!select || !select.closest) return;
+    const wrapper = select.closest('.themed-select');
+    if (!wrapper) return;
+    const trigger = wrapper.querySelector('.themed-select-trigger');
+    if (!trigger) return;
+    const valueNode = trigger.querySelector('.themed-select-value');
+    if (valueNode) valueNode.textContent = themedSelectOptionLabel(select);
+    trigger.classList.toggle('placeholder', !String(select.value || ''));
+}
+
+function refreshThemedSelects(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    Array.from(root.querySelectorAll('select.text-input')).forEach(refreshThemedSelect);
+}
+
+function enhanceThemedSelects(root = document) {
+    if (!root || !root.querySelectorAll || !document.createElement) return;
+    Array.from(root.querySelectorAll('select.text-input')).forEach(select => {
+        if (!select || !select.parentNode) return;
+        if (select.dataset) {
+            if (select.dataset.themedSelect === '1') return;
+            select.dataset.themedSelect = '1';
+        }
+        if (select.closest && select.closest('.themed-select')) return;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'themed-select';
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'themed-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        const triggerId = `${select.id || 'themed-select'}-trigger`;
+        trigger.id = triggerId;
+        const valueNode = document.createElement('span');
+        valueNode.className = 'themed-select-value';
+        trigger.appendChild(valueNode);
+
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+        wrapper.appendChild(trigger);
+
+        select.setAttribute('tabindex', '-1');
+        select.setAttribute('aria-hidden', 'true');
+        if (select.id && document.querySelectorAll) {
+            document.querySelectorAll(`label[for="${select.id}"]`).forEach(label => {
+                label.setAttribute('for', triggerId);
+            });
+        }
+        trigger.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            openThemedSelect(select);
+        });
+        refreshThemedSelect(select);
+    });
+    refreshThemedSelects(root);
+}
+
+function openThemedSelect(select) {
+    const modal = document.getElementById('themed-select-modal');
+    const list = document.getElementById('themed-select-list');
+    const title = document.getElementById('themed-select-title');
+    if (!select || !modal || !list) return;
+    const options = themedSelectOptions(select);
+    const selectedIndex = Math.max(0, Number(select.selectedIndex));
+    themedSelectState = { select, options, selectedIndex };
+    if (title) {
+        const heading = themedSelectTitle(select);
+        title.innerText = heading;
+        title.classList.toggle('hidden', !heading);
+    }
+    let lastGroup = '';
+    list.innerHTML = options.map((option, index) => {
+        let groupHtml = '';
+        if (option.group) {
+            if (option.group !== lastGroup) {
+                groupHtml = `<div class="themed-select-group-label">${escapeHtml(option.group)}</div>`;
+                lastGroup = option.group;
+            }
+        } else {
+            lastGroup = '';
+        }
+        const selected = index === selectedIndex;
+        return `${groupHtml}
+            <button type="button" class="themed-select-option ${selected ? 'selected' : ''}"
+                    role="option" aria-selected="${selected ? 'true' : 'false'}"
+                    ${option.disabled ? 'disabled' : ''}
+                    onclick="chooseThemedSelectOption(${index})">
+                <span class="themed-select-option-label">${escapeHtml(option.label)}</span>
+                <span class="themed-select-radio" aria-hidden="true"></span>
+            </button>`;
+    }).join('');
+    modal.classList.add('active');
+    if (select.closest) {
+        const wrapper = select.closest('.themed-select');
+        const trigger = wrapper ? wrapper.querySelector('.themed-select-trigger') : null;
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    }
+    requestAnimationFrame(() => {
+        const current = list.querySelector('.themed-select-option.selected');
+        if (current && current.scrollIntoView) {
+            try { current.scrollIntoView({ block: 'center' }); } catch (_) {}
+        }
+    });
+}
+
+function closeThemedSelect(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = document.getElementById('themed-select-modal');
+    if (modal) modal.classList.remove('active');
+    const state = themedSelectState;
+    themedSelectState = null;
+    if (state && state.select && state.select.closest) {
+        const wrapper = state.select.closest('.themed-select');
+        const trigger = wrapper ? wrapper.querySelector('.themed-select-trigger') : null;
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+}
+
+function chooseThemedSelectOption(index) {
+    const state = themedSelectState;
+    if (!state || !state.select) {
+        closeThemedSelect();
+        return;
+    }
+    const select = state.select;
+    const option = state.options[Number(index)];
+    closeThemedSelect();
+    if (!option || option.disabled) return;
+    if (String(select.value) === String(option.value)) return;
+    select.value = option.value;
+    // Setting value directly also handles values that exist only once; the
+    // selectedIndex fallback guards against unusual option markup.
+    if (String(select.value) !== String(option.value) && select.options) {
+        const at = Array.from(select.options).findIndex(item => String(item.value) === String(option.value));
+        if (at >= 0) select.selectedIndex = at;
+    }
+    if (select.dispatchEvent) {
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    refreshThemedSelect(select);
 }
 
 function renderBinder(preserveScroll = false) {
@@ -2614,6 +2813,7 @@ function syncMoveFilterOptions({ resetKind = false, resetSet = false } = {}) {
         const sets = source ? collectBinderSetOptions(source.cards, game) : [];
         setSelectOptions(setSelect, sets, 'Všetky edície', previousSet);
     }
+    refreshThemedSelects();
 }
 
 function handleMoveFilterGameChange() {
@@ -2682,6 +2882,7 @@ function openMoveCardsModal() {
             </div>
         </div>
     `;
+    enhanceThemedSelects(content);
     closeBinderActions();
     modal.classList.add('active');
     syncMoveFilterOptions();
@@ -6764,6 +6965,7 @@ function handleAndroidBack() {
 
     if (closeIfOpen('confirm-modal', closeConfirm)) return true;
     if (closeIfOpen('finish-options-modal', closeFinishOptions)) return true;
+    if (closeIfOpen('themed-select-modal', closeThemedSelect)) return true;
     if (closeIfOpen('move-cards-modal', closeMoveCardsModal)) return true;
     if (closeIfOpen('hidden-stats-modal', closeHiddenStats)) return true;
     if (closeIfOpen('version-history-modal', closeVersionHistory)) return true;
@@ -6794,7 +6996,7 @@ function closeCardModal(event) {
 }
 
 function closeAllModals() {
-    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'move-cards-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
+    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'move-cards-modal', 'themed-select-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.remove('active');
     });
@@ -7255,6 +7457,11 @@ function init() {
     };
     document.addEventListener('touchstart', cancelDeleteOutside, { passive: true });
     document.addEventListener('click', cancelDeleteOutside);
+
+    enhanceThemedSelects();
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && themedSelectState) closeThemedSelect();
+    });
 
     setInterval(() => {
         if (document.hidden) return;

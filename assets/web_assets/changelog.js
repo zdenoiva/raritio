@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.19",
+    "date": "2026-12-26",
+    "changes": [
+      "Výberové polia (<select>) už nepoužívajú natívny biely Android dropdown: všetky sú nahradené vlastným panelom podľa aktívnej témy (Glass, Poke, Magic, Stone, Klasika) s rovnakými farbami, priehľadnosťou, rádio indikátorom a zaoblenými možnosťami. Platí to pre filter balíka (hra, farba/typ/kategória, edícia, rarita, prevedenie, jazyk) aj pre presun/kopírovanie kariet (hra, farba/typ/kategória, edícia, cieľový balík).",
+      "Zachované je správanie pôvodných selectov: onchange sa spustí po výbere, hodnoty sa čítajú rovnako, výber sa zavrie cez Escape, tlačidlo Zavrieť, klik mimo panel alebo Android späť a klik na label pole otvorí výber.",
+      "Overené: real-browser interakčné testy výberových panelov (42/42), 68 Flutter testov a JS testy prechádzajú."
+    ]
+  },
+  {
     "version": "0.8.18",
     "date": "2026-12-26",
     "changes": [

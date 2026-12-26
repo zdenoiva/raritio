@@ -357,7 +357,8 @@
             text-overflow: ellipsis;
         }
 
-        .binder-filter-field select.text-input {
+        .binder-filter-field select.text-input,
+        .binder-filter-field .themed-select-trigger {
             width: 100%;
             height: 40px;
             min-height: 40px;
@@ -1157,6 +1158,194 @@
         }
 
         select.text-input::-ms-expand { display: none; }
+
+        /* Native select popups are OS-styled (white on Android WebView), so
+           selects are visually replaced by a theme-aware trigger button and
+           the native select stays in the DOM (hidden) as the value holder. */
+        .themed-select {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .themed-select > select.text-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            opacity: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            pointer-events: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .themed-select-trigger {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            min-width: 0;
+            min-height: 46px;
+            padding: 13px 40px 13px 14px;
+            background-color: var(--bg);
+            background-image: var(--select-arrow);
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 14px 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 500;
+            line-height: 1.25;
+            text-align: left;
+            cursor: pointer;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .themed-select-value {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .themed-select-trigger.placeholder .themed-select-value {
+            color: var(--text-muted);
+        }
+
+        .themed-select-trigger:focus,
+        .themed-select-trigger:focus-visible {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--focus-ring);
+        }
+
+        #themed-select-modal {
+            z-index: 400;
+        }
+
+        .themed-select-sheet {
+            border-radius: 24px 24px 0 0;
+            padding: 16px 18px max(22px, env(safe-area-inset-bottom));
+            max-height: 82vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .themed-select-sheet-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+            min-height: 32px;
+        }
+
+        .themed-select-title {
+            font-size: 1.02rem;
+            font-weight: 750;
+            color: var(--text);
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .themed-select-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 2px 0 4px;
+            min-height: 0;
+        }
+
+        .themed-select-group-label {
+            color: var(--text-muted);
+            font-size: 0.62rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 9px 4px 1px;
+        }
+
+        .themed-select-group-label:first-child {
+            padding-top: 2px;
+        }
+
+        .themed-select-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 13px;
+            border-radius: 13px;
+            border: 1px solid transparent;
+            background: var(--surface-light);
+            color: var(--text);
+            text-align: left;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 650;
+            line-height: 1.3;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .themed-select-option:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        .themed-select-option:active {
+            border-color: var(--primary);
+        }
+
+        .themed-select-option.selected {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--focus-ring), var(--surface-light) 70%);
+            box-shadow: inset 0 0 0 1px var(--primary);
+        }
+
+        .themed-select-option-label {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .themed-select-radio {
+            width: 20px;
+            height: 20px;
+            flex: 0 0 20px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+
+        .themed-select-option.selected .themed-select-radio {
+            border-color: var(--primary);
+        }
+
+        .themed-select-option.selected .themed-select-radio::after {
+            content: '';
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
 
         .text-input option {
             background-color: var(--bg);
@@ -4257,14 +4446,36 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
         }
 
-        body[data-theme="glass"] select.text-input {
+        body[data-theme="glass"] select.text-input,
+        body[data-theme="glass"] .themed-select-trigger {
             background-color: rgba(255, 255, 255, 0.10);
             background-image: var(--select-arrow);
-            padding-right: 40px;
         }
 
-        body[data-theme="glass"] .binder-filter-field select.text-input {
-            padding-right: 34px;
+        body[data-theme="glass"] .themed-select-trigger {
+            background-image: var(--select-arrow), linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.055));
+            background-repeat: no-repeat, no-repeat;
+            background-position: right 14px center, center;
+            background-size: 14px 14px, cover;
+            border-color: rgba(255, 255, 255, 0.28);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        body[data-theme="glass"] .binder-filter-field .themed-select-trigger {
+            background-position: right 10px center, center;
+            background-size: 13px 13px, cover;
+        }
+
+        body[data-theme="glass"] .themed-select-option {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+
+        body[data-theme="glass"] .themed-select-option.selected {
+            background: linear-gradient(145deg, rgba(125, 211, 252, 0.22), rgba(255, 255, 255, 0.08));
+            border-color: rgba(125, 211, 252, 0.75);
+            box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
         }
 
         body[data-theme="glass"] .text-input:focus {
@@ -5259,7 +5470,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.18</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.19</span></p>
         </div>
     </div>
 
@@ -5382,6 +5593,17 @@
                 <button class="close-btn" onclick="closeMoveCardsModal()" aria-label="Zavrieť">×</button>
             </div>
             <div id="move-cards-content"></div>
+        </div>
+    </div>
+
+    <!-- Theme-aware select sheet (replaces the OS-styled native dropdown) -->
+    <div id="themed-select-modal" class="modal-overlay" onclick="closeThemedSelect(event)">
+        <div class="modal-content themed-select-sheet" onclick="event.stopPropagation()" role="dialog" aria-modal="true">
+            <div class="themed-select-sheet-head">
+                <h3 id="themed-select-title" class="themed-select-title"></h3>
+                <button class="close-btn" type="button" onclick="closeThemedSelect()" aria-label="Zavrieť">×</button>
+            </div>
+            <div id="themed-select-list" class="themed-select-list" role="listbox"></div>
         </div>
     </div>
 
