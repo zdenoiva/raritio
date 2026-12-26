@@ -1,14 +1,15 @@
 {
-  "version": "0.8.26",
-  "versionCode": 826,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.26/raritio-0.8.26.apk",
-  "sha256": "ae2ee7a099f3d3035df3296d1af3de3c22cb162e6d0d30cc6c8375590b117762",
-  "size": 171084489,
-  "publishedAt": "2026-12-26T13:09:02Z",
+  "version": "0.9.0",
+  "versionCode": 900,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.0/raritio-0.9.0.apk",
+  "sha256": "cf8c5623c333dc06d31c1ac8546873324afef991993523365536c3f23e456b1c",
+  "size": 171085169,
+  "publishedAt": "2026-12-26T13:31:23Z",
   "changelog": [
-    "**Oprava pochopenia menu Balíky:** zobrazenie hlavičky je vrátené z verzie 0.8.24 — dvojriadková hlavička s výberom balíka/decku (ikona, názov, šípka), celkovou hodnotou a akciami hore; ostatné časti obrazovky zostali nezmenené.",
-    "**Riadok Zbierka | Decky na hranie** je presunutý z hlavnej obrazovky do menu, ktoré sa otvorí kliknutím na **Balíky** (alebo na výber balíka/decku v hlavičke). V menu sa prepína medzi zoznamom balíkov a zoznamom deckov, zobrazuje aktuálny balík/deck a tlačidlo podľa zvoleného typu (Vytvoriť nový balík / Zostaviť nový deck); výber položky prepne zobrazenie a zatvorí menu.",
-    "Zmeny z 0.8.25 (plná šírka deck panelu, farebné možnosti farieb, limit ceny karty v sprievodcovi decku) zostávajú zachované.",
-    "Testy: 108 Flutter testov, deck builder browser test 45/45, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní."
+    "**Zarovnanie deck toolbaru:** tlačidlo **+ Zostaviť deck** už nie je posunuté nižšie — všetky tri prvky (výber decku, Zostaviť deck, ⋯) majú rovnakú výšku 40 px a sú vertikálne zarovnané.",
+    "**Farebné označenie:** B je všade čierne s bielym písmenom (aj v označení farieb decku v hlavičke/súhrne a v zozname deckov), nie fialové. Výber farieb v sprievodcovi zobrazuje iba farebné kruhy so skratkami W / U / B / R / G (bez textových názvov farieb); čierna B je čierna s bielym B.",
+    "**Zoznam deckov v menu:** karta decku je prekopaná podľa vzoru balíkov — jeden riadok s názvom a ceruzkou, počet kariet + odznak „Aktuálny“, štítky formátu/archetypu/farieb, vizuálna kôpka kariet z decku (skutočné obrázky kariet, prípadne náhradné placeholdery) a iba jedna cena dole. Odstránená duplicitná cena a rozhádzané zalomenie.",
+    "**Virtuálna karta:** z obrázka aj textu virtuálnej základnej krajiny zmizli surové MTG kódy (`({T}: Add {R}.)`); karta má čistý generovaný vizuál a v detaile/popise slovenské označenie „Virtuálna základná krajina“.",
+    "Testy: 108 Flutter testov, deck builder browser test 52/52, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní."
   ]
 }
