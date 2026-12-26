@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS = {
     foilBadges: true,
     glowEffect: true,
     holoEffect: true,
+    gameEffects: true,
     priceCharting: true,
     autoBackup: true,
     glowThreshold: 20,
@@ -318,6 +319,53 @@ function gameLabel(game) {
 
 function gameClass(game) {
     return String(game || '').toLowerCase() === 'mtg' ? 'mtg' : 'pokemon';
+}
+
+function gameIdentityKey(game) {
+    const raw = String(game || '').toLowerCase();
+    if (raw === 'mix') return 'mix';
+    if (raw === 'mtg') return 'mtg';
+    if (raw === 'pokemon') return 'pokemon';
+    return '';
+}
+
+// Inline SVG + text so the game is readable even without colour.
+function gameBadgeIconSvg(game) {
+    if (gameIdentityKey(game) === 'mtg') {
+        return '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8 3.4 9.1l3 12.1h11.2l3-12.1L12 1.8Zm0 3.1 4.9 4.1-2 7.9h-5.8l-2-7.9L12 4.9Z"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.4 1.6 4.2 14.1h5.6L8 22.4l9.8-13.2h-5.7l1.3-7.6Z"/></svg>';
+}
+
+function gameBadgeHtml(game, extraClass = '') {
+    const key = gameIdentityKey(game) || 'pokemon';
+    const label = key === 'mtg' ? 'MTG' : 'POKÉMON';
+    return `<span class="game-badge game-badge-${key} ${extraClass}" title="${key === 'mtg' ? 'Magic: The Gathering' : 'Pokémon TCG'}"><span class="game-badge-icon">${gameBadgeIconSvg(key)}</span>${label}</span>`;
+}
+
+function gameIdentityTagHtml(game) {
+    const key = gameIdentityKey(game);
+    if (key === 'mix') {
+        return '<span class="game-badge game-badge-mix game-identity" title="Zmiešaný balík: Pokémon + MTG"><span class="game-badge-icon mix-stripe"><i></i><i></i></span>MIX</span>';
+    }
+    if (!key) return '';
+    return gameBadgeHtml(key, 'game-identity');
+}
+
+function cardsGameMix(cards) {
+    let pokemon = false;
+    let mtg = false;
+    for (const card of Array.isArray(cards) ? cards : []) {
+        if (!card) continue;
+        const raw = String(card.game || 'pokemon').toLowerCase();
+        if (raw === 'mtg') mtg = true;
+        else pokemon = true;
+        if (pokemon && mtg) return 'mix';
+    }
+    if (pokemon && mtg) return 'mix';
+    if (pokemon) return 'pokemon';
+    if (mtg) return 'mtg';
+    return '';
 }
 
 function isMtgCard(card) {
@@ -990,6 +1038,11 @@ function openSharedBinderFromPicker(sharedId) {
     }));
 }
 
+// Pause game-effect animations while the WebView is hidden/backgrounded.
+document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('app-hidden', document.hidden === true);
+});
+
 function normalizeCard(card) {
     const price = Number(card.currentPrice ?? card.price ?? 0);
     let finishes = Array.isArray(card.finishes)
@@ -1194,11 +1247,19 @@ function requestAutomaticBackup() {
 
 function applySettings() {
     const settings = state.settings || DEFAULT_SETTINGS;
+    const gameEffects = settings.gameEffects !== false;
     document.body.classList.toggle('hide-rarity', !settings.rarityFrames);
     document.body.classList.toggle('hide-game-badges', !settings.gameBadges);
     document.body.classList.toggle('hide-foil-badges', !settings.foilBadges);
     document.body.classList.toggle('hide-glow', !settings.glowEffect);
     document.body.classList.toggle('hide-holo', !settings.holoEffect);
+    document.body.classList.toggle('game-effects', gameEffects);
+    document.body.classList.toggle('hide-game-effects', !gameEffects);
+    if (window.flutterBridge) {
+        try {
+            window.flutterBridge.postMessage('setGameEffects:' + JSON.stringify({ enabled: gameEffects }));
+        } catch (_) {}
+    }
     applyTheme(settings.theme || 'classic');
 }
 
@@ -1278,7 +1339,7 @@ function cardTileHtml(card, options = {}) {
              title="${escapeHtml(card.rarity || '')}">
             <div class="card-badges">
                 <div class="card-badges-left">
-                    ${state.settings.gameBadges ? `<span class="badge-game ${gameClassValue}">${game}</span>` : ''}
+                    ${state.settings.gameBadges ? `<span class="badge-game ${gameClassValue}"><span class="badge-game-icon" aria-hidden="true">${gameBadgeIconSvg(gameClassValue)}</span>${game}</span>` : ''}
                     ${quantity > 1 ? `<span class="badge-quantity" title="Počet kusov" style="background:rgba(0,0,0,0.78);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:999px;padding:2px 7px;font-size:11px;font-weight:800;line-height:1.2;">×${quantity}</span>` : ''}
                     ${card.customImage ? '<span class="badge-custom">Custom</span>' : ''}
                     ${card.virtual ? '<span class="badge-virtual" title="Virtuálna karta – fyzicky ju nevlastníš">Virtuálna</span>' : ''}
@@ -2426,6 +2487,7 @@ function renderBinderSelector() {
             : (binder ? binder.name : 'Balíky');
     }
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
+    if (typeof syncPickerGameIdentity === 'function') syncPickerGameIdentity();
 
     // Keep an open picker in sync when a binder/deck is renamed or created.
     const picker = document.getElementById('binder-modal');
@@ -2467,15 +2529,19 @@ function renderBinderPicker() {
         const isCurrent = binder.id === state.currentBinderId;
         const count = binderCardCount(binder);
         const total = binderTotalValue(binder);
+        const game = cardsGameMix(binder.cards);
+        const gameBadge = game ? `<span class="binder-card-game">${gameIdentityTagHtml(game)}</span>` : '';
 
         return `
-            <div class="binder-card ${isCurrent ? 'active' : ''}"
+            <div class="binder-card game-card ${game ? `game-${game}` : ''} ${isCurrent ? 'active' : ''}"
+                 data-game="${game || 'none'}"
                  onclick="selectBinder(${jsString(binder.id)})"
                  role="button"
                  tabindex="0"
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectBinder(${jsString(binder.id)});}">
                 <div class="binder-card-top">
                     <div class="binder-card-name">${escapeHtml(binder.name)}</div>
+                    ${gameBadge}
                     <button class="binder-edit-btn"
                             onclick="event.stopPropagation();openRenameBinder(${jsString(binder.id)})"
                             title="Premenovať balík"
@@ -2493,6 +2559,25 @@ function renderBinderPicker() {
 
     renderSharedBinderPicker();
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
+    if (typeof syncPickerGameIdentity === 'function') syncPickerGameIdentity();
+}
+
+function syncPickerGameIdentity() {
+    const modal = document.getElementById('binder-modal');
+    if (!modal) return;
+    const sheet = modal.querySelector('.modal-content');
+    if (!sheet) return;
+    let game = '';
+    if (libraryView === 'decks') {
+        const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
+        game = deck ? (deck.game === 'pokemon' ? 'pokemon' : 'mtg') : '';
+    } else {
+        const binder = typeof getCurrentBinder === 'function' ? getCurrentBinder() : null;
+        game = binder ? cardsGameMix(binder.cards) : '';
+    }
+    sheet.dataset.game = game || 'none';
+    const badge = document.getElementById('picker-game-badge');
+    if (badge) badge.innerHTML = game ? gameIdentityTagHtml(game) : '';
 }
 
 function renderSharedBinderPicker() {

@@ -116,6 +116,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   String _lastScanGame = 'pokemon';
   bool _scanGameLoaded = false;
   String _appTheme = 'classic';
+bool _gameEffects = true;
   StreamSubscription<Uri>? _linkSubscription;
   String _lastHandledLink = '';
 
@@ -188,6 +189,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       unawaited(_handleCardRules(message));
     } else if (message.startsWith('mtgDeckInfo:')) {
       unawaited(_handleMtgDeckInfo(message));
+    } else if (message.startsWith('pokemonDeckInfo:')) {
+      unawaited(_handlePokemonDeckInfo(message));
     } else if (message.startsWith('translateText:')) {
       unawaited(_handleTranslateText(message));
     } else if (message.startsWith('copyText:')) {
@@ -229,6 +232,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
       unawaited(_sendExchangeRate());
     } else if (message.startsWith('fetchPublicStats:')) {
       unawaited(_handlePublicStats());
+    } else if (message.startsWith('setGameEffects:')) {
+      try {
+        final data = jsonDecode(message.substring('setGameEffects:'.length));
+        if (data is Map) {
+          _gameEffects = data['enabled'] != false;
+        }
+      } catch (_) {}
     } else if (message.startsWith('setAppTheme:')) {
       try {
         final data = jsonDecode(message.substring('setAppTheme:'.length));
@@ -697,6 +707,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
           builder: (context) => CameraScreen(
             initialGame: _lastScanGame,
             theme: _appTheme,
+            gameEffects: _gameEffects,
             onGameChanged: (game) => unawaited(_rememberScanGame(game)),
             onRecognize: _recognizeScanCandidates,
             onResolveDetails: _resolveScanDetails,
@@ -1779,6 +1790,44 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
+  /// Batch metadata for the Pokémon deck builder: returns TCGdex rules,
+  /// types, attacks, trainer subtype and price for scanned Pokémon cards.
+  Future<void> _handlePokemonDeckInfo(String message) async {
+    var requestId = '';
+    try {
+      final payload = jsonDecode(message.substring('pokemonDeckInfo:'.length));
+      if (payload is! Map) return;
+      requestId = (payload['requestId'] ?? '').toString();
+      final rawItems = payload['items'];
+      final items = rawItems is List
+          ? rawItems
+                .whereType<Map>()
+                .map(
+                  (item) => <String, String>{
+                    'key': (item['key'] ?? '').toString(),
+                    'id': (item['id'] ?? '').toString(),
+                    'language': (item['language'] ?? 'en').toString(),
+                  },
+                )
+                .where((item) => item['key']!.isNotEmpty && item['id']!.isNotEmpty)
+                .toList()
+          : const <Map<String, String>>[];
+      final info = items.isEmpty
+          ? <String, Map<String, dynamic>>{}
+          : await _cardService.getPokemonCollectionInfo(items);
+      _controller.runJavaScript(
+        'handlePokemonDeckInfo(${jsonEncode(requestId)}, ${jsonEncode(info)})',
+      );
+    } catch (e) {
+      debugPrint('Pokemon deck info error: $e');
+      if (requestId.isNotEmpty) {
+        _controller.runJavaScript(
+          'handlePokemonDeckInfo(${jsonEncode(requestId)}, {})',
+        );
+      }
+    }
+  }
+
   Future<void> _handleTranslateText(String message) async {
     dynamic requestId = '';
     try {
@@ -1905,7 +1954,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
         context,
         MaterialPageRoute(
           builder: (context) =>
-              CameraScreen(captureOnly: true, theme: _appTheme),
+              CameraScreen(
+                captureOnly: true,
+                theme: _appTheme,
+                gameEffects: _gameEffects,
+              ),
         ),
       );
 
@@ -2040,6 +2093,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
             cardName: cardName,
             game: game,
             theme: _appTheme,
+            gameEffects: _gameEffects,
           ),
         ),
       );

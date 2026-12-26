@@ -766,6 +766,54 @@ class CardService {
     }
   }
 
+  /// Batch metadata for the Pokémon deck builder. Each item carries the
+  /// collection key, card id and language; returns TCGdex rules + price data
+  /// keyed by that collection key. Sequential to respect the TCGdex throttle.
+  Future<Map<String, Map<String, dynamic>>> getPokemonCollectionInfo(
+    List<Map<String, String>> items,
+  ) async {
+    final result = <String, Map<String, dynamic>>{};
+    final seen = <String, Map<String, dynamic>?>{};
+    for (final item in items) {
+      final key = (item['key'] ?? '').trim();
+      final id = (item['id'] ?? '').trim();
+      final language = (item['language'] ?? 'en').trim().isEmpty
+          ? 'en'
+          : (item['language'] as String).trim();
+      if (key.isEmpty || id.isEmpty) continue;
+      final cacheKey = '$language|$id';
+      final details = seen.containsKey(cacheKey)
+          ? seen[cacheKey]
+          : await getPokemonDetails(id, language: language);
+      seen[cacheKey] = details;
+      if (details == null) continue;
+      result[key] = <String, dynamic>{
+        'name': details['name'],
+        'language': details['language'],
+        'cardType': details['cardType'],
+        'pokemonRules': details['pokemonRules'],
+        'rarity': details['rarity'],
+        'set': details['set'],
+        'setId': details['setId'],
+        'number': details['number'],
+        'imageUri': details['imageUri'],
+        'artist': details['artist'],
+        'price': details['price'],
+        'priceSource': details['priceSource'],
+        'priceCurrency': details['priceCurrency'],
+        'finish': details['finish'],
+        'finishes': details['finishes'],
+        'variants': details['variants'],
+        'variantId': details['variantId'],
+        'variantLabel': details['variantLabel'],
+        'priceHistory': details['priceHistory'],
+        'source': 'tcgdex',
+        'detailsLoaded': true,
+      };
+    }
+    return result;
+  }
+
   Map<String, dynamic> _pokemonRulesFields(dynamic card) {
     if (card is! Map) return const <String, dynamic>{};
     List<Map<String, dynamic>> maps(dynamic value) {

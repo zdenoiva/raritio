@@ -49,6 +49,7 @@ class CameraScreen extends StatefulWidget {
     this.initialGame = 'pokemon',
     this.captureOnly = false,
     this.theme = 'classic',
+    this.gameEffects = true,
     this.onGameChanged,
     this.onRecognize,
     this.onResolveDetails,
@@ -57,6 +58,7 @@ class CameraScreen extends StatefulWidget {
 
   final String initialGame;
   final String theme;
+  final bool gameEffects;
 
   /// Called whenever the user switches the scanned game (Pokémon / MTG), so
   /// the choice can be remembered for the next time the scanner opens.
@@ -82,10 +84,19 @@ class CameraScreen extends StatefulWidget {
   State<CameraScreen> createState() => _CameraScreenState();
 }
 
-class _CameraScreenState extends State<CameraScreen> {
+class _CameraScreenState extends State<CameraScreen>
+    with SingleTickerProviderStateMixin {
   static const double _cardAspect = 63 / 88;
   late final _ScannerPalette _palette = _paletteFor(widget.theme);
-  Color get _neon => _palette.accent;
+  bool get _gameFx => widget.gameEffects;
+  Color get _gameAccent =>
+      _game == 'mtg' ? const Color(0xFFE8C967) : const Color(0xFFFFCB05);
+  Color get _gameSecondary =>
+      _game == 'mtg' ? const Color(0xFF2DD4BF) : const Color(0xFF38BDF8);
+  Color get _frameAccent => _gameFx ? _gameAccent : _palette.accent;
+  Color get _frameSecondary => _gameFx ? _gameSecondary : _palette.accent;
+  Color get _neon => _gameFx ? _gameAccent : _palette.accent;
+  late final AnimationController _beamController;
 
   CameraController? _controller;
   List<CameraDescription>? _cameras;
@@ -128,6 +139,11 @@ class _CameraScreenState extends State<CameraScreen> {
   @override
   void initState() {
     super.initState();
+    _beamController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    );
+    if (_gameFx) _beamController.repeat();
     // Card scanning is portrait-only; the card frame and OCR bands assume a
     // portrait image. Restore all orientations when leaving the scanner.
     unawaited(
@@ -1004,6 +1020,7 @@ class _CameraScreenState extends State<CameraScreen> {
   @override
   void dispose() {
     _liveStreaming = false;
+    _beamController.dispose();
     _controller?.dispose();
     _liveOcr.dispose();
     _liveStripOcr.dispose();
@@ -1051,7 +1068,13 @@ class _CameraScreenState extends State<CameraScreen> {
       fit: StackFit.expand,
       children: [
         _cameraPreview(controller),
-        _FixedFrameOverlay(frameRect: frameRect, accent: _palette.accent),
+        _FixedFrameOverlay(
+          frameRect: frameRect,
+          accent: _frameAccent,
+          secondary: _frameSecondary,
+          animation: _beamController,
+          animated: _gameFx,
+        ),
         Positioned(
           top: 0,
           left: 0,
@@ -1069,7 +1092,11 @@ class _CameraScreenState extends State<CameraScreen> {
                   ),
                   Expanded(
                     child: Center(
-                      child: _GamePill(game: _game, onTap: _chooseGame),
+                      child: _GamePill(
+                        game: _game,
+                        onTap: _chooseGame,
+                        gameEffects: _gameFx,
+                      ),
                     ),
                   ),
                   _RoundIconButton(
@@ -1943,47 +1970,86 @@ class _QuantityButton extends StatelessWidget {
 }
 
 class _GamePill extends StatelessWidget {
-  const _GamePill({required this.game, required this.onTap});
+  const _GamePill({
+    required this.game,
+    required this.onTap,
+    this.gameEffects = false,
+  });
 
   final String game;
   final VoidCallback onTap;
+  final bool gameEffects;
 
   @override
   Widget build(BuildContext context) {
     final isMtg = game == 'mtg';
-    return Material(
-      color: const Color(0xAA000000),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isMtg ? Icons.style_rounded : Icons.catching_pokemon_rounded,
-                color: Colors.white,
-                size: 18,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                isMtg ? 'MTG' : 'Pokémon',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 5),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: Colors.white70,
-                size: 18,
-              ),
-            ],
+    final accent = isMtg ? const Color(0xFFE8C967) : const Color(0xFFFFCB05);
+    final secondary =
+        isMtg ? const Color(0xFF2DD4BF) : const Color(0xFF38BDF8);
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isMtg ? Icons.style_rounded : Icons.catching_pokemon_rounded,
+            color: gameEffects ? accent : Colors.white,
+            size: 18,
           ),
+          const SizedBox(width: 7),
+          Text(
+            isMtg ? 'MTG' : 'Pokémon',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: gameEffects ? accent.withValues(alpha: 0.9) : Colors.white70,
+            size: 18,
+          ),
+        ],
+      ),
+    );
+    if (!gameEffects) {
+      return Material(
+        color: const Color(0xAA000000),
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: content,
+        ),
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        gradient: LinearGradient(
+          colors: [
+            accent.withValues(alpha: 0.26),
+            secondary.withValues(alpha: 0.18),
+          ],
+        ),
+        border: Border.all(color: accent.withValues(alpha: 0.72)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.2),
+            blurRadius: 14,
+            spreadRadius: -2,
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: content,
         ),
       ),
     );
@@ -2083,16 +2149,31 @@ class _RoundIconButton extends StatelessWidget {
 }
 
 class _FixedFrameOverlay extends StatelessWidget {
-  const _FixedFrameOverlay({required this.frameRect, required this.accent});
+  const _FixedFrameOverlay({
+    required this.frameRect,
+    required this.accent,
+    required this.secondary,
+    required this.animation,
+    required this.animated,
+  });
 
   final Rect frameRect;
   final Color accent;
+  final Color secondary;
+  final Animation<double> animation;
+  final bool animated;
 
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
       child: CustomPaint(
-        painter: _FixedFramePainter(frameRect, accent),
+        painter: _FixedFramePainter(
+          frameRect,
+          accent,
+          secondary,
+          animation,
+          animated,
+        ),
         child: const SizedBox.expand(),
       ),
     );
@@ -2100,10 +2181,19 @@ class _FixedFrameOverlay extends StatelessWidget {
 }
 
 class _FixedFramePainter extends CustomPainter {
-  _FixedFramePainter(this.frameRect, this.accent);
+  _FixedFramePainter(
+    this.frameRect,
+    this.accent,
+    this.secondary,
+    this.animation,
+    this.animated,
+  ) : super(repaint: animation);
 
   final Rect frameRect;
   final Color accent;
+  final Color secondary;
+  final Animation<double> animation;
+  final bool animated;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2119,7 +2209,7 @@ class _FixedFramePainter extends CustomPainter {
     final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10
-      ..color = accent.withValues(alpha: 0.27)
+      ..color = (animated ? secondary : accent).withValues(alpha: 0.27)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
     canvas.drawRRect(
       RRect.fromRectAndRadius(frameRect, const Radius.circular(22)),
@@ -2133,6 +2223,52 @@ class _FixedFramePainter extends CustomPainter {
       RRect.fromRectAndRadius(frameRect, const Radius.circular(22)),
       border,
     );
+
+    if (animated) {
+      // Subtle game-coloured scan beam travelling inside the frame.
+      final rrect =
+          RRect.fromRectAndRadius(frameRect, const Radius.circular(22));
+      canvas.save();
+      canvas.clipRRect(rrect);
+      final wave = 0.5 - 0.5 * math.cos(animation.value * math.pi * 2);
+      final beamY = frameRect.top + 14 + wave * (frameRect.height - 28);
+      final beamRect = Rect.fromLTWH(
+        frameRect.left,
+        beamY - 1.5,
+        frameRect.width,
+        3,
+      );
+      final beamPaint = Paint()
+        ..shader = LinearGradient(
+          colors: [
+            accent.withValues(alpha: 0),
+            accent.withValues(alpha: 0.85),
+            secondary.withValues(alpha: 0.9),
+            accent.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.22, 0.78, 1],
+        ).createShader(beamRect);
+      canvas.drawRect(beamRect, beamPaint);
+      final trailRect = Rect.fromLTWH(
+        frameRect.left,
+        beamY - 22,
+        frameRect.width,
+        22,
+      );
+      canvas.drawRect(
+        trailRect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.bottomCenter,
+            end: Alignment.topCenter,
+            colors: [
+              secondary.withValues(alpha: 0.13),
+              secondary.withValues(alpha: 0),
+            ],
+          ).createShader(trailRect),
+      );
+      canvas.restore();
+    }
 
     final cornerPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -2172,7 +2308,10 @@ class _FixedFramePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _FixedFramePainter oldDelegate) {
-    return oldDelegate.frameRect != frameRect || oldDelegate.accent != accent;
+    return oldDelegate.frameRect != frameRect ||
+        oldDelegate.accent != accent ||
+        oldDelegate.secondary != secondary ||
+        oldDelegate.animated != animated;
   }
 }
 

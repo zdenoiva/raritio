@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.3] - 2026-12-26
+
+- **Nové nastavenie „Efekty hier“:** jemné odlíšenie MTG a Pokémona v celej appke — v balíkoch, deckoch, hlavičkách aj skeneri. Predvolene zapnuté; po vypnutí vyzerá všetko ako predtým (žiadne nové farby, odznaky, žiara ani animácie).
+- **Herná identita:** Pokémon = žltá `#ffcb05` + modrá `#38bdf8`, MTG = zlatá `#c9a227` + teal `#2dd4bf`; odznak hry je vždy ikona + text + farba. Zmiešaný balík má dvojfarebný `MIX` odznak a pásik.
+- **Efekty v zoznamoch a hlavičkách:** balíky a decky v pickeri dostali herný rám, pásik, vodoznak a jemný prelet svetla; hlavička pickera a súhrn decku majú farebnú auru podľa hry; karty v decku farebnú cenu a odznak roly.
+- **Animácie v deck summary:** pomalé načítanie stĺpcov/štatistík a jemný shimmer; rešpektuje `prefers-reduced-motion` a pauzuje sa, keď je appka na pozadí.
+- **Farebný skener:** skenovací rám a lúč v kamere sa farbia podľa zvolenej hry (žlto-modrý pre Pokémona, zlato-teal pre MTG); vypnutím „Efektov hier“ sa vráti pôvodný výzor skenera podľa témy.
+- **Pokémon deck builder (Casual 60):** nový návrhár Pokémon balíkov z celej zbierky — štýly Auto / Rýchly / Evolučný / Control / Typ, mono-typový výber typu, zdieľaný limit ceny karty, virtuálne základné energie (dajú sa vypnúť) a bez sideboardu.
+- **Pravidlá Pokémon decku:** 60 kariet, max. 4 kópie karty podľa názvu naprieč jazykmi a edíciami (viacjazyčné kópie sa zlúčia), aspoň 1 Základný Pokémon, evolučné línie sa dopĺňajú s predchádzajúcimi stupňami; základné energie bez limitu. Pri chýbajúcich pravidlách kariet ich appka dávkovo doplní z TCGdexu cez bridge.
+- **Správa Pokémon deckov:** deck sa uloží s hrou, štýlom a typmi, zobrazí sa v spoločnom pickeri vedľa MTG deckov, s typovými odznakmi, grafom typov, rolami, detailom karty s úpravou počtu kópií a zmazaním/duplikovaním.
+- Testy: 113 Flutter testov, 47/47 nových Pokémon deck browser testov (generovanie všetkých štýlov, jazykové kópie, limit ceny, virtuálne energie, UI, picker, detail, rehydratácia, herné efekty), 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský, 52/52 MTG deck builder, 13/13 grading ceny; `flutter analyze` bez chýb/varovaní (42 pôvodných info lintov).
+
 ## [0.9.2] - 2026-12-26
 
 - **Kórejské karty sa už nezobrazujú ako anglické:** príčinou bol zápis set kódu a čísla na spodku kórejskej karty. OCR ho často prečíta zle alebo zlepí s číslom (`5y6a003/064c`, `5y6a051/064c`, `svba`, alebo úplne chýba a ostane len `059/064U`), takže priame hľadanie podľa set kódu zlyhalo a vizuálny fallback vrátil anglickú kartu.

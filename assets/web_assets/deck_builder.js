@@ -88,7 +88,7 @@ const MTG_DECK_ROLE_LABELS = {
 
 function deckRoleLabel(role) {
     const key = String(role || '').trim().toLowerCase();
-    return MTG_DECK_ROLE_LABELS[key] || String(role || '');
+    return POKEMON_DECK_ROLE_LABELS[key] || MTG_DECK_ROLE_LABELS[key] || String(role || '');
 }
 
 function mtgDeckColorsNormalize(value) {
@@ -1105,6 +1105,1061 @@ function collectMtgCardsByGroup(cards) {
         .filter(group => group.cards.length > 0);
 }
 
+// --- Pokémon Deck Builder (pure logic) ---
+const POKEMON_DECK_FORMAT = {
+    id: 'casual',
+    label: 'Pokémon Casual 60',
+    description: '60-kartový deck pre hru s kamošmi. Max. 4 kópie karty (základné energie bez limitu), aspoň 1 Základný Pokémon.',
+    deckSize: 60,
+    maxCopies: 4,
+    sideboardSize: 0
+};
+
+const POKEMON_DECK_STYLES = {
+    auto: { id: 'auto', label: 'Auto', description: 'Vyberie štýl podľa tvojej zbierky.' },
+    fast: { id: 'fast', label: 'Rýchly', description: 'Rýchle základné Pokémoni s lacnými útokmi, veľa vyhľadávania a dobierania.' },
+    evolution: { id: 'evolution', label: 'Evolučný', description: 'Stavia ucelené evolučné línie od Základného Pokémona až po Stage 2.' },
+    control: { id: 'control', label: 'Control', description: 'Vytiahnutie súperových Pokémonov, narušenie ruky a energie, obrana.' },
+    type: { id: 'type', label: 'Typ', description: 'Mono-typový deck postavený okolo jedného energetického typu.' }
+};
+
+const POKEMON_TYPES = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Fairy', 'Dragon', 'Colorless'];
+const POKEMON_ENERGY_TYPES = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Fairy'];
+const POKEMON_TYPE_LABELS = {
+    Grass: 'Travná', Fire: 'Ohnivá', Water: 'Vodná', Lightning: 'Elektrická', Psychic: 'Psychická',
+    Fighting: 'Bojová', Darkness: 'Temná', Metal: 'Kovová', Fairy: 'Vílí', Dragon: 'Dračia', Colorless: 'Bezfarebná'
+};
+const POKEMON_TYPE_ADJECTIVES = {
+    Grass: 'Travný', Fire: 'Ohnivý', Water: 'Vodný', Lightning: 'Elektrický', Psychic: 'Psychický',
+    Fighting: 'Bojový', Darkness: 'Temný', Metal: 'Kovový', Fairy: 'Vílí', Dragon: 'Dračí', Colorless: 'Bezfarebný'
+};
+const POKEMON_TYPE_COLORS = {
+    Grass: { bg: '#3fa34d', fg: '#ffffff' },
+    Fire: { bg: '#ef4444', fg: '#ffffff' },
+    Water: { bg: '#3b82f6', fg: '#ffffff' },
+    Lightning: { bg: '#eab308', fg: '#1f1600' },
+    Psychic: { bg: '#a855f7', fg: '#ffffff' },
+    Fighting: { bg: '#c2410c', fg: '#ffffff' },
+    Darkness: { bg: '#1f2937', fg: '#ffffff' },
+    Metal: { bg: '#94a3b8', fg: '#0f172a' },
+    Fairy: { bg: '#ec4899', fg: '#ffffff' },
+    Dragon: { bg: '#b8860b', fg: '#ffffff' },
+    Colorless: { bg: '#cbd5e1', fg: '#0f172a' }
+};
+const POKEMON_BASIC_ENERGY = {
+    Grass: { name: 'Travná energia', slug: 'grass', glyph: 'G' },
+    Fire: { name: 'Ohnivá energia', slug: 'fire', glyph: 'R' },
+    Water: { name: 'Vodná energia', slug: 'water', glyph: 'W' },
+    Lightning: { name: 'Elektrická energia', slug: 'lightning', glyph: 'L' },
+    Psychic: { name: 'Psychická energia', slug: 'psychic', glyph: 'P' },
+    Fighting: { name: 'Bojová energia', slug: 'fighting', glyph: 'F' },
+    Darkness: { name: 'Temná energia', slug: 'darkness', glyph: 'D' },
+    Metal: { name: 'Kovová energia', slug: 'metal', glyph: 'M' },
+    Fairy: { name: 'Vílí energia', slug: 'fairy', glyph: 'Y' }
+};
+const POKEMON_DECK_ROLE_LABELS = {
+    p_attacker: 'Útočník',
+    p_engine: 'Engine',
+    p_evolution: 'Evolúcia',
+    p_support: 'Podpora',
+    p_draw: 'Dobratie',
+    p_search: 'Hľadanie',
+    p_gust: 'Vytiahnutie',
+    p_disruption: 'Narušenie',
+    p_recovery: 'Obnova',
+    p_switch: 'Prepnutie',
+    p_energy_accel: 'Zrýchlenie energie',
+    p_heal: 'Liečenie',
+    p_damage: 'Poškodenie',
+    p_tool: 'Nástroj',
+    p_stadium: 'Štadión',
+    p_supporter: 'Supporter',
+    p_item: 'Item',
+    p_trainer: 'Tréner',
+    basic_energy: 'Základná energia',
+    special_energy: 'Špeciálna energia'
+};
+
+function pokemonNormalizeText(value) {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[’']/g, '')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+}
+
+function pokemonTypeKey(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    if (!raw) return '';
+    const found = POKEMON_TYPES.find(type => type.toLowerCase() === raw);
+    if (found) return found;
+    if (raw.includes('grass') || raw.includes('trav')) return 'Grass';
+    if (raw.includes('fire') || raw.includes('ohn')) return 'Fire';
+    if (raw.includes('water') || raw.includes('vod')) return 'Water';
+    if (raw.includes('lightning') || raw.includes('elekt')) return 'Lightning';
+    if (raw.includes('psychic') || raw.includes('psych')) return 'Psychic';
+    if (raw.includes('fighting') || raw.includes('boj')) return 'Fighting';
+    if (raw.includes('dark')) return 'Darkness';
+    if (raw.includes('metal') || raw.includes('kov')) return 'Metal';
+    if (raw.includes('fairy') || raw.includes('vil')) return 'Fairy';
+    if (raw.includes('dragon') || raw.includes('drac')) return 'Dragon';
+    if (raw.includes('colorless') || raw.includes('colourless') || raw.includes('bezfar')) return 'Colorless';
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+function pokemonCardRules(card) {
+    return card && card.pokemonRules && typeof card.pokemonRules === 'object' ? card.pokemonRules : {};
+}
+
+function pokemonCardCategory(card) {
+    const pr = pokemonCardRules(card);
+    const raw = String(pr.category || card.cardType || card.supertype || '').toLowerCase();
+    if (raw.includes('trainer')) return 'trainer';
+    if (raw.includes('energy')) return 'energy';
+    if (raw.includes('pok')) return 'pokemon';
+    if (pr.trainerType) return 'trainer';
+    if (pr.energyType) return 'energy';
+    if (Array.isArray(pr.attacks) || Array.isArray(pr.abilities) || pr.hp) return 'pokemon';
+    return '';
+}
+
+function pokemonBasicEnergyType(card) {
+    if (!card || pokemonCardCategory(card) !== 'energy') return '';
+    const pr = pokemonCardRules(card);
+    const energyKind = String(pr.energyType || '').toLowerCase();
+    const isBasic = energyKind.includes('basic') ||
+        (!energyKind && /basic/.test(String(card.name || '').toLowerCase()));
+    if (!isBasic) return '';
+    const typeList = Array.isArray(pr.types) ? pr.types : [];
+    for (const rawType of typeList) {
+        const key = pokemonTypeKey(rawType);
+        if (POKEMON_ENERGY_TYPES.includes(key)) return key;
+    }
+    const haystack = [card.name, pr.effect, card.effect, ...(Array.isArray(pr.rules) ? pr.rules : [])]
+        .map(value => String(value || '').toLowerCase()).join(' ');
+    for (const type of POKEMON_ENERGY_TYPES) {
+        const tokens = [type.toLowerCase()];
+        const label = (POKEMON_TYPE_LABELS[type] || '').toLowerCase();
+        if (label) tokens.push(label);
+        if (tokens.some(token => haystack.includes(token))) return type;
+    }
+    return '';
+}
+
+function pokemonParseNumber(value) {
+    const match = String(value ?? '').replace(/,/g, '.').match(/\d+(?:\.\d+)?/);
+    return match ? Number(match[0]) : 0;
+}
+
+function pokemonCardProfile(card) {
+    const pr = pokemonCardRules(card);
+    const category = pokemonCardCategory(card);
+    const stageRaw = String(pr.stage || '').toLowerCase();
+    const evolveFrom = String(pr.evolveFrom || pr.evolvesFrom || card.evolveFrom || '').trim();
+    const isStage2 = /stage\s*2|stage2|vmax|vstar|v-?union|mega|break/.test(stageRaw);
+    const isStage1 = /stage\s*1|stage1/.test(stageRaw) || (!!evolveFrom && !isStage2 && !/stage\s*2/.test(stageRaw) && !/vmax|vstar/.test(stageRaw));
+    const isBasic = category === 'pokemon' && (stageRaw.includes('basic') || (!stageRaw && !evolveFrom) || (!isStage1 && !isStage2 && !evolveFrom && !stageRaw));
+    const trainerTypeRaw = String(pr.trainerType || '').toLowerCase();
+    const trainerType = trainerTypeRaw.includes('supporter') ? 'supporter'
+        : trainerTypeRaw.includes('stadium') ? 'stadium'
+        : trainerTypeRaw.includes('tool') ? 'tool'
+        : trainerTypeRaw.includes('item') ? 'item'
+        : trainerTypeRaw;
+    const basicEnergyType = category === 'energy' ? pokemonBasicEnergyType(card) : '';
+    const types = [];
+    for (const rawType of Array.isArray(pr.types) ? pr.types : []) {
+        const key = pokemonTypeKey(rawType);
+        if (key && !types.includes(key)) types.push(key);
+    }
+    const attacks = [];
+    for (const rawAttack of Array.isArray(pr.attacks) ? pr.attacks : []) {
+        if (!rawAttack || typeof rawAttack !== 'object') continue;
+        const cost = (Array.isArray(rawAttack.cost) ? rawAttack.cost : [])
+            .map(entry => pokemonTypeKey(entry))
+            .filter(Boolean);
+        const damage = pokemonParseNumber(rawAttack.damage);
+        const effect = String(rawAttack.effect || rawAttack.text || '').trim();
+        const name = String(rawAttack.name || '').trim();
+        attacks.push({
+            name,
+            cost,
+            costTotal: cost.length,
+            coloredCost: cost.filter(type => type !== 'Colorless'),
+            damage,
+            effect,
+            text: `${name} ${effect}`.trim()
+        });
+        for (const type of cost) {
+            if (type !== 'Colorless' && POKEMON_TYPES.includes(type) && !types.includes(type)) types.push(type);
+        }
+    }
+    const abilities = [];
+    for (const rawAbility of Array.isArray(pr.abilities) ? pr.abilities : []) {
+        if (!rawAbility || typeof rawAbility !== 'object') continue;
+        abilities.push({
+            name: String(rawAbility.name || '').trim(),
+            text: String(rawAbility.effect || rawAbility.text || '').trim()
+        });
+    }
+    const attackText = attacks.map(attack => `${attack.name} ${attack.effect}`).join(' ');
+    const abilityText = abilities.map(ability => `${ability.name} ${ability.text}`).join(' ');
+    const rulesText = [...(Array.isArray(pr.rules) ? pr.rules : []), pr.effect || '', card.effect || ''].join(' ');
+    const text = `${attackText} ${abilityText} ${rulesText}`.toLowerCase();
+    const maxDamage = attacks.reduce((best, attack) => Math.max(best, attack.damage), 0);
+    const hasDamage = attacks.some(attack => attack.damage > 0 || /damage/i.test(attack.effect));
+    const minAttackCost = attacks.length ? attacks.reduce((best, attack) => Math.min(best, attack.costTotal), 99) : 0;
+    const hasAttackEffect = attacks.some(attack => attack.effect.trim().length > 0);
+    const hp = pokemonParseNumber(pr.hp);
+    const retreat = pokemonParseNumber(pr.retreat);
+    const tags = {};
+    if (category === 'trainer') {
+        if (/\bdraw\b[^.]{0,40}\bcard/.test(text) || /\bdraw (a|two|three|four|five|\d+) cards?\b/.test(text)) tags.draw = 1;
+        if (/search your deck/.test(text) || /search (your|the) deck/.test(text) || /look at the top \d+ cards of your deck/.test(text)) tags.search = 1;
+        if (/\bevolv/.test(text) || /rare candy/.test(text)) tags.evolution = 1;
+        if (/(switch|choose)[^.]{0,45}opponent'?s? benched/.test(text) || /opponent'?s? benched[^.]{0,30}(switch|active)/.test(text) || /switch (1 of )?your opponent'?s? benched/.test(text)) tags.gust = 1;
+        if (/switch your active/.test(text) || /switch (1 of )?your [^.]{0,20}benched/.test(text)) tags.switch = 1;
+        if (/(shuffle (their|your opponent'?s?|one of your opponent'?s?) hand|opponent[^.]{0,45}(discard|shuffle[^.]{0,18}hand|can'?t play|can'?t attack)|discard (a card|an energy) from your opponent)/.test(text)) tags.disruption = 1;
+        if (/from your discard pile/.test(text) || /put[^.]{0,30}discard pile[^.]{0,20}(deck|hand)/.test(text)) tags.recovery = 1;
+        if (/attach[^.]{0,35}energy/.test(text)) tags.energy_accel = 1;
+        if (/heal[^.]{0,20}damage/.test(text)) tags.heal = 1;
+        if (/(put|place) \d+ damage counters?/.test(text)) tags.damage = 1;
+    }
+    let primaryRole = '';
+    if (category === 'pokemon') {
+        if (maxDamage >= 30 || hasDamage) primaryRole = 'p_attacker';
+        else if (abilities.length || hasAttackEffect) primaryRole = 'p_engine';
+        else if (isStage1 || isStage2) primaryRole = 'p_evolution';
+        else primaryRole = 'p_support';
+    } else if (category === 'trainer') {
+        if (tags.gust) primaryRole = 'p_gust';
+        else if (tags.disruption) primaryRole = 'p_disruption';
+        else if (tags.search) primaryRole = 'p_search';
+        else if (tags.draw) primaryRole = 'p_draw';
+        else if (tags.recovery) primaryRole = 'p_recovery';
+        else if (tags.energy_accel) primaryRole = 'p_energy_accel';
+        else if (tags.switch) primaryRole = 'p_switch';
+        else if (tags.evolution) primaryRole = 'p_evolution';
+        else if (tags.heal) primaryRole = 'p_heal';
+        else if (tags.damage) primaryRole = 'p_damage';
+        else if (trainerType === 'tool') primaryRole = 'p_tool';
+        else if (trainerType === 'stadium') primaryRole = 'p_stadium';
+        else if (trainerType === 'supporter') primaryRole = 'p_supporter';
+        else if (trainerType === 'item') primaryRole = 'p_item';
+        else primaryRole = 'p_trainer';
+    } else if (category === 'energy') {
+        primaryRole = basicEnergyType ? 'basic_energy' : 'special_energy';
+    }
+    return {
+        category,
+        isPokemon: category === 'pokemon',
+        isTrainer: category === 'trainer',
+        isEnergy: category === 'energy',
+        isBasicEnergy: !!basicEnergyType,
+        basicEnergyType,
+        isSpecialEnergy: category === 'energy' && !basicEnergyType,
+        energyKind: String(pr.energyType || '').toLowerCase(),
+        isBasic: category === 'pokemon' && isBasic,
+        isStage1: category === 'pokemon' && isStage1,
+        isStage2: category === 'pokemon' && isStage2,
+        isEvolution: category === 'pokemon' && (isStage1 || isStage2),
+        evolveFrom,
+        stage: String(pr.stage || ''),
+        types,
+        type: types.find(type => type !== 'Colorless') || types[0] || '',
+        attacks,
+        abilities,
+        hp,
+        retreat,
+        maxDamage,
+        minAttackCost,
+        hasDamage,
+        hasAttackEffect,
+        text,
+        trainerType,
+        isSupporter: trainerType === 'supporter',
+        isItem: trainerType === 'item',
+        isStadium: trainerType === 'stadium',
+        isTool: trainerType === 'tool',
+        tags,
+        primaryRole
+    };
+}
+
+function pokemonIdentityKeys(card, profile) {
+    const keys = [];
+    const id = String(card && card.id || '').trim().toLowerCase();
+    if (id) keys.push('id:' + id);
+    const name = pokemonNormalizeText(card && card.name);
+    if (name) keys.push('name:' + name);
+    const basicType = profile && profile.basicEnergyType;
+    if (basicType) keys.push('energy:' + basicType);
+    return keys;
+}
+
+function pokemonPriceEur(card, exchangeRate = 0.92) {
+    return mtgDeckPriceEur(card, exchangeRate);
+}
+
+function pokemonAggregatePool(pool, settings) {
+    const items = [];
+    let excludedByPrice = 0;
+    for (const raw of Array.isArray(pool) ? pool : []) {
+        const card = raw && raw.card ? raw.card : raw;
+        if (!card || String(card.game || 'pokemon').toLowerCase() !== 'pokemon' || card.virtual) continue;
+        const name = String(card.name || '').trim();
+        if (!name) continue;
+        const qtySource = raw && raw.card ? raw.quantity : (card.quantity != null ? card.quantity : 1);
+        const qty = Math.max(0, Math.floor(Number(qtySource) || 0));
+        if (qty <= 0) continue;
+        const price = pokemonPriceEur(card, settings.exchangeRate);
+        if (settings.maxCardPriceEur > 0 && price > settings.maxCardPriceEur) {
+            excludedByPrice += qty;
+            continue;
+        }
+        const profile = pokemonCardProfile(card);
+        if (!profile.category) continue;
+        items.push({ card, quantity: qty, price, profile, keys: pokemonIdentityKeys(card, profile) });
+    }
+
+    // Union cards that are copies of the same card: same TCGdex id across
+    // languages, or the same normalised name across printings/sets. Basic
+    // energies are grouped by energy type and are not subject to the 4-copy cap.
+    const parent = items.map((_, index) => index);
+    const find = index => {
+        let root = index;
+        while (parent[root] !== root) root = parent[root];
+        while (parent[index] !== index) {
+            const next = parent[index];
+            parent[index] = root;
+            index = next;
+        }
+        return root;
+    };
+    const union = (a, b) => {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) parent[rb] = ra;
+    };
+    const firstByKey = new Map();
+    items.forEach((item, index) => {
+        for (const key of item.keys) {
+            if (firstByKey.has(key)) union(firstByKey.get(key), index);
+            else firstByKey.set(key, index);
+        }
+    });
+    const buckets = new Map();
+    items.forEach((item, index) => {
+        const root = find(index);
+        if (!buckets.has(root)) buckets.set(root, []);
+        buckets.get(root).push(item);
+    });
+
+    const groups = [];
+    for (const bucket of buckets.values()) {
+        const basicTypes = bucket.map(item => item.profile.basicEnergyType).filter(Boolean);
+        const isBasicEnergy = bucket.every(item => item.profile.isBasicEnergy) && basicTypes.length > 0;
+        const scoreOf = item => (item.profile.category ? 3 : 0)
+            + (item.card.pokemonRules ? 2 : 0)
+            + (item.card.detailsLoaded ? 1 : 0)
+            + (item.card.imageUri ? 1 : 0)
+            - Math.min(item.price, 10) * 0.01;
+        const rep = bucket.slice().sort((a, b) => {
+            const diff = scoreOf(b) - scoreOf(a);
+            if (Math.abs(diff) > 0.001) return diff;
+            return String(a.card.name || '').localeCompare(String(b.card.name || ''), 'sk');
+        })[0];
+        const profile = rep.profile;
+        const names = new Set();
+        const evolveNames = new Set();
+        for (const item of bucket) {
+            const normalized = pokemonNormalizeText(item.card.name);
+            if (normalized) names.add(normalized);
+            const evolveNorm = pokemonNormalizeText(item.profile.evolveFrom);
+            if (evolveNorm) evolveNames.add(evolveNorm);
+        }
+        const sources = bucket.slice()
+            .sort((a, b) => (Number(a.price) - Number(b.price)) ||
+                (String(a.card.language || 'en').localeCompare(String(b.card.language || 'en'))) ||
+                String(a.card.name || '').localeCompare(String(b.card.name || ''), 'sk'))
+            .map(item => ({
+                card: item.card,
+                available: item.quantity,
+                price: item.price
+            }));
+        const totalOwned = bucket.reduce((sum, item) => sum + item.quantity, 0);
+        const maxQuantity = isBasicEnergy
+            ? totalOwned
+            : Math.min(POKEMON_DECK_FORMAT.maxCopies, totalOwned);
+        const id = String(rep.card.id || '').trim().toLowerCase();
+        groups.push({
+            key: isBasicEnergy ? 'energy:' + basicTypes[0] : (id ? 'id:' + id : 'name:' + (Array.from(names)[0] || '')),
+            id,
+            name: String(rep.card.name || ''),
+            nameKey: pokemonNormalizeText(rep.card.name),
+            names,
+            evolveNames,
+            category: profile.category,
+            profile,
+            repCard: rep.card,
+            price: sources.length ? sources[0].price : 0,
+            sources,
+            quantity: maxQuantity,
+            maxQuantity,
+            isBasicEnergy,
+            basicEnergyType: isBasicEnergy ? basicTypes[0] : '',
+            parent: null,
+            chain: null,
+            chainOk: false
+        });
+    }
+
+    // Resolve evolution chains through `evolveFrom` (localised names match
+    // the names of the parent group in the same language).
+    const byName = new Map();
+    for (const group of groups) {
+        for (const name of group.names) {
+            if (!byName.has(name)) byName.set(name, []);
+            byName.get(name).push(group);
+        }
+    }
+    const resolveParent = group => {
+        for (const name of group.evolveNames) {
+            const candidates = (byName.get(name) || []).filter(candidate => candidate !== group && candidate.category === 'pokemon');
+            if (candidates.length > 0) return candidates[0];
+        }
+        return null;
+    };
+    for (const group of groups) {
+        if (group.category !== 'pokemon') continue;
+        if (group.evolveNames.size > 0) group.parent = resolveParent(group);
+        const chain = [group];
+        const seen = new Set([group.key]);
+        let current = group;
+        while (current.parent && !seen.has(current.parent.key) && chain.length < 5) {
+            current = current.parent;
+            seen.add(current.key);
+            chain.unshift(current);
+        }
+        const root = chain[0];
+        let ok = true;
+        if (group.profile.isEvolution) {
+            if (!group.parent || !root.profile.isBasic) ok = false;
+        }
+        group.chain = chain;
+        group.chainOk = ok && root.profile.isBasic;
+    }
+    return { groups, excludedByPrice };
+}
+
+function pokemonEnergyImage(type) {
+    const colors = POKEMON_TYPE_COLORS[type] || POKEMON_TYPE_COLORS.Grass;
+    const glyph = (POKEMON_BASIC_ENERGY[type] || { glyph: 'E' }).glyph;
+    const label = POKEMON_TYPE_LABELS[type] || type;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">' +
+        `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colors.bg}"/><stop offset="1" stop-color="#0b1020"/></linearGradient></defs>` +
+        '<rect width="300" height="420" rx="20" fill="url(#g)"/>' +
+        '<rect x="14" y="14" width="272" height="392" rx="14" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="3"/>' +
+        `<circle cx="150" cy="178" r="68" fill="rgba(0,0,0,0.28)" stroke="${colors.fg}" stroke-opacity="0.6" stroke-width="4"/>` +
+        `<text x="150" y="206" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="84" font-weight="900" fill="${colors.fg}">${glyph}</text>` +
+        `<text x="150" y="304" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="900" fill="${colors.fg}">${label}</text>` +
+        `<text x="150" y="342" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="${colors.fg}" fill-opacity="0.86">Základná energia</text>` +
+        '</svg>';
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+
+function pokemonVirtualEnergyCard(type) {
+    const energy = POKEMON_BASIC_ENERGY[type] || POKEMON_BASIC_ENERGY.Grass;
+    return {
+        id: 'virtual-energy-' + energy.slug,
+        name: energy.name,
+        game: 'pokemon',
+        set: 'Základná energia',
+        setId: 'energy',
+        number: '',
+        rarity: 'Common',
+        finish: 'normal',
+        finishes: ['normal'],
+        foil: false,
+        language: 'sk',
+        imageUri: pokemonEnergyImage(type),
+        currentPrice: 0,
+        price: 0,
+        priceCurrency: 'EUR',
+        priceSource: '',
+        source: 'virtual',
+        variants: [],
+        variantId: '',
+        variantLabel: '',
+        quantity: 1,
+        virtual: true,
+        deckRole: 'basic_energy',
+        detailsLoaded: true,
+        pokemonRules: {
+            category: 'Energy',
+            energyType: 'Basic',
+            types: [type],
+            rulesLoaded: true,
+            rules: []
+        }
+    };
+}
+
+function pokemonTypeLabel(type) {
+    const key = pokemonTypeKey(type);
+    return POKEMON_TYPE_LABELS[key] || key || '';
+}
+
+function pokemonTypeColors(type) {
+    return POKEMON_TYPE_COLORS[pokemonTypeKey(type)] || { bg: '#64748b', fg: '#ffffff' };
+}
+
+function pokemonTypeDotHtml(type, extraClass = '') {
+    const key = pokemonTypeKey(type);
+    if (!key) return '';
+    const colors = pokemonTypeColors(key);
+    const short = (POKEMON_BASIC_ENERGY[key] || {}).glyph || (key === 'Dragon' ? 'DR' : key === 'Colorless' ? 'C' : key.charAt(0));
+    return `<span class="pokemon-type-dot ${extraClass}" style="background:${colors.bg};color:${colors.fg}" title="${escapeHtml(pokemonTypeLabel(key))}">${escapeHtml(short)}</span>`;
+}
+
+function pokemonTypeDotsHtml(types, extraClass = '') {
+    const list = Array.isArray(types) ? types : [];
+    return list.map(type => pokemonTypeDotHtml(type, extraClass)).join('');
+}
+
+function pokemonStyleLabel(style) {
+    const key = String(style || '').trim().toLowerCase();
+    return (POKEMON_DECK_STYLES[key] || POKEMON_DECK_STYLES.auto).label;
+}
+
+function pokemonDeckAutoName(types, style) {
+    const list = (Array.isArray(types) ? types : []).map(pokemonTypeKey).filter(type => type && type !== 'Colorless');
+    const primary = list[0] || 'Colorless';
+    const adj = POKEMON_TYPE_ADJECTIVES[primary] || primary;
+    const suffix = { fast: 'rýchly', evolution: 'evolučný', control: 'control', type: 'mono-typ', auto: 'vyvážený' }[style] || 'deck';
+    return `${adj} ${suffix} deck`;
+}
+
+function summarizePokemonDeck(cards, exchangeRate = 0.92) {
+    const types = {};
+    const roles = {};
+    const trainerTypes = {};
+    let count = 0;
+    let pokemon = 0;
+    let trainers = 0;
+    let energy = 0;
+    let basicEnergy = 0;
+    let specialEnergy = 0;
+    let virtualCount = 0;
+    let owned = 0;
+    let value = 0;
+    let basicPokemon = 0;
+    for (const card of Array.isArray(cards) ? cards : []) {
+        if (!card) continue;
+        const qty = Math.max(0, Number(card.quantity) || 1);
+        const profile = pokemonCardProfile(card);
+        count += qty;
+        if (card.virtual) virtualCount += qty;
+        else owned += qty;
+        value += pokemonPriceEur(card, exchangeRate) * qty;
+        const role = String(card.deckRole || profile.primaryRole || '').toLowerCase();
+        if (role) roles[role] = (roles[role] || 0) + qty;
+        if (profile.category === 'pokemon') {
+            pokemon += qty;
+            if (profile.isBasic) basicPokemon += qty;
+            for (const type of profile.types) types[type] = (types[type] || 0) + qty;
+            if (profile.types.length === 0) types.Colorless = (types.Colorless || 0) + qty;
+        } else if (profile.category === 'trainer') {
+            trainers += qty;
+            const kind = profile.trainerType || 'other';
+            trainerTypes[kind] = (trainerTypes[kind] || 0) + qty;
+        } else if (profile.category === 'energy') {
+            energy += qty;
+            if (profile.isBasicEnergy) basicEnergy += qty;
+            else specialEnergy += qty;
+        }
+    }
+    const typeList = Object.keys(types).filter(type => types[type] > 0)
+        .sort((a, b) => types[b] - types[a] || POKEMON_TYPES.indexOf(a) - POKEMON_TYPES.indexOf(b));
+    return {
+        format: { ...POKEMON_DECK_FORMAT },
+        count,
+        pokemon,
+        trainers,
+        energy,
+        basicEnergy,
+        specialEnergy,
+        basicPokemon,
+        virtual: virtualCount,
+        owned,
+        value,
+        types,
+        typeList,
+        roles,
+        trainerTypes,
+        sideboardCount: 0,
+        shortfall: Math.max(0, POKEMON_DECK_FORMAT.deckSize - count)
+    };
+}
+
+function generatePokemonDeck(pool, options = {}) {
+    const requestedStyle = Object.prototype.hasOwnProperty.call(POKEMON_DECK_STYLES, options.style) ? options.style : 'auto';
+    const seed = Number.isFinite(Number(options.seed)) ? Number(options.seed) : 1;
+    const settings = {
+        style: requestedStyle,
+        type: pokemonTypeKey(options.type),
+        includeVirtualBasics: options.includeVirtualBasics !== false,
+        maxCardPriceEur: Number(options.maxCardPriceEur) > 0 ? Number(options.maxCardPriceEur) : 0,
+        exchangeRate: Number(options.exchangeRate) > 0 ? Number(options.exchangeRate) : 0.92,
+        seed
+    };
+    const warnings = [];
+    const addWarning = text => {
+        if (text && !warnings.includes(text)) warnings.push(text);
+    };
+    const limitLabel = mtgDeckFormatMoney(settings.maxCardPriceEur);
+    const aggregated = pokemonAggregatePool(pool, settings);
+    const groups = aggregated.groups;
+    if (aggregated.excludedByPrice > 0) {
+        addWarning(`Kvôli limitu ceny karty (${limitLabel}) sa vynechalo ${aggregated.excludedByPrice} kópií.`);
+    }
+    if (!groups.length) {
+        return { ok: false, game: 'pokemon', error: 'V zbierke nie sú žiadne Pokémon karty (alebo ich vyradil limit ceny).', warnings, options: settings };
+    }
+
+    const pokemonGroups = groups.filter(group => group.category === 'pokemon');
+    const basicGroups = pokemonGroups.filter(group => group.chainOk && group.profile.isBasic);
+    if (!basicGroups.length) {
+        return { ok: false, game: 'pokemon', error: 'Na Pokémon deck potrebuješ aspoň jedného Základného Pokémona v zbierke (s načítanými pravidlami karty).', warnings, options: settings };
+    }
+    const eligiblePokemon = pokemonGroups.filter(group => group.chainOk);
+    const trainerGroups = groups.filter(group => group.category === 'trainer');
+
+    const typeScores = {};
+    for (const group of eligiblePokemon) {
+        const types = group.profile.types.filter(type => type !== 'Colorless');
+        const weight = Math.min(group.maxQuantity, 4) + Math.min(2, group.profile.maxDamage / 100) + (group.profile.isBasic ? 0.8 : 0.4);
+        for (const type of types) typeScores[type] = (typeScores[type] || 0) + weight;
+    }
+    let topType = Object.keys(typeScores).sort((a, b) => typeScores[b] - typeScores[a] || POKEMON_TYPES.indexOf(a) - POKEMON_TYPES.indexOf(b))[0] || '';
+    if (settings.type && POKEMON_TYPES.includes(settings.type)) topType = settings.type;
+
+    // Resolve "Auto" to one of the four concrete styles using the collection.
+    let style = requestedStyle;
+    if (style === 'auto') {
+        const evolutionLines = eligiblePokemon.filter(group => group.profile.isStage2 || group.profile.isStage1).length;
+        const fastBasics = eligiblePokemon.filter(group => group.profile.isBasic && group.profile.minAttackCost > 0 && group.profile.minAttackCost <= 2 && group.profile.maxDamage >= 20).length;
+        const controlTrainers = trainerGroups.filter(group => group.profile.tags.gust || group.profile.tags.disruption).length;
+        if (evolutionLines >= 2 && eligiblePokemon.length >= 5) style = 'evolution';
+        else if (controlTrainers >= 2 && trainerGroups.length >= 6) style = 'control';
+        else if (fastBasics >= 3) style = 'fast';
+        else style = 'type';
+    }
+    const budgets = {
+        fast: { pokemon: 14, trainers: 34 },
+        evolution: { pokemon: 20, trainers: 32 },
+        control: { pokemon: 12, trainers: 40 },
+        type: { pokemon: 15, trainers: 36 }
+    };
+    const budget = budgets[style] || budgets.fast;
+
+    let palette = [];
+    if (settings.type || style === 'type') {
+        palette = topType ? [topType] : [];
+    } else {
+        palette = Object.keys(typeScores)
+            .filter(type => !topType || type === topType || typeScores[type] >= (typeScores[topType] || 0) * 0.45)
+            .sort((a, b) => (typeScores[b] - typeScores[a]) || POKEMON_TYPES.indexOf(a) - POKEMON_TYPES.indexOf(b))
+            .slice(0, 2);
+        if (topType && !palette.includes(topType)) palette.unshift(topType);
+    }
+    if (!palette.length && topType) palette = [topType];
+    const primaryType = palette[0] || topType || '';
+
+    const selected = new Map();
+    const rolesByGroup = new Map();
+    let pokemonUsed = 0;
+    let trainerUsed = 0;
+    const selectedQty = group => selected.get(group.key) || 0;
+    const groupAvailable = group => Math.max(0, group.maxQuantity - selectedQty(group));
+    function addCopies(group, count, role) {
+        const take = Math.min(Math.max(0, Math.floor(count)), groupAvailable(group));
+        if (take <= 0) return 0;
+        selected.set(group.key, selectedQty(group) + take);
+        if (role) rolesByGroup.set(group.key, role);
+        return take;
+    }
+
+    const typeAllowedForPokemon = group => {
+        if (!settings.type && style !== 'type') return true;
+        if (!primaryType) return true;
+        const types = group.profile.types;
+        return types.length === 0 || types.includes(primaryType) || types.every(type => type === 'Colorless');
+    };
+
+    const pokemonCandidates = eligiblePokemon.filter(typeAllowedForPokemon);
+    if (!pokemonCandidates.some(group => group.profile.isBasic)) {
+        return {
+            ok: false,
+            game: 'pokemon',
+            error: primaryType
+                ? `V zbierke nie je Základný Pokémon typu ${pokemonTypeLabel(primaryType)} pre tento deck.`
+                : 'V zbierke nie sú vhodné Pokémoni pre tento deck.',
+            warnings,
+            options: settings
+        };
+    }
+
+    function pokemonScore(group, ctx) {
+        const profile = group.profile;
+        const rarity = String(group.repCard.rarity || '').toLowerCase();
+        let score = /secret|special illustration|hyper|rainbow/.test(rarity) ? 3.4
+            : /ultra|illustration|gold|shiny/.test(rarity) ? 2.8
+            : /double rare|ex\b|v\b|vmax|vstar/.test(rarity) ? 2.5
+            : /rare/.test(rarity) ? 2.0
+            : /uncommon/.test(rarity) ? 1.3 : 0.8;
+        score += Math.min(5, profile.hp / 60);
+        score += Math.min(7.5, profile.maxDamage / 45);
+        if (profile.minAttackCost > 0) {
+            score -= Math.max(0, profile.minAttackCost - 1) * (ctx.style === 'fast' ? 1.5 : 0.85);
+            if (ctx.style === 'fast' && profile.minAttackCost <= 1) score += 1.6;
+        }
+        if (profile.isBasic) {
+            score += ctx.style === 'fast' ? 5.5 : ctx.style === 'evolution' ? 1.4 : ctx.style === 'control' ? 2.4 : 2.6;
+        } else if (profile.isStage1) {
+            score += ctx.style === 'evolution' ? 3.2 : 0.7;
+            if (ctx.style === 'fast') score -= 1.2;
+        } else if (profile.isStage2) {
+            score += ctx.style === 'evolution' ? 5.8 : 1.1;
+            if (ctx.style === 'fast') score -= 2.2;
+        }
+        if (profile.abilities.length) score += ctx.style === 'control' ? 2.3 : 1.3;
+        if (profile.hasAttackEffect) score += 0.5;
+        if (/\b(poison|burn|paralyz|asleep|confus|discard|shuffle|switch|search|draw)\b/.test(profile.text)) score += ctx.style === 'control' ? 1.4 : 0.7;
+        if (ctx.style === 'control' && profile.hp >= 120) score += 2.0;
+        if (ctx.style === 'control' && profile.isBasic && profile.hp >= 100) score += 1.2;
+        if (ctx.style === 'fast' && profile.retreat >= 2) score -= 0.6;
+        const coloredTypes = profile.types.filter(type => type !== 'Colorless');
+        if (ctx.primaryType && coloredTypes.includes(ctx.primaryType)) {
+            score += ctx.style === 'type' ? 4.2 : 2.0;
+        } else if (coloredTypes.some(type => ctx.palette.includes(type))) {
+            score += 1.0;
+        } else if (coloredTypes.length && ctx.style === 'type') {
+            score -= 99;
+        }
+        score += mtgDeckJitter(group.name, ctx.seed) * 0.8;
+        return score;
+    }
+
+    function planEvolutionAdd(group, ctx) {
+        // Required earlier stages: 2 copies for evolution decks, at least 1
+        // copy otherwise so every deck with Stage 1/Stage 2 stays legal.
+        const chain = Array.isArray(group.chain) ? group.chain : [group];
+        const prereqs = [];
+        let total = 1;
+        for (let index = 0; index < chain.length - 1; index++) {
+            const stage = chain[index];
+            const desired = ctx.style === 'evolution' ? Math.min(2, stage.maxQuantity) : 1;
+            const missing = Math.max(0, desired - selectedQty(stage));
+            if (missing > groupAvailable(stage)) return { ok: false, total: 999, prereqs: [] };
+            if (missing > 0) {
+                prereqs.push({ group: stage, count: missing });
+                total += missing;
+            }
+        }
+        if (groupAvailable(group) <= 0) return { ok: false, total: 999, prereqs: [] };
+        return { ok: true, total, prereqs };
+    }
+
+    // 1) Pokémon: greedily fill the Pokémon budget, always bringing needed
+    // pre-evolutions along and guaranteeing at least one Basic Pokémon.
+    const pokemonCtx = { style, primaryType, palette: palette.slice(), seed };
+    let guard = 0;
+    while (pokemonUsed < budget.pokemon && guard++ < 120) {
+        let best = null;
+        for (const group of pokemonCandidates) {
+            if (groupAvailable(group) <= 0) continue;
+            const plan = planEvolutionAdd(group, pokemonCtx);
+            if (!plan.ok || pokemonUsed + plan.total > budget.pokemon) continue;
+            let score = pokemonScore(group, pokemonCtx);
+            const already = selectedQty(group);
+            if (already > 0) score -= 0.35 * already;
+            if (!best || score > best.score) best = { group, score, plan };
+        }
+        if (!best) break;
+        for (const prereq of best.plan.prereqs) {
+            const added = addCopies(prereq.group, prereq.count, prereq.group.profile.primaryRole);
+            pokemonUsed += added;
+        }
+        const added = addCopies(best.group, 1, best.group.profile.primaryRole);
+        if (!added) break;
+        pokemonUsed += added;
+    }
+    if (!Array.from(selected.keys()).some(key => {
+        const group = groups.find(item => item.key === key);
+        return group && group.profile.isBasic;
+    })) {
+        const fallback = pokemonCandidates.filter(group => group.profile.isBasic && groupAvailable(group) > 0)
+            .sort((a, b) => pokemonScore(b, pokemonCtx) - pokemonScore(a, pokemonCtx))[0];
+        if (fallback) pokemonUsed += addCopies(fallback, 1, fallback.profile.primaryRole);
+    }
+
+    // 2) Trainers: fill the Trainer budget with the best style-suited cards,
+    // up to 4 copies of the same card name across all languages/printings.
+    const trainerCtx = { style, primaryType, palette: palette.slice(), seed };
+    const styleWeights = {
+        fast: { draw: 2.8, search: 3.0, evolution: 0.7, gust: 2.0, switch: 1.5, disruption: 0.7, recovery: 1.0, energy_accel: 1.3, heal: 0.5, damage: 0.4 },
+        evolution: { draw: 2.5, search: 3.3, evolution: 3.9, gust: 1.5, switch: 1.1, disruption: 0.8, recovery: 1.4, energy_accel: 1.4, heal: 0.3, damage: 0.3 },
+        control: { draw: 2.3, search: 2.1, evolution: 0.5, gust: 3.6, switch: 1.3, disruption: 3.6, recovery: 1.7, energy_accel: 1.0, heal: 0.8, damage: 1.3 },
+        type: { draw: 2.6, search: 2.8, evolution: 1.2, gust: 2.0, switch: 1.3, disruption: 1.2, recovery: 1.2, energy_accel: 1.5, heal: 0.6, damage: 0.4 }
+    }[style] || {};
+    function trainerScore(group) {
+        const profile = group.profile;
+        let score = 0.25;
+        for (const [tag, weight] of Object.entries(styleWeights)) {
+            if (profile.tags[tag]) score += weight * profile.tags[tag];
+        }
+        if (profile.isSupporter) score += style === 'control' ? 1.0 : 0.45;
+        if (profile.isItem) score += 0.65;
+        if (profile.isTool) score += 0.35;
+        if (profile.isStadium) score += style === 'control' ? 0.9 : 0.15;
+        const rarity = String(group.repCard.rarity || '').toLowerCase();
+        if (/rare|ultra|special/.test(rarity)) score += 0.3;
+        score += mtgDeckJitter(group.name, trainerCtx.seed) * 0.45;
+        const already = selectedQty(group);
+        if (already > 0) score += 0.22;
+        return score;
+    }
+    guard = 0;
+    while (trainerUsed < budget.trainers && guard++ < 120) {
+        let best = null;
+        for (const group of trainerGroups) {
+            if (groupAvailable(group) <= 0) continue;
+            const score = trainerScore(group);
+            if (!best || score > best.score) best = { group, score };
+        }
+        if (!best) break;
+        const added = addCopies(best.group, 1, best.group.profile.primaryRole);
+        if (!added) break;
+        trainerUsed += added;
+    }
+
+    // 3) Energy: compute required energy types from attack costs of the
+    // chosen Pokémon; use owned basic energy first, then virtual basics.
+    const pips = {};
+    for (const [key, qty] of selected.entries()) {
+        const group = groups.find(item => item.key === key);
+        if (!group || group.category !== 'pokemon') continue;
+        for (const attack of group.profile.attacks) {
+            for (const type of attack.coloredCost) {
+                if (POKEMON_ENERGY_TYPES.includes(type)) pips[type] = (pips[type] || 0) + qty;
+            }
+        }
+    }
+    if (Object.keys(pips).length === 0) {
+        for (const [key, qty] of selected.entries()) {
+            const group = groups.find(item => item.key === key);
+            if (!group || group.category !== 'pokemon') continue;
+            for (const type of group.profile.types) {
+                if (POKEMON_ENERGY_TYPES.includes(type)) pips[type] = (pips[type] || 0) + qty;
+            }
+        }
+    }
+    let energyTypes = Object.keys(pips).sort((a, b) => pips[b] - pips[a] || POKEMON_ENERGY_TYPES.indexOf(a) - POKEMON_ENERGY_TYPES.indexOf(b));
+    if (settings.type || style === 'type') {
+        if (primaryType && POKEMON_ENERGY_TYPES.includes(primaryType)) energyTypes = [primaryType];
+    } else {
+        energyTypes = energyTypes.slice(0, 2);
+    }
+    if (!energyTypes.length) {
+        const fallback = (primaryType && POKEMON_ENERGY_TYPES.includes(primaryType)) ? primaryType
+            : POKEMON_ENERGY_TYPES.find(type => palette.includes(type)) || 'Grass';
+        energyTypes = [fallback];
+    }
+    const energySlots = Math.max(0, POKEMON_DECK_FORMAT.deckSize - pokemonUsed - trainerUsed);
+    const energyTotalPips = energyTypes.reduce((sum, type) => sum + (pips[type] || 0), 0);
+    const energyAlloc = {};
+    let energyAllocated = 0;
+    for (const type of energyTypes) {
+        const exact = energySlots * (energyTotalPips > 0 ? (pips[type] || 0) / energyTotalPips : 1 / energyTypes.length);
+        energyAlloc[type] = Math.floor(exact);
+        energyAllocated += energyAlloc[type];
+    }
+    // Guarantee at least 1 energy of each chosen type while slots allow.
+    for (const type of energyTypes) {
+        if (energyAlloc[type] === 0 && energySlots >= energyTypes.length) {
+            energyAlloc[type] = 1;
+            energyAllocated += 1;
+        }
+    }
+    let leftover = Math.max(0, energySlots - energyAllocated);
+    const fracOrder = energyTypes.slice().sort((a, b) => {
+        const exactOf = type => energySlots * (energyTotalPips > 0 ? (pips[type] || 0) / energyTotalPips : 1 / energyTypes.length);
+        const fa = exactOf(a) - Math.floor(exactOf(a));
+        const fb = exactOf(b) - Math.floor(exactOf(b));
+        return fb - fa || POKEMON_ENERGY_TYPES.indexOf(a) - POKEMON_ENERGY_TYPES.indexOf(b);
+    });
+    let fracIndex = 0;
+    while (leftover > 0) {
+        energyAlloc[fracOrder[fracIndex % fracOrder.length]] += 1;
+        fracIndex += 1;
+        leftover -= 1;
+    }
+
+    const energyGroups = groups.filter(group => group.category === 'energy');
+    const energyCards = [];
+    let virtualCount = 0;
+    let energyShortfall = 0;
+    for (const type of energyTypes) {
+        let need = energyAlloc[type] || 0;
+        if (need <= 0) continue;
+        const owned = energyGroups.find(group => group.isBasicEnergy && group.basicEnergyType === type);
+        if (owned && owned.maxQuantity > 0) {
+            const take = Math.min(need, owned.maxQuantity);
+            if (take > 0) {
+                energyCards.push({ group: owned, quantity: take, role: 'basic_energy', virtual: false });
+                need -= take;
+            }
+        }
+        if (need > 0) {
+            if (settings.includeVirtualBasics) {
+                energyCards.push({ group: null, type, quantity: need, role: 'basic_energy', virtual: true });
+                virtualCount += need;
+                need = 0;
+            } else {
+                energyShortfall += need;
+            }
+        }
+    }
+    if (energyShortfall > 0) {
+        // With virtual basics disabled, try owned special energies first.
+        let remainingSpecial = energyShortfall;
+        const specialGroups = energyGroups.filter(group => group.isSpecialEnergy && group.maxQuantity > 0)
+            .sort((a, b) => b.maxQuantity - a.maxQuantity || a.name.localeCompare(b.name, 'sk'));
+        for (const group of specialGroups) {
+            if (remainingSpecial <= 0) break;
+            const take = Math.min(remainingSpecial, group.maxQuantity);
+            if (take <= 0) continue;
+            selected.set(group.key, take);
+            rolesByGroup.set(group.key, 'special_energy');
+            energyCards.push({ group, quantity: take, role: 'special_energy', virtual: false });
+            remainingSpecial -= take;
+        }
+        if (remainingSpecial > 0) {
+            // Fill the rest with non-basic cards still available in the
+            // collection rather than leaving dead slots.
+            const fillGroups = groups.filter(group => groupAvailable(group) > 0 && (group.category === 'trainer' || (group.category === 'pokemon' && group.chainOk)));
+            for (const group of fillGroups) {
+                if (remainingSpecial <= 0) break;
+                const plan = group.category === 'pokemon' ? planEvolutionAdd(group, pokemonCtx) : { ok: true, total: 1, prereqs: [] };
+                if (!plan.ok) continue;
+                for (const prereq of plan.prereqs) {
+                    if (remainingSpecial <= 0) break;
+                    const added = addCopies(prereq.group, prereq.count, prereq.group.profile.primaryRole);
+                    remainingSpecial -= added;
+                }
+                if (remainingSpecial > 0) {
+                    const canAdd = Math.min(remainingSpecial, groupAvailable(group));
+                    const added = addCopies(group, canAdd, group.profile.primaryRole);
+                    remainingSpecial -= added;
+                }
+            }
+        }
+        if (remainingSpecial > 0) {
+            addWarning(`Chýba ${remainingSpecial} základných energií — v zbierke nie je dosť energie a virtuálne doplnenie je vypnuté.`);
+        } else if (energyShortfall > 0) {
+            addWarning(`Chýbalo ${energyShortfall} základných energií — doplnené z vlastných špeciálnych/ďalších kariet.`);
+        }
+    }
+    if (virtualCount > 0) {
+        addWarning(`Virtuálne základné energie: ${virtualCount} ks — označené fialovým odznakom „Virtuálna“ a nerátajú sa do hodnoty decku.`);
+    }
+
+    // Materialise deck entries. Each collection card (language/printing) is
+    // kept as its own entry so multi-language copies stay editable.
+    const orderedGroups = [];
+    for (const category of ['pokemon', 'trainer']) {
+        for (const [key, qty] of selected.entries()) {
+            const group = groups.find(item => item.key === key);
+            if (!group || group.category !== category || qty <= 0) continue;
+            orderedGroups.push({ group, quantity: qty, role: rolesByGroup.get(key) || group.profile.primaryRole });
+        }
+    }
+    const deckCards = [];
+    for (const entry of orderedGroups) {
+        let remaining = entry.quantity;
+        for (const source of entry.group.sources) {
+            if (remaining <= 0) break;
+            const take = Math.min(source.available, remaining);
+            if (take <= 0) continue;
+            deckCards.push({
+                ...source.card,
+                quantity: take,
+                deckRole: entry.role,
+                isCommander: false,
+                virtual: false
+            });
+            remaining -= take;
+        }
+    }
+    for (const energyEntry of energyCards) {
+        if (energyEntry.virtual) {
+            deckCards.push({
+                ...pokemonVirtualEnergyCard(energyEntry.type),
+                quantity: energyEntry.quantity,
+                deckRole: energyEntry.role
+            });
+        } else {
+            let remaining = energyEntry.quantity;
+            for (const source of energyEntry.group.sources) {
+                if (remaining <= 0) break;
+                const take = Math.min(source.available, remaining);
+                if (take <= 0) continue;
+                deckCards.push({
+                    ...source.card,
+                    quantity: take,
+                    deckRole: energyEntry.role,
+                    isCommander: false,
+                    virtual: false
+                });
+                remaining -= take;
+            }
+        }
+    }
+
+    const totalCards = deckCards.reduce((sum, card) => sum + Math.max(0, Number(card.quantity) || 1), 0);
+    if (totalCards < POKEMON_DECK_FORMAT.deckSize) {
+        addWarning(`Deck má ${totalCards} z ${POKEMON_DECK_FORMAT.deckSize} kariet (chýba ${POKEMON_DECK_FORMAT.deckSize - totalCards}).`);
+    }
+    const stats = summarizePokemonDeck(deckCards, settings.exchangeRate);
+    if (stats.basicPokemon <= 0) {
+        return {
+            ok: false,
+            game: 'pokemon',
+            error: 'Nepodarilo sa vybrať Základného Pokémona — skontroluj pravidlá kariet v zbierke.',
+            warnings,
+            options: settings
+        };
+    }
+    return {
+        ok: true,
+        game: 'pokemon',
+        cards: deckCards,
+        sideboard: [],
+        warnings,
+        format: POKEMON_DECK_FORMAT.id,
+        style,
+        archetype: style,
+        types: palette,
+        colors: [],
+        energyTypes: energyTypes.slice(),
+        stats,
+        autoName: pokemonDeckAutoName(palette, style),
+        options: settings
+    };
+}
+
 // --- State normalization / persistence hooks ---
 function normalizeDeckCardList(rawList) {
     if (!Array.isArray(rawList)) return [];
@@ -1129,18 +2184,33 @@ function normalizeDeckCardList(rawList) {
 function normalizeDecks(rawDecks, rawCurrentId) {
     const list = Array.isArray(rawDecks) ? rawDecks.map((raw, index) => {
         if (!raw || typeof raw !== 'object') return null;
-        const format = raw.format === 'commander' ? 'commander' : 'casual';
+        const game = raw.game === 'pokemon' ? 'pokemon' : 'mtg';
+        const format = game === 'pokemon' ? 'casual' : (raw.format === 'commander' ? 'commander' : 'casual');
         const colors = mtgDeckColorsNormalize(raw.colors);
-        const archetype = ['aggro', 'midrange', 'control', 'ramp'].includes(raw.archetype) ? raw.archetype : 'midrange';
+        const rawStyle = String(raw.style || raw.archetype || '').toLowerCase();
+        const evolutionStyle = ['auto', 'fast', 'evolution', 'control', 'type'].includes(rawStyle) ? rawStyle : 'auto';
+        const archetype = game === 'pokemon'
+            ? evolutionStyle
+            : (['aggro', 'midrange', 'control', 'ramp'].includes(raw.archetype) ? raw.archetype : 'midrange');
+        const types = game === 'pokemon' && Array.isArray(raw.types)
+            ? Array.from(new Set(raw.types.map(pokemonTypeKey).filter(type => POKEMON_TYPES.includes(type))))
+            : [];
+        const energyTypes = game === 'pokemon' && Array.isArray(raw.energyTypes)
+            ? Array.from(new Set(raw.energyTypes.map(pokemonTypeKey).filter(type => POKEMON_ENERGY_TYPES.includes(type))))
+            : [];
         const cards = normalizeDeckCardList(raw.cards);
-        const sideboard = normalizeDeckCardList(raw.sideboard);
+        const sideboard = game === 'pokemon' ? [] : normalizeDeckCardList(raw.sideboard);
         const now = new Date().toISOString();
-        return {
+        const normalized = {
             id: String(raw.id || `deck_${Date.now()}_${index}`),
-            name: String(raw.name || '').trim() || mtgDeckAutoName(colors, archetype, format),
+            name: String(raw.name || '').trim() || (game === 'pokemon' ? pokemonDeckAutoName(types, evolutionStyle) : mtgDeckAutoName(colors, archetype, format)),
+            game,
             format,
             archetype,
+            style: game === 'pokemon' ? evolutionStyle : '',
             colors,
+            types,
+            energyTypes,
             cards,
             sideboard,
             warnings: Array.isArray(raw.warnings) ? raw.warnings.map(item => String(item || '')).filter(Boolean) : [],
@@ -1148,6 +2218,7 @@ function normalizeDecks(rawDecks, rawCurrentId) {
             updatedAt: String(raw.updatedAt || raw.createdAt || now),
             generatedBy: String(raw.generatedBy || 'deck-builder')
         };
+        return normalized;
     }).filter(Boolean) : [];
     let currentDeckId = String(rawCurrentId || '');
     if (!list.some(deck => deck.id === currentDeckId)) {
@@ -1195,7 +2266,7 @@ function syncLibraryPickerLayout() {
         const shared = document.getElementById('shared-binder-picker');
         if (shared) shared.classList.add('hidden');
     }
-    const title = document.getElementById('library-picker-title');
+    const title = document.getElementById('library-picker-title-text') || document.getElementById('library-picker-title');
     if (title) title.innerText = isDecks ? 'Decky na hranie' : 'Balíky';
     const label = document.getElementById('picker-current-label');
     if (label) {
@@ -1300,6 +2371,7 @@ function deckSideboardRowsHtml(sideboard) {
 }
 
 function renderDeckPanelHtml(deck) {
+    if (deck && deck.game === 'pokemon') return renderPokemonDeckPanelHtml(deck);
     const format = MTG_DECK_FORMATS[deck.format] || MTG_DECK_FORMATS.casual;
     const stats = summarizeMtgDeck(deck.cards, deck.sideboard, deck.format, mtgDeckExchangeRate());
     const warnings = (Array.isArray(deck.warnings) ? deck.warnings : []).filter(item => !/virtuál/i.test(String(item)));
@@ -1336,6 +2408,71 @@ function renderDeckPanelHtml(deck) {
     `;
 }
 
+function renderPokemonDeckPanelHtml(deck) {
+    const stats = summarizePokemonDeck(deck.cards, mtgDeckExchangeRate());
+    const warnings = (Array.isArray(deck.warnings) ? deck.warnings : []).filter(item => !/virtuál/i.test(String(item)));
+    const style = deck.style || deck.archetype || 'auto';
+    const types = (Array.isArray(deck.types) && deck.types.length ? deck.types : stats.typeList);
+    const typeText = types.length ? types.map(pokemonTypeLabel).join(' / ') : 'Bez typu';
+    return `
+        <div class="deck-toolbar">
+            <button class="deck-picker-button" type="button" onclick="showDeckPicker()" title="Vybrať deck">
+                <span>🃏 ${escapeHtml(deck.name || 'Deck')}</span>
+                <span aria-hidden="true">▾</span>
+            </button>
+            <button class="btn-primary" type="button" onclick="openDeckBuilder()">+ Zostaviť deck</button>
+            <button class="icon-btn" type="button" onclick="openDeckActions(${jsString(deck.id)})" title="Spravovať deck" aria-label="Spravovať deck">⋯</button>
+        </div>
+        <div class="deck-summary game-pokemon">
+            <div class="deck-summary-head">
+                <div>
+                    <div class="deck-summary-name">${escapeHtml(deck.name || 'Deck')} ${pokemonTypeDotsHtml(types)} ${gameBadgeHtml('pokemon', 'game-identity')}</div>
+                    <div class="deck-summary-sub">${escapeHtml(POKEMON_DECK_FORMAT.label)} · ${escapeHtml(pokemonStyleLabel(style))} · ${escapeHtml(typeText)}${deck.generatedBy === 'deck-builder' ? ' · navrhnuté automatikou' : ''}</div>
+                </div>
+                <span class="deck-format-pill">Pokémon</span>
+            </div>
+            <div class="deck-stats">
+                <div class="deck-stat"><b>${stats.count}/${POKEMON_DECK_FORMAT.deckSize}</b><span>kariet</span></div>
+                <div class="deck-stat"><b>${stats.pokemon}</b><span>Pokémon</span></div>
+                <div class="deck-stat"><b>${stats.trainers}</b><span>tréneri</span></div>
+                <div class="deck-stat"><b>${formatEur(stats.value)}</b><span>hodnota</span></div>
+            </div>
+            ${pokemonTypeBarsHtml(stats)}
+            ${deckPokemonRolesHtml(stats)}
+            ${stats.virtual > 0 ? `<div class="deck-warning">Virtuálne základné energie: ${stats.virtual} ks — označené fialovým odznakom „Virtuálna“ a nerátajú sa do hodnoty decku.</div>` : ''}
+            ${warnings.map(warning => `<div class="deck-warning">${escapeHtml(warning)}</div>`).join('')}
+        </div>
+    `;
+}
+
+function pokemonTypeBarsHtml(stats) {
+    const entries = Object.entries(stats && stats.types ? stats.types : {})
+        .filter(([, count]) => Number(count) > 0)
+        .sort((a, b) => b[1] - a[1] || POKEMON_TYPES.indexOf(a[0]) - POKEMON_TYPES.indexOf(b[0]));
+    if (entries.length === 0) return '';
+    const max = Math.max(1, ...entries.map(([, count]) => Number(count) || 0));
+    return `<div class="deck-type-bars" aria-label="Rozloženie typov Pokémonov">${entries.map(([type, count]) => {
+        const colors = pokemonTypeColors(type);
+        return `<div class="deck-type-col" title="${escapeHtml(pokemonTypeLabel(type))}: ${count}">
+            <i style="height:${Math.max(6, Math.round(count / max * 100))}%;--bar-color:${colors.bg};"></i>
+            <span>${escapeHtml((POKEMON_BASIC_ENERGY[type] || {}).glyph || (POKEMON_TYPE_LABELS[type] || type).slice(0, 4))}</span>
+        </div>`;
+    }).join('')}</div>`;
+}
+
+function deckPokemonRolesHtml(stats) {
+    const roles = stats && stats.roles ? stats.roles : {};
+    const order = [
+        'p_attacker', 'p_engine', 'p_evolution', 'p_support', 'p_draw', 'p_search', 'p_gust',
+        'p_disruption', 'p_recovery', 'p_switch', 'p_energy_accel', 'p_heal', 'p_damage',
+        'p_tool', 'p_stadium', 'p_supporter', 'p_item', 'p_trainer', 'basic_energy', 'special_energy'
+    ];
+    const chips = order
+        .filter(role => Number(roles[role]) > 0)
+        .map(role => `<span class="deck-role-chip">${Number(roles[role])}× ${escapeHtml(deckRoleLabel(role))}</span>`);
+    return chips.length ? `<div class="deck-roles">${chips.join('')}</div>` : '';
+}
+
 function renderDeckView(preserveScroll = false) {
     updateCollectionViewTabs();
     const grid = document.getElementById('card-grid');
@@ -1365,7 +2502,7 @@ function renderDeckView(preserveScroll = false) {
         panel.innerHTML = `
             <div class="deck-empty">
                 <h3>Zatiaľ žiadny deck</h3>
-                <p>Zostav hrateľný MTG deck zo všetkých naskenovaných kariet v zbierke. Vyber formát, štýl a farby — zvyšok navrhne algoritmus.</p>
+                <p>Zostav hrateľný MTG alebo Pokémon deck zo všetkých naskenovaných kariet v zbierke. Vyber hru, štýl a farby/typ — zvyšok navrhne algoritmus.</p>
                 <button class="btn-primary" type="button" onclick="openDeckBuilder()">✨ Zostaviť prvý deck</button>
             </div>
         `;
@@ -1395,12 +2532,17 @@ function renderDeckPicker() {
     if (!container) return;
     const decks = Array.isArray(state.decks) ? state.decks : [];
     if (decks.length === 0) {
-        container.innerHTML = '<p class="modal-subtitle" style="grid-column:1/-1;text-align:center;padding:18px 8px;">Zatiaľ žiadne decky. Zostav prvý deck z MTG zbierky.</p>';
+        container.innerHTML = '<p class="modal-subtitle" style="grid-column:1/-1;text-align:center;padding:18px 8px;">Zatiaľ žiadne decky. Zostav prvý MTG alebo Pokémon deck zo zbierky.</p>';
         if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
+        if (typeof syncPickerGameIdentity === 'function') syncPickerGameIdentity();
         return;
     }
     container.innerHTML = decks.map(deck => {
-        const stats = summarizeMtgDeck(deck.cards, deck.sideboard, deck.format, mtgDeckExchangeRate());
+        const isPokemon = deck.game === 'pokemon';
+        const game = isPokemon ? 'pokemon' : 'mtg';
+        const stats = isPokemon
+            ? summarizePokemonDeck(deck.cards, mtgDeckExchangeRate())
+            : summarizeMtgDeck(deck.cards, deck.sideboard, deck.format, mtgDeckExchangeRate());
         const isCurrent = deck.id === state.currentDeckId;
         const imageCards = (deck.cards || [])
             .filter(card => card && card.imageUri)
@@ -1412,23 +2554,30 @@ function renderDeckPicker() {
             if (images.length === 0) return '<span class="stack-placeholder"></span>';
             return `<img src="${images[index % images.length]}" alt="" loading="lazy" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
         }).join('');
+        const tags = isPokemon
+            ? `<span class="deck-picker-tag">${escapeHtml(POKEMON_DECK_FORMAT.label)}</span>
+               <span class="deck-picker-tag">${escapeHtml(pokemonStyleLabel(deck.style || deck.archetype || 'auto'))}</span>
+               <span class="deck-picker-colors">${pokemonTypeDotsHtml(Array.isArray(deck.types) && deck.types.length ? deck.types : stats.typeList)}</span>`
+            : `<span class="deck-picker-tag">${escapeHtml(mtgDeckFormatLabel(deck.format))}</span>
+               <span class="deck-picker-tag">${escapeHtml(mtgDeckArchetypeLabel(deck.archetype))}</span>
+               <span class="deck-picker-colors">${deckColorDotsHtml(deck.colors)}</span>`;
         return `
-            <div class="binder-card deck-picker-card ${isCurrent ? 'active' : ''}"
+            <div class="binder-card deck-picker-card game-card game-${game} ${isCurrent ? 'active' : ''}"
+                 data-game="${game}"
                  onclick="selectDeck(${jsString(deck.id)})"
                  role="button" tabindex="0"
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDeck(${jsString(deck.id)});}">
                 <div class="binder-card-top">
                     <div class="binder-card-name" title="${escapeHtml(deck.name || 'Deck')}">${escapeHtml(deck.name || 'Deck')}</div>
+                    <span class="binder-card-game">${gameIdentityTagHtml(game)}</span>
                     <button class="binder-edit-btn" onclick="event.stopPropagation();openRenameDeck(${jsString(deck.id)})" title="Premenovať deck" aria-label="Premenovať deck">✎</button>
                 </div>
                 <div class="binder-card-meta">
-                    <span>${stats.count}/${stats.format.deckSize} kariet</span>
+                    <span>${stats.count}/${isPokemon ? POKEMON_DECK_FORMAT.deckSize : stats.format.deckSize} kariet</span>
                     ${isCurrent ? '<span class="binder-current-badge">Aktuálny</span>' : ''}
                 </div>
                 <div class="deck-picker-tags">
-                    <span class="deck-picker-tag">${escapeHtml(mtgDeckFormatLabel(deck.format))}</span>
-                    <span class="deck-picker-tag">${escapeHtml(mtgDeckArchetypeLabel(deck.archetype))}</span>
-                    <span class="deck-picker-colors">${deckColorDotsHtml(deck.colors)}</span>
+                    ${tags}
                 </div>
                 <div class="binder-card-stack">${stack}</div>
                 <div class="binder-card-total">${formatEur(stats.value)}</div>
@@ -1436,6 +2585,7 @@ function renderDeckPicker() {
         `;
     }).join('');
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
+    if (typeof syncPickerGameIdentity === 'function') syncPickerGameIdentity();
 }
 
 function showDeckPicker() {
@@ -1498,14 +2648,21 @@ function renderDeckActions() {
     const deck = (state.decks || []).find(item => item.id === deckActionsId);
     const container = document.getElementById('deck-actions-content');
     if (!deck || !container) return;
-    const stats = summarizeMtgDeck(deck.cards, deck.sideboard, deck.format, mtgDeckExchangeRate());
+    const isPokemon = deck.game === 'pokemon';
+    const stats = isPokemon
+        ? summarizePokemonDeck(deck.cards, mtgDeckExchangeRate())
+        : summarizeMtgDeck(deck.cards, deck.sideboard, deck.format, mtgDeckExchangeRate());
+    const deckSize = isPokemon ? POKEMON_DECK_FORMAT.deckSize : stats.format.deckSize;
+    const metaLabel = isPokemon
+        ? `${POKEMON_DECK_FORMAT.label} · ${pokemonStyleLabel(deck.style || deck.archetype || 'auto')} · ${(Array.isArray(deck.types) && deck.types.length ? deck.types : stats.typeList).map(pokemonTypeLabel).join(' / ') || 'bez typu'}`
+        : `${mtgDeckFormatLabel(deck.format)} · ${mtgDeckColorLabel(deck.colors)}`;
     container.innerHTML = `
         <div class="binder-actions-summary">
             <div class="binder-actions-name-row">
                 <div class="binder-actions-name">${escapeHtml(deck.name || 'Deck')}</div>
                 <button class="binder-actions-edit" onclick="openRenameDeck(${jsString(deck.id)})" title="Premenovať deck" aria-label="Premenovať deck">✎</button>
             </div>
-            <div class="binder-actions-meta">${stats.count}/${stats.format.deckSize} kariet · ${escapeHtml(mtgDeckFormatLabel(deck.format))} · ${escapeHtml(mtgDeckColorLabel(deck.colors))}</div>
+            <div class="binder-actions-meta">${stats.count}/${deckSize} kariet · ${escapeHtml(metaLabel)}</div>
         </div>
         <div class="settings-section">
             <div class="settings-section-title">Upraviť</div>
@@ -1643,9 +2800,31 @@ function collectionCopiesByName(name) {
     return count;
 }
 
+function pokemonCollectionCopies(card) {
+    if (!card) return 0;
+    const profile = pokemonCardProfile(card);
+    const wanted = pokemonIdentityKeys(card, profile);
+    if (!wanted.length) return 0;
+    let count = 0;
+    for (const binder of state.binders || []) {
+        for (const entry of binder.cards || []) {
+            if (!entry || String(entry.game || 'pokemon').toLowerCase() !== 'pokemon' || entry.virtual) continue;
+            const keys = pokemonIdentityKeys(entry, pokemonCardProfile(entry));
+            if (keys.some(key => wanted.includes(key))) count += cardQuantity(entry);
+        }
+    }
+    return count;
+}
+
 function deckCardMaxQuantity(card) {
     if (!card) return 1;
     const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
+    if (deck && deck.game === 'pokemon') {
+        const profile = pokemonCardProfile(card);
+        if (card.virtual || profile.isBasicEnergy) return 99;
+        const owned = pokemonCollectionCopies(card);
+        return Math.max(1, Math.min(POKEMON_DECK_FORMAT.maxCopies, owned || 1));
+    }
     const format = MTG_DECK_FORMATS[deck && deck.format] || MTG_DECK_FORMATS.casual;
     if (card.virtual || mtgDeckIsBasicLand(card)) return 99;
     if (format.id === 'commander') return 1;
@@ -1762,9 +2941,13 @@ function removeDeckCardEntry(cardId, entryKey = '') {
 
 // --- Deck builder wizard / enrichment / result ---
 const deckInfoWaiters = new Map();
+const pokemonDeckInfoWaiters = new Map();
 let deckWizard = {
+    game: 'mtg',
     format: 'casual',
     archetype: 'auto',
+    style: 'auto',
+    type: '',
     colors: [],
     includeVirtualBasics: true,
     includeSideboard: true
@@ -1779,12 +2962,32 @@ let deckBuilderState = {
     requestId: 0
 };
 
-function openDeckBuilder() {
+function defaultDeckWizardGame() {
+    const current = (state.decks || []).find(item => item.id === state.currentDeckId);
+    if (current && current.game === 'pokemon') return 'pokemon';
+    let pokemon = 0;
+    let mtg = 0;
+    for (const binder of state.binders || []) {
+        for (const card of binder.cards || []) {
+            if (!card || card.virtual) continue;
+            const qty = Math.max(1, Number(card.quantity) || 1);
+            if (String(card.game || 'pokemon').toLowerCase() === 'mtg') mtg += qty;
+            else pokemon += qty;
+        }
+    }
+    return pokemon > mtg ? 'pokemon' : 'mtg';
+}
+
+function openDeckBuilder(game = '') {
     closeDeckPicker();
     closeDeckActions();
+    const wantedGame = game === 'pokemon' || game === 'mtg' ? game : defaultDeckWizardGame();
     deckWizard = {
+        game: wantedGame,
         format: 'casual',
         archetype: 'auto',
+        style: 'auto',
+        type: '',
         colors: [],
         includeVirtualBasics: true,
         includeSideboard: true
@@ -1809,19 +3012,102 @@ function closeDeckBuilderModal(event) {
     deckBuilderState.loading = false;
     const modal = document.getElementById('deck-builder-modal');
     if (modal) modal.classList.remove('active');
+    const sheet = modal ? modal.querySelector('.deck-builder-sheet') : null;
+    if (sheet) delete sheet.dataset.game;
+}
+
+function deckGameChoiceHtml() {
+    const game = deckWizard.game === 'pokemon' ? 'pokemon' : 'mtg';
+    return `
+        <div class="deck-builder-label">Hra</div>
+        <div class="deck-game-choice" role="group" aria-label="Hra decku">
+            <button type="button" class="deck-choice-card game-mtg ${game === 'mtg' ? 'active' : ''}" onclick="deckWizardSetGame('mtg')">
+                <span>${gameBadgeHtml('mtg')}</span>
+                <strong>Magic: The Gathering</strong>
+                <small>60 alebo 100 kariet, farby, landy, mana curve.</small>
+            </button>
+            <button type="button" class="deck-choice-card game-pokemon ${game === 'pokemon' ? 'active' : ''}" onclick="deckWizardSetGame('pokemon')">
+                <span>${gameBadgeHtml('pokemon')}</span>
+                <strong>Pokémon TCG</strong>
+                <small>60 kariet, max. 4 kópie, typy, tréneri a základné energie.</small>
+            </button>
+        </div>
+    `;
 }
 
 function renderDeckBuilderWizard() {
     const content = document.getElementById('deck-builder-content');
     if (!content) return;
+    const modal = document.getElementById('deck-builder-modal');
+    const sheet = modal ? modal.querySelector('.deck-builder-sheet') : null;
+    const isPokemon = deckWizard.game === 'pokemon';
+    if (sheet) sheet.dataset.game = isPokemon ? 'pokemon' : 'mtg';
     const title = document.getElementById('deck-builder-title');
     const subtitle = document.getElementById('deck-builder-subtitle');
-    if (title) title.innerText = 'Zostaviť MTG deck';
-    if (subtitle) subtitle.innerText = 'Z kariet vo všetkých balíkoch tvojej zbierky.';
+    if (title) title.innerText = isPokemon ? 'Zostaviť Pokémon deck' : 'Zostaviť MTG deck';
+    if (subtitle) subtitle.innerText = isPokemon
+        ? 'Z kariet vo všetkých balíkoch tvojej zbierky. Casual 60, bez sideboardu.'
+        : 'Z kariet vo všetkých balíkoch tvojej zbierky.';
+    const gamePicker = deckGameChoiceHtml();
+    const limit = Number(state.settings.deckMaxCardPrice) || 0;
+    if (isPokemon) {
+        const style = POKEMON_DECK_STYLES[deckWizard.style] || POKEMON_DECK_STYLES.auto;
+        const selectedType = deckWizard.type && POKEMON_TYPES.includes(deckWizard.type) ? deckWizard.type : '';
+        content.innerHTML = `
+            ${gamePicker}
+            <div class="deck-builder-label">Formát</div>
+            <div class="deck-choice-grid" style="grid-template-columns:1fr;">
+                <div class="deck-choice-card active">
+                    <strong>${escapeHtml(POKEMON_DECK_FORMAT.label)}</strong>
+                    <small>${escapeHtml(POKEMON_DECK_FORMAT.description)}</small>
+                </div>
+            </div>
+            <div class="deck-builder-label">Štýl hry</div>
+            <div class="deck-chip-row" id="pokemon-deck-style-row">
+                ${Object.values(POKEMON_DECK_STYLES).map(item => `
+                    <button type="button" class="deck-chip ${style.id === item.id ? 'active' : ''}" title="${escapeHtml(item.description)}" onclick="deckWizardSetStyle('${item.id}')">${escapeHtml(item.label)}</button>
+                `).join('')}
+            </div>
+            <div style="font-size:0.68rem;color:var(--text-muted);margin-top:5px;">${escapeHtml(style.description)}</div>
+            <div class="deck-builder-label">Typ ${selectedType ? `(${escapeHtml(pokemonTypeLabel(selectedType))})` : '(auto)'}</div>
+            <div class="deck-chip-row" id="pokemon-deck-type-row">
+                <button type="button" class="deck-chip ${!selectedType ? 'active' : ''}" onclick="deckWizardSetType('')">Auto</button>
+                ${POKEMON_TYPES.map(type => {
+                    const colors = pokemonTypeColors(type);
+                    const active = selectedType === type;
+                    return `<button type="button" class="deck-chip deck-type-chip ${active ? 'active' : ''}" style="--type-color:${colors.bg};--type-fg:${colors.fg}" aria-pressed="${active ? 'true' : 'false'}" title="${escapeHtml(pokemonTypeLabel(type))}" onclick="deckWizardSetType('${type}')">${pokemonTypeDotHtml(type)}${escapeHtml(pokemonTypeLabel(type))}</button>`;
+                }).join('')}
+            </div>
+            <div style="font-size:0.68rem;color:var(--text-muted);margin-top:5px;">${selectedType ? `Deck bude len z Pokémonov typu ${escapeHtml(pokemonTypeLabel(selectedType))} (a bezfarebných).` : 'Algoritmus vyberie typ podľa najsilnejších kariet v zbierke.'}</div>
+            <label class="deck-toggle-row">
+                <span>
+                    <strong>Doplniť virtuálne základné energie</strong>
+                    <small>Chýbajúce základné energie doplní ako virtuálne — viditeľne označené „Virtuálna“ a nerátajú sa do hodnoty decku.</small>
+                </span>
+                <input class="deck-toggle-input" type="checkbox" ${deckWizard.includeVirtualBasics ? 'checked' : ''} onchange="deckWizardSetOption('includeVirtualBasics', this.checked)">
+            </label>
+            <label class="deck-toggle-row deck-price-row" for="deck-wizard-price-limit">
+                <span>
+                    <strong>Limit ceny karty</strong>
+                    <small>Karty z tvojej zbierky drahšie ako limit sa pri navrhovaní vynechajú. Prázdne alebo 0 = bez limitu.</small>
+                </span>
+                <span class="setting-number-wrap">
+                    <span>€</span>
+                    <input id="deck-wizard-price-limit" type="number" class="setting-number" min="0" max="100000" step="0.5" placeholder="Bez limitu" value="${limit > 0 ? escapeHtml(String(limit)) : ''}" oninput="deckWizardSetPriceLimit(this.value)">
+                </span>
+            </label>
+            ${deckBuilderState.error ? `<div class="deck-warning" style="margin-top:10px;">${escapeHtml(deckBuilderState.error)}</div>` : ''}
+            <div class="deck-builder-actions">
+                <button type="button" class="btn-primary" onclick="deckWizardBuild()">✨ Navrhnúť Pokémon deck</button>
+                <button type="button" onclick="closeDeckBuilderModal()">Zrušiť</button>
+            </div>
+        `;
+        return;
+    }
     const colors = deckWizard.colors || [];
     const format = MTG_DECK_FORMATS[deckWizard.format] || MTG_DECK_FORMATS.casual;
-    const limit = Number(state.settings.deckMaxCardPrice) || 0;
     content.innerHTML = `
+        ${gamePicker}
         <div class="deck-builder-label">Formát</div>
         <div class="deck-choice-grid">
             ${Object.values(MTG_DECK_FORMATS).map(item => `
@@ -1882,6 +3168,31 @@ function renderDeckBuilderWizard() {
     `;
 }
 
+function deckWizardSetGame(game) {
+    const next = game === 'pokemon' ? 'pokemon' : 'mtg';
+    if (deckWizard.game === next) return;
+    deckWizard.game = next;
+    deckBuilderState.error = '';
+    renderDeckBuilderWizard();
+}
+
+function deckWizardSetStyle(style) {
+    if (!Object.prototype.hasOwnProperty.call(POKEMON_DECK_STYLES, style)) return;
+    deckWizard.style = style;
+    if (style === 'type' && deckWizard.type === '' && deckWizard.game === 'pokemon') {
+        // Type is picked automatically when left on Auto.
+    }
+    deckBuilderState.error = '';
+    renderDeckBuilderWizard();
+}
+
+function deckWizardSetType(type) {
+    const key = pokemonTypeKey(type);
+    deckWizard.type = POKEMON_TYPES.includes(key) ? key : '';
+    deckBuilderState.error = '';
+    renderDeckBuilderWizard();
+}
+
 function deckWizardSetFormat(format) {
     if (!MTG_DECK_FORMATS[format]) return;
     deckWizard.format = format;
@@ -1939,7 +3250,8 @@ function deckWizardSetPriceLimit(value) {
 function renderDeckBuilderLoading(message) {
     const content = document.getElementById('deck-builder-content');
     if (!content) return;
-    content.innerHTML = `<div class="deck-builder-loading"><strong>${escapeHtml(message || 'Pripravujem deck…')}</strong>Počítam farby, mana curve, roly a synergie z tvojej zbierky.</div>`;
+    const isPokemon = deckWizard.game === 'pokemon';
+    content.innerHTML = `<div class="deck-builder-loading"><strong>${escapeHtml(message || 'Pripravujem deck…')}</strong>${isPokemon ? 'Počítam typy, evolučné línie, trénerov a energie z tvojej zbierky.' : 'Počítam farby, mana curve, roly a synergie z tvojej zbierky.'}</div>`;
 }
 
 function collectMtgCollectionPool() {
@@ -1964,6 +3276,20 @@ function collectMtgCollectionPool() {
         }
     }
     return Array.from(byName.values());
+}
+
+function collectPokemonCollectionPool() {
+    const pool = [];
+    for (const binder of state.binders || []) {
+        for (const card of binder.cards || []) {
+            if (!card || String(card.game || 'pokemon').toLowerCase() !== 'pokemon' || card.virtual) continue;
+            if (!String(card.name || '').trim()) continue;
+            const qty = cardQuantity(card);
+            if (qty <= 0) continue;
+            pool.push({ card, quantity: qty });
+        }
+    }
+    return pool;
 }
 
 function requestMtgDeckInfo(ids) {
@@ -2042,6 +3368,99 @@ async function ensureMtgDeckInfo() {
     if (applyMtgDeckInfo(info) > 0) saveStateDebounced();
 }
 
+function requestPokemonDeckInfo(items) {
+    return new Promise(resolve => {
+        if (!Array.isArray(items) || items.length === 0 || !window.flutterBridge ||
+            typeof window.flutterBridge.postMessage !== 'function') {
+            resolve({});
+            return;
+        }
+        const requestId = 'pokedeckinfo_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        let done = false;
+        const finish = info => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            pokemonDeckInfoWaiters.delete(requestId);
+            resolve(info && typeof info === 'object' ? info : {});
+        };
+        const timer = setTimeout(() => finish({}), 20000);
+        pokemonDeckInfoWaiters.set(requestId, finish);
+        try {
+            window.flutterBridge.postMessage('pokemonDeckInfo:' + JSON.stringify({ requestId, items }));
+        } catch (_) {
+            finish({});
+        }
+    });
+}
+
+function handlePokemonDeckInfo(requestId, info) {
+    const waiter = pokemonDeckInfoWaiters.get(String(requestId || ''));
+    if (waiter) waiter(info || {});
+}
+
+function applyPokemonDeckInfo(info) {
+    if (!info || typeof info !== 'object') return 0;
+    let changed = 0;
+    const fields = [
+        'pokemonRules', 'cardType', 'name', 'rarity', 'set', 'setId', 'number', 'imageUri',
+        'artist', 'finish', 'finishes', 'variants', 'variantId', 'variantLabel', 'source',
+        'priceSource', 'priceHistory'
+    ];
+    for (const binder of state.binders || []) {
+        for (const card of binder.cards || []) {
+            if (!card || String(card.game || 'pokemon').toLowerCase() !== 'pokemon' || card.virtual) continue;
+            const key = cardEntryKey(card);
+            const data = info[key];
+            if (!data || typeof data !== 'object') continue;
+            let cardChanged = false;
+            for (const field of fields) {
+                const value = data[field];
+                if (value === undefined || value === null) continue;
+                if ((field === 'finishes' || field === 'variants' || field === 'priceHistory') && !Array.isArray(value)) continue;
+                if (field === 'pokemonRules' && (typeof value !== 'object' || Array.isArray(value))) continue;
+                card[field] = value;
+                cardChanged = true;
+                if (field === 'pokemonRules') card.detailsLoaded = true;
+            }
+            if (data.price !== undefined && data.price !== null && Number.isFinite(Number(data.price))) {
+                card.currentPrice = Number(data.price) || 0;
+                if (data.priceCurrency) card.priceCurrency = String(data.priceCurrency);
+                cardChanged = true;
+            }
+            if (data.detailsLoaded === true) {
+                card.detailsLoaded = true;
+                cardChanged = true;
+            }
+            if (cardChanged) changed += 1;
+        }
+    }
+    return changed;
+}
+
+async function ensurePokemonDeckInfo() {
+    if (!window.flutterBridge || typeof window.flutterBridge.postMessage !== 'function') return;
+    const items = [];
+    const seen = new Set();
+    for (const binder of state.binders || []) {
+        for (const card of binder.cards || []) {
+            if (!card || String(card.game || 'pokemon').toLowerCase() !== 'pokemon' || card.virtual) continue;
+            if (!card.id) continue;
+            const key = cardEntryKey(card);
+            if (seen.has(key)) continue;
+            const rules = card.pokemonRules;
+            const needsInfo = !rules || typeof rules !== 'object' || !rules.category ||
+                rules.rulesLoaded === false || card.detailsLoaded === false;
+            if (!needsInfo) continue;
+            seen.add(key);
+            items.push({ key, id: String(card.id), language: normalizeLanguage(card.language) });
+        }
+    }
+    if (items.length === 0) return;
+    const info = await requestPokemonDeckInfo(items);
+    if (applyPokemonDeckInfo(info) > 0) saveStateDebounced();
+}
+
 async function deckWizardBuild(anotherVariant = false) {
     if (deckBuilderState.loading) return;
     const requestId = (deckBuilderState.requestId || 0) + 1;
@@ -2053,8 +3472,44 @@ async function deckWizardBuild(anotherVariant = false) {
         deckBuilderState.result = null;
     }
     deckBuilderState.seed = (deckBuilderState.seed || 0) + 1;
+    const isPokemon = deckWizard.game === 'pokemon';
     renderDeckBuilderLoading(anotherVariant ? 'Počítam iný variant…' : 'Pripravujem deck…');
     try {
+        if (isPokemon) {
+            const pool = collectPokemonCollectionPool();
+            if (!pool.length) {
+                if (deckBuilderState.requestId !== requestId) return;
+                deckBuilderState.loading = false;
+                deckBuilderState.error = 'V zbierke nie sú žiadne Pokémon karty. Naskenuj alebo pridaj Pokémon karty do balíkov.';
+                renderDeckBuilderWizard();
+                return;
+            }
+            await ensurePokemonDeckInfo();
+            if (deckBuilderState.requestId !== requestId) return;
+            const freshPool = collectPokemonCollectionPool();
+            const options = {
+                style: deckWizard.style || 'auto',
+                type: deckWizard.type || '',
+                includeVirtualBasics: deckWizard.includeVirtualBasics !== false,
+                maxCardPriceEur: Number(state.settings.deckMaxCardPrice) || 0,
+                exchangeRate: mtgDeckExchangeRate(),
+                seed: deckBuilderState.seed
+            };
+            const result = generatePokemonDeck(freshPool, options);
+            if (deckBuilderState.requestId !== requestId) return;
+            deckBuilderState.loading = false;
+            if (!result.ok) {
+                deckBuilderState.error = result.error || 'Pokémon deck sa nepodarilo zostaviť.';
+                deckBuilderState.view = 'wizard';
+                renderDeckBuilderWizard();
+                return;
+            }
+            deckBuilderState.result = result;
+            deckBuilderState.options = options;
+            deckBuilderState.view = 'result';
+            renderDeckBuilderResult();
+            return;
+        }
         const pool = collectMtgCollectionPool();
         if (!pool.length) {
             if (deckBuilderState.requestId !== requestId) return;
@@ -2108,10 +3563,100 @@ function deckWizardBackToOptions() {
     renderDeckBuilderWizard();
 }
 
-function renderDeckBuilderResult() {
-    const result = deckBuilderState.result;
+function collectPokemonCardsByGroup(cards) {
+    const order = ['pokemon', 'trainer', 'energy'];
+    const labels = { pokemon: 'Pokémon', trainer: 'Tréneri', energy: 'Energie' };
+    const map = new Map(order.map(group => [group, []]));
+    for (const card of Array.isArray(cards) ? cards : []) {
+        const category = pokemonCardProfile(card).category || 'energy';
+        if (!map.has(category)) map.set(category, []);
+        map.get(category).push(card);
+    }
+    return order
+        .map(group => {
+            const list = (map.get(group) || []).slice().sort((a, b) => {
+                const pa = pokemonCardProfile(a);
+                const pb = pokemonCardProfile(b);
+                const stageWeight = profile => profile.isBasic ? 0 : profile.isStage1 ? 1 : profile.isStage2 ? 2 : 0;
+                return stageWeight(pa) - stageWeight(pb) ||
+                    pa.minAttackCost - pb.minAttackCost ||
+                    (Number(pb.maxDamage) || 0) - (Number(pa.maxDamage) || 0) ||
+                    String(a.name || '').localeCompare(String(b.name || ''), 'sk');
+            });
+            return {
+                key: group,
+                label: labels[group] || group,
+                cards: list,
+                count: list.reduce((sum, card) => sum + Math.max(0, Number(card.quantity) || 1), 0)
+            };
+        })
+        .filter(group => group.cards.length > 0);
+}
+
+function renderPokemonDeckBuilderResult(result) {
     const content = document.getElementById('deck-builder-content');
     if (!result || !content) return;
+    const title = document.getElementById('deck-builder-title');
+    const subtitle = document.getElementById('deck-builder-subtitle');
+    const types = Array.isArray(result.types) ? result.types : [];
+    const typeText = types.length ? types.map(pokemonTypeLabel).join(' / ') : 'Bez typu';
+    if (title) title.innerText = 'Navrhnutý Pokémon deck';
+    if (subtitle) subtitle.innerText = `${POKEMON_DECK_FORMAT.label} · ${pokemonStyleLabel(result.style)} · ${typeText}`;
+    const stats = summarizePokemonDeck(result.cards, mtgDeckExchangeRate());
+    const groups = collectPokemonCardsByGroup(result.cards);
+    const groupsHtml = groups.map(group => `
+        <div class="deck-result-group">${escapeHtml(group.label)} — ${group.count}</div>
+        <div class="deck-result-list">
+            ${group.cards.map(card => {
+                const qty = Math.max(1, Number(card.quantity) || 1);
+                const profile = pokemonCardProfile(card);
+                const role = card.deckRole || profile.primaryRole;
+                return `<div class="deck-result-row">
+                    <span>${qty > 1 ? `${qty}× ` : ''}${escapeHtml(card.name || '')}${card.virtual ? ' <span class="badge-virtual">Virtuálna</span>' : ''}${profile.types.length ? `<span class="deck-result-tag">${pokemonTypeDotsHtml(profile.types.slice(0, 2))}</span>` : ''}</span>
+                    <span>${escapeHtml(role ? deckRoleLabel(role) : '')}</span>
+                </div>`;
+            }).join('')}
+        </div>
+    `).join('');
+    const warnings = Array.isArray(result.warnings) ? result.warnings : [];
+    content.innerHTML = `
+        <input id="deck-builder-name-input" class="text-input deck-result-name-input" type="text" maxlength="50" value="${escapeHtml(result.autoName || 'Nový Pokémon deck')}" aria-label="Názov decku">
+        <div class="deck-result-summary game-pokemon">
+            <div class="deck-summary-head">
+                <div>
+                    <div class="deck-summary-name">${escapeHtml(result.autoName || 'Nový Pokémon deck')} ${pokemonTypeDotsHtml(types)} ${gameBadgeHtml('pokemon', 'game-identity')}</div>
+                    <div class="deck-summary-sub">${escapeHtml(POKEMON_DECK_FORMAT.label)} · ${escapeHtml(pokemonStyleLabel(result.style))} · ${escapeHtml(typeText)}</div>
+                </div>
+                <span class="deck-format-pill">Pokémon</span>
+            </div>
+            <div class="deck-stats">
+                <div class="deck-stat"><b>${stats.count}/${POKEMON_DECK_FORMAT.deckSize}</b><span>kariet</span></div>
+                <div class="deck-stat"><b>${stats.pokemon}</b><span>Pokémon</span></div>
+                <div class="deck-stat"><b>${stats.trainers}</b><span>tréneri</span></div>
+                <div class="deck-stat"><b>${formatEur(stats.value)}</b><span>hodnota</span></div>
+            </div>
+            ${pokemonTypeBarsHtml(stats)}
+            ${deckPokemonRolesHtml(stats)}
+            ${warnings.map(warning => `<div class="deck-warning">${escapeHtml(warning)}</div>`).join('')}
+            ${groupsHtml}
+        </div>
+        <div class="deck-builder-actions">
+            <button type="button" class="btn-primary" onclick="saveGeneratedDeck()">Uložiť deck</button>
+            <button type="button" onclick="deckWizardAnotherVariant()">Iný variant</button>
+            <button type="button" onclick="deckWizardBackToOptions()">Späť</button>
+        </div>
+    `;
+}
+
+function renderDeckBuilderResult() {
+    const result = deckBuilderState.result;
+    if (!result) return;
+    if (result.game === 'pokemon') {
+        renderPokemonDeckBuilderResult(result);
+        return;
+    }
+    const content = document.getElementById('deck-builder-content');
+    if (!content) return;
     const title = document.getElementById('deck-builder-title');
     const subtitle = document.getElementById('deck-builder-subtitle');
     if (title) title.innerText = 'Navrhnutý deck';
@@ -2170,12 +3715,33 @@ function saveGeneratedDeck() {
     const input = document.getElementById('deck-builder-name-input');
     const name = String(input && input.value || '').trim() || result.autoName || 'Nový deck';
     const now = new Date().toISOString();
-    const deck = {
+    const isPokemon = result.game === 'pokemon';
+    const deck = isPokemon ? {
         id: 'deck_' + Date.now(),
         name,
+        game: 'pokemon',
+        format: POKEMON_DECK_FORMAT.id,
+        archetype: result.style,
+        style: result.style,
+        colors: [],
+        types: Array.isArray(result.types) ? result.types.slice() : [],
+        energyTypes: Array.isArray(result.energyTypes) ? result.energyTypes.slice() : [],
+        cards: result.cards,
+        sideboard: [],
+        warnings: result.warnings || [],
+        createdAt: now,
+        updatedAt: now,
+        generatedBy: 'deck-builder'
+    } : {
+        id: 'deck_' + Date.now(),
+        name,
+        game: 'mtg',
         format: result.format,
         archetype: result.archetype,
+        style: '',
         colors: result.colors,
+        types: [],
+        energyTypes: [],
         cards: result.cards,
         sideboard: result.sideboard || [],
         warnings: result.warnings || [],

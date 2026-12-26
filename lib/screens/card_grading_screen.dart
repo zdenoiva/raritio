@@ -31,12 +31,14 @@ class CardGradingScreen extends StatefulWidget {
     required this.cardName,
     required this.game,
     required this.theme,
+    this.gameEffects = true,
   });
 
   final String cardId;
   final String cardName;
   final String game;
   final String theme;
+  final bool gameEffects;
 
   @override
   State<CardGradingScreen> createState() => _CardGradingScreenState();
@@ -85,7 +87,11 @@ class _CardGradingScreenState extends State<CardGradingScreen> {
       context,
       MaterialPageRoute(
         builder: (context) =>
-            CameraScreen(captureOnly: true, theme: widget.theme),
+            CameraScreen(
+              captureOnly: true,
+              theme: widget.theme,
+              gameEffects: widget.gameEffects,
+            ),
       ),
     );
     if (cameraResult == null || !mounted) return;

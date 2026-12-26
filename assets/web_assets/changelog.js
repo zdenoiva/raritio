@@ -1,6 +1,21 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.3",
+    "date": "2026-12-26",
+    "changes": [
+      "Nové nastavenie „Efekty hier“: jemné odlíšenie MTG a Pokémona v celej appke — v balíkoch, deckoch, hlavičkách aj skeneri. Predvolene zapnuté; po vypnutí vyzerá všetko ako predtým (žiadne nové farby, odznaky, žiara ani animácie).",
+      "Herná identita: Pokémon = žltá #ffcb05 + modrá #38bdf8, MTG = zlatá #c9a227 + teal #2dd4bf; odznak hry je vždy ikona + text + farba. Zmiešaný balík má dvojfarebný MIX odznak a pásik.",
+      "Efekty v zoznamoch a hlavičkách: balíky a decky v pickeri dostali herný rám, pásik, vodoznak a jemný prelet svetla; hlavička pickera a súhrn decku majú farebnú auru podľa hry; karty v decku farebnú cenu a odznak roly.",
+      "Animácie v deck summary: pomalé načítanie stĺpcov/štatistík a jemný shimmer; rešpektuje prefers-reduced-motion a pauzuje sa, keď je appka na pozadí.",
+      "Farebný skener: skenovací rám a lúč v kamere sa farbia podľa zvolenej hry (žlto-modrý pre Pokémona, zlato-teal pre MTG); vypnutím „Efektov hier“ sa vráti pôvodný výzor skenera podľa témy.",
+      "Pokémon deck builder (Casual 60): nový návrhár Pokémon balíkov z celej zbierky — štýly Auto / Rýchly / Evolučný / Control / Typ, mono-typový výber typu, zdieľaný limit ceny karty, virtuálne základné energie (dajú sa vypnúť) a bez sideboardu.",
+      "Pravidlá Pokémon decku: 60 kariet, max. 4 kópie karty podľa názvu naprieč jazykmi a edíciami (viacjazyčné kópie sa zlúčia), aspoň 1 Základný Pokémon, evolučné línie sa dopĺňajú s predchádzajúcimi stupňami; základné energie bez limitu. Pri chýbajúcich pravidlách kariet ich appka dávkovo doplní z TCGdexu cez bridge.",
+      "Správa Pokémon deckov: deck sa uloží s hrou, štýlom a typmi, zobrazí sa v spoločnom pickeri vedľa MTG deckov, s typovými odznakmi, grafom typov, rolami, detailom karty s úpravou počtu kópií a zmazaním/duplikovaním.",
+      "Testy: 113 Flutter testov, 47/47 nových Pokémon deck browser testov (generovanie všetkých štýlov, jazykové kópie, limit ceny, virtuálne energie, UI, picker, detail, rehydratácia, herné efekty), 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský, 52/52 MTG deck builder, 13/13 grading ceny; flutter analyze bez chýb/varovaní (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.2",
     "date": "2026-12-26",
     "changes": [
