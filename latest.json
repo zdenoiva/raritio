@@ -1,16 +1,15 @@
 {
-  "version": "0.8.24",
-  "versionCode": 824,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.24/raritio-0.8.24.apk",
-  "sha256": "601de22d7609d14d0a70a7c9a16ebdb4ef74d870fec119cee37a432b5860a8fd",
-  "size": 171083181,
-  "publishedAt": "2026-12-26T12:16:39Z",
+  "version": "0.8.25",
+  "versionCode": 825,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.25/raritio-0.8.25.apk",
+  "sha256": "c61c6a0d0b59af31c19b9b5c39d7549347d760279627055c8bfe41f5b742ce9c",
+  "size": 171083849,
+  "publishedAt": "2026-12-26T12:46:00Z",
   "changelog": [
-    "**MTG deck builder:** pribudla sekcia **Decky na hranie** (prepínač Zbierka / Decky na hranie). Automaticky zostaví hrateľný MTG deck zo všetkých naskenovaných MTG kariet naprieč balíkmi. Formáty: **Casual 60** (max. 4 kópie, 24 landov, 15-kartový sideboard) a **Commander 100** (singleton, 37 landov, legendárny commander podľa color identity).",
-    "**Sprievodca deckom:** formát, štýl (Aggro / Midrange / Control / Ramp / auto), farby (auto alebo vybrané max. 3), doplnenie virtuálnych základných landov a sideboard. Algoritmus volí farby a archetyp podľa zbierky, rozdeľuje roly (removal, wipe, counter, draw, ramp, finisher, creatury), stavia mana curve, dodržiava limity kópií, skladá landy podľa farebných pipov a navrhne sideboard. Pri každej karte ukáže rolu a dôvod zaradenia; upozorní na chýbajúce karty, landy alebo limit ceny.",
-    "**Virtuálne základné landy:** chýbajúce Plains / Island / Swamp / Mountain / Forest sa doplnia ako virtuálne — v mriežke majú fialový odznak **Virtuálna**, šikmý rám a vlastný obrázok, v detaile sú označené ako „Virtuálna karta — fyzicky ju nevlastníš“ a nerátajú sa do hodnoty decku.",
-    "**Nastavenia:** pribudol **Limit ceny karty v decku** (predvolene bez limitu). Karty drahšie ako limit sa pri navrhovaní decku vynechajú; limit sa dá kedykoľvek zmeniť v Nastaveniach.",
-    "**Decky:** deck sa uloží do samostatnej kolekcie (záloha/obnova ho zachová), dá sa premenovať, duplikovať, zmazať, upraviť počet kusov alebo odstrániť kartu; karty v zbierke zostávajú nedotknuté. Staršie MTG karty si appka pri prvom stavaní decku dávkovo doplní chýbajúce Scryfall údaje (mana value, legalities, oracle id) a uloží ich.",
-    "Testy: 108 Flutter testov, browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský a 37/37 deck builder; `flutter analyze` bez chýb/varovaní."
+    "**Deck builder doladenie:** panel decku a prepínač Zbierka / Decky na hranie sú teraz na plnú šírku kariet (rovnaké zarovnanie ako mriežka kariet).",
+    "**Výber balíka/decku:** veľký výberový panel zmizol z hlavičky; hlavička je kompaktná v jednom riadku (logo, hodnota, akcie). Aktuálny balík alebo deck sa vyberá v menu, ktoré sa otvorí po kliknutí na **Balíky** v spodnej navigácii — menu ukazuje aktuálny balík/deck a zoznam na prepnutie.",
+    "**Výber farieb:** farebné možnosti sú teraz farebne odlíšené (Biela W, Modrá U, Čierna B, Červená R, Zelená G) s názvom farby a zaškrtnutím; Auto ostáva neutrálne.",
+    "**Limit ceny karty:** presunutý z Nastavení priamo do sprievodcu zostavovaním decku („Limit ceny karty“). Predvolene bez limitu (prázdne alebo 0); hodnota sa naďalej ukladá do nastavení, takže ostáva zachovaná pri ďalšom otvorení a v zálohách.",
+    "Testy: 108 Flutter testov, deck builder browser test 44/44, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní."
   ]
 }
