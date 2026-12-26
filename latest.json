@@ -1,15 +1,14 @@
 {
-  "version": "0.8.25",
-  "versionCode": 825,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.25/raritio-0.8.25.apk",
-  "sha256": "c61c6a0d0b59af31c19b9b5c39d7549347d760279627055c8bfe41f5b742ce9c",
-  "size": 171083849,
-  "publishedAt": "2026-12-26T12:46:00Z",
+  "version": "0.8.26",
+  "versionCode": 826,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.26/raritio-0.8.26.apk",
+  "sha256": "ae2ee7a099f3d3035df3296d1af3de3c22cb162e6d0d30cc6c8375590b117762",
+  "size": 171084489,
+  "publishedAt": "2026-12-26T13:09:02Z",
   "changelog": [
-    "**Deck builder doladenie:** panel decku a prepínač Zbierka / Decky na hranie sú teraz na plnú šírku kariet (rovnaké zarovnanie ako mriežka kariet).",
-    "**Výber balíka/decku:** veľký výberový panel zmizol z hlavičky; hlavička je kompaktná v jednom riadku (logo, hodnota, akcie). Aktuálny balík alebo deck sa vyberá v menu, ktoré sa otvorí po kliknutí na **Balíky** v spodnej navigácii — menu ukazuje aktuálny balík/deck a zoznam na prepnutie.",
-    "**Výber farieb:** farebné možnosti sú teraz farebne odlíšené (Biela W, Modrá U, Čierna B, Červená R, Zelená G) s názvom farby a zaškrtnutím; Auto ostáva neutrálne.",
-    "**Limit ceny karty:** presunutý z Nastavení priamo do sprievodcu zostavovaním decku („Limit ceny karty“). Predvolene bez limitu (prázdne alebo 0); hodnota sa naďalej ukladá do nastavení, takže ostáva zachovaná pri ďalšom otvorení a v zálohách.",
-    "Testy: 108 Flutter testov, deck builder browser test 44/44, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní."
+    "**Oprava pochopenia menu Balíky:** zobrazenie hlavičky je vrátené z verzie 0.8.24 — dvojriadková hlavička s výberom balíka/decku (ikona, názov, šípka), celkovou hodnotou a akciami hore; ostatné časti obrazovky zostali nezmenené.",
+    "**Riadok Zbierka | Decky na hranie** je presunutý z hlavnej obrazovky do menu, ktoré sa otvorí kliknutím na **Balíky** (alebo na výber balíka/decku v hlavičke). V menu sa prepína medzi zoznamom balíkov a zoznamom deckov, zobrazuje aktuálny balík/deck a tlačidlo podľa zvoleného typu (Vytvoriť nový balík / Zostaviť nový deck); výber položky prepne zobrazenie a zatvorí menu.",
+    "Zmeny z 0.8.25 (plná šírka deck panelu, farebné možnosti farieb, limit ceny karty v sprievodcovi decku) zostávajú zachované.",
+    "Testy: 108 Flutter testov, deck builder browser test 45/45, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní."
   ]
 }
