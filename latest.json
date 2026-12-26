@@ -1,14 +1,12 @@
 {
-  "version": "0.8.21",
-  "versionCode": 821,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.21/raritio-0.8.21.apk",
-  "sha256": "38866e2de2f7dfb306c6c0eae2f014ea69273ce98d6107109c3a313c9c6e08cf",
-  "size": 170482560,
-  "publishedAt": "2026-12-26T09:38:11Z",
+  "version": "0.8.22",
+  "versionCode": 822,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.22/raritio-0.8.22.apk",
+  "sha256": "f4959b7d14a5c796780121507e0ca6750fd32418cdb150018c7874e40b40a406",
+  "size": 170482748,
+  "publishedAt": "2026-12-26T10:02:15Z",
   "changelog": [
-    "Zjednotený riadiaci riadok balíka: vyhľadávanie, radenie, filter (a tlačidlo Presúvať) sú v jednom kompaktnom riadku; počet kariet a tlačidlo Vymazať filtre sú v paneli filtra. Pri balíku s menej ako 5 kartami sa tento riadok skryje, aby nový malý balík zostal čistý.",
-    "AI grading: fotoaparát v grading režime používa maximálne rozlíšenie a kontrola „fotka je príliš malá“ akceptuje už bežnú 720×1280 fotku (minimálna krátka strana 640 px namiesto 900 px). Karta správne v rámiku sa už neoznačuje ako malá.",
-    "Čínske karty (zjednodušená čínština): OCR už nepreskočí čínsky/japonský model po šumovom latinskom výsledku, parser rozpozná čínske set kódy ako `CSV8C`, `CSV9.5C` či `SV5C`, a pridaný je čínsky katalóg (PTCG-CHS-Datasets) s lokálnym cacheovaním pre edície, ktoré TCGdex nemá. Hľadá podľa čínskeho názvu, čísla karty a set kódu; zobrazí pravidlá, útoky aj obrázok a nerobí zbytočné cenové požiadavky.",
-    "Testy: 93 Flutter testov, 53/53 E2E, 13/13 layout, 42/42 výberové panely, 20/20 XSS skenov a JS testy prechádzajú; `flutter analyze` bez chýb/varovaní."
+    "Čínske karty sa už neukladajú ako anglické: ak latinský OCR model prečíta čínsky názov ako latinský šum (`Fes`, `AEA`, …) a karta by sa inak našla iba vizuálne ako anglická, Raritio pred vizuálnym fallbackom spustí čínsky OCR a vyhľadá kartu v čínskom katalógu. Výsledná karta má čínsky názov, edíciu, číslo, pravidlá, čínsky obrázok a jazyk `zh-cn` (čínska vlajka).",
+    "Pridaná čínska OCR rescue cesta v `OCRService`/`BridgeService`; upravené testy a overené na čínskych vzoroch."
   ]
 }
