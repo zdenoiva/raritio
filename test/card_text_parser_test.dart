@@ -259,4 +259,28 @@ void main() {
       '도희의 비기 059/064',
     );
   });
+
+  test('repairs Korean collector numbers glued to OCR set codes', () {
+    // Real ML Kit / OCR output from the Korean test photos: the tiny set
+    // code gets glued to the collector number or misread.
+    expect(parser.parseNumberFromText('5y6a003/064c'), '003/064');
+    expect(parser.parseNumberFromText('5y6a051/064c'), '051/064');
+    expect(parser.parseNumberFromText('059/064U'), '059/064U');
+    expect(parser.parseNumberFromText('011/064C'), '011/064C');
+    expect(
+      parser.parseNumberFromText(
+        'Illus. Yoshimi Miyoshi\n5y6a003/064c\n©2024 Pokemon',
+      ),
+      '003/064',
+    );
+    final lines = [
+      line('기본', 20, 20, 70, 16),
+      line('나몰빼미', 90, 60, 320, 44),
+      line('5y6a003/064c', 70, 1080, 180, 18),
+    ];
+    expect(
+      parser.parseLines(lines, imageWidth: 720, imageHeight: 1280),
+      '나몰빼미 003/064',
+    );
+  });
 }

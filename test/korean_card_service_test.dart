@@ -180,4 +180,147 @@ void main() {
     );
     expect(await service.search('나몰빼미', setCode: 'SV6a'), isEmpty);
   });
+
+  test('parses official Korean card site search response', () {
+    final hits = parseKoreanSiteSearchResponse(
+      jsonEncode(<String, dynamic>{
+        'status': true,
+        'count': 30,
+        'limit': 1,
+        'result': <String, dynamic>{
+          '1': <String, dynamic>{
+            'CardNum': 'BS2024011003',
+            'feature_image':
+                'wmimages/SV/SV6a/SV6a_003.png?w=400&v=1',
+          },
+          '2': <String, dynamic>{
+            'CardNum': 'ST2017001003',
+            'feature_image': 'wmimages/S/SMA/SMA_003.png?w=400',
+          },
+          '3': <String, dynamic>{
+            'CardNum': 'BS2024019163m',
+            'feature_image': 'wmimages/SV/SV8a/SV8a_163_m.png?w=400',
+          },
+        },
+      }),
+    );
+    expect(hits, hasLength(3));
+    expect(hits[0].folder, 'SV6a');
+    expect(hits[0].number, '003');
+    expect(hits[0].cardNum, 'BS2024011003');
+    expect(hits[1].folder, 'SMA');
+    expect(hits[2].folder, 'SV8a');
+    expect(hits[2].number, '163');
+    expect(parseKoreanSiteSearchResponse('not json'), isEmpty);
+  });
+
+  test('finds a Korean card by name + number when OCR misreads set code', () async {
+    final requested = <String>[];
+    final client = MockClient((request) async {
+      requested.add('${request.method} ${request.url.path}');
+      if (request.method == 'GET' && request.url.path.endsWith('/SV6a/003.json')) {
+        return http.Response(
+          jsonEncode(_rowletRaw()),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.method == 'POST' &&
+          request.url.path.endsWith('/v2/ajax2_dev2')) {
+        final fields = Uri.splitQueryString(request.body);
+        expect(fields['action'], 'search_text_cards');
+        if (fields['search_text'] == '나몰빼미') {
+          return http.Response(
+            jsonEncode(<String, dynamic>{
+              'status': true,
+              'count': 30,
+              'limit': 1,
+              'result': <String, dynamic>{
+                '1': <String, dynamic>{
+                  'CardNum': 'MP000000103',
+                  'feature_image': 'wmimages/MEGA/M-P/M-P_076.png?w=400',
+                },
+                '2': <String, dynamic>{
+                  'CardNum': 'ST2017001003',
+                  'feature_image': 'wmimages/S/SMA/SMA_003.png?w=400',
+                },
+                '3': <String, dynamic>{
+                  'CardNum': 'BS2024011003',
+                  'feature_image':
+                      'wmimages/SV/SV6a/SV6a_003.png?w=400',
+                },
+              },
+            }),
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
+        }
+      }
+      return http.Response('', 404);
+    });
+    final service = KoreanCardService(client: client);
+    // RapidOCR/Latin OCR read the set code as "5y6a"; direct lookup fails.
+    final results = await service.search('나몰빼미 003/064', setCode: '5Y6A');
+    expect(results, hasLength(1));
+    expect(results.first['name'], '나몰빼미');
+    expect(results.first['language'], 'ko');
+    expect(
+      requested,
+      contains('POST /v2/ajax2_dev2'),
+    );
+    expect(
+      requested.last,
+      'GET /type-null/PTCG-database/main/data_ko/SV6a/003.json',
+    );
+  });
+
+  test('finds a Korean trainer card when OCR missed the set code entirely', () async {
+    final client = MockClient((request) async {
+      if (request.method == 'GET' && request.url.path.endsWith('/SV6a/059.json')) {
+        return http.Response(
+          jsonEncode(_trainerRaw()),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.method == 'POST' &&
+          request.url.path.endsWith('/v2/ajax2_dev2')) {
+        final fields = Uri.splitQueryString(request.body);
+        if (fields['search_text'] == '도희의 비기') {
+          return http.Response(
+            jsonEncode(<String, dynamic>{
+              'status': true,
+              'count': 7,
+              'limit': 1,
+              'result': <String, dynamic>{
+                '1': <String, dynamic>{
+                  'CardNum': 'BS2026001698',
+                  'feature_image': 'wmimages/MEGA/MC/MC_698.png?w=400',
+                },
+                '2': <String, dynamic>{
+                  'CardNum': 'BS2024011059',
+                  'feature_image':
+                      'wmimages/SV/SV6a/SV6a_059.png?w=400',
+                },
+              },
+            }),
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
+        }
+      }
+      return http.Response('', 404);
+    });
+    final service = KoreanCardService(client: client);
+    final results = await service.search('도희의 비기 059/064U');
+    expect(results, hasLength(1));
+    expect(results.first['name'], '도희의 비기');
+    expect(results.first['language'], 'ko');
+  });
+
+  test('extracts the Korean card name from OCR query', () {
+    expect(extractKoreanCardName('나몰빼미 003/064'), '나몰빼미');
+    expect(extractKoreanCardName('도희의 비기 059/064U'), '도희의 비기');
+    expect(extractKoreanCardName('SV6a003/064'), '');
+  });
 }

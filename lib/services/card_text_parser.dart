@@ -150,8 +150,37 @@ class CardTextParser {
         .allMatches(text)
         .where((match) => _isPlausibleSlashMatch(match, text))
         .toList();
-    if (matches.isEmpty) return null;
-    return _formatNumberMatch(matches.last);
+    if (matches.isNotEmpty) return _formatNumberMatch(matches.last);
+    // OCR often glues the tiny set code straight to the collector number
+    // ("SV6a003/064C", "5y6a003/064c"), which the word-boundary pattern above
+    // rejects because the number is preceded by a letter.
+    return _gluedNumber(text);
+  }
+
+  /// Repairs a collector number glued to the set code, e.g.
+  /// `5y6a003/064c` -> `003/064`.
+  String? _gluedNumber(String text) {
+    String? result;
+    for (final match in RegExp(
+      r'([0-9OoIl]{1,4})\s*[/|\\]\s*([0-9OoIl]{1,4})[A-Za-z]?',
+    ).allMatches(text)) {
+      final left = _normalizeNumberToken(match.group(1)!);
+      final right = _normalizeNumberToken(match.group(2)!);
+      if (!RegExp(r'^\d{1,4}$').hasMatch(left) ||
+          !RegExp(r'^\d{1,4}$').hasMatch(right)) {
+        continue;
+      }
+      final leftValue = int.tryParse(left);
+      final rightValue = int.tryParse(right);
+      if (leftValue == null ||
+          leftValue <= 0 ||
+          rightValue == null ||
+          rightValue <= 0) {
+        continue;
+      }
+      result = '$left/$right';
+    }
+    return result;
   }
 
   /// Printed set code from the bottom strip, e.g. "PRE" from "PRE EN 030/131"
@@ -447,19 +476,20 @@ class CardTextParser {
       // fractions such as "a 6/6 red Dragon token" in the middle of the card;
       // those must never be mistaken for a collector number.
       if (line.boundingBox.top / maxY < 0.68) continue;
-      RegExpMatch? match;
+      String? matchText;
       for (final candidate in _numberPattern.allMatches(line.text)) {
         if (_isPlausibleSlashMatch(candidate, line.text)) {
-          match = candidate;
+          matchText = _formatNumberMatch(candidate);
           break;
         }
       }
-      if (match == null) continue;
+      matchText ??= _gluedNumber(line.text);
+      if (matchText == null) continue;
       // Prefer the match closest to the bottom of the image.
       final score = line.boundingBox.top / maxY;
       if (score > bestScore) {
         bestScore = score;
-        best = _formatNumberMatch(match);
+        best = matchText;
       }
     }
     if (best != null) return best;

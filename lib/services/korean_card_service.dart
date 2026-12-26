@@ -17,6 +17,8 @@ import 'package:http/http.dart' as http;
 class KoreanCardService {
   static const String rawBase =
       'https://raw.githubusercontent.com/type-null/PTCG-database/main/data_ko';
+  static const String officialSearchUrl =
+      'https://pokemoncard.co.kr/v2/ajax2_dev2';
   static const Duration _timeout = Duration(seconds: 12);
 
   KoreanCardService({http.Client? client}) : _client = client ?? http.Client();
@@ -24,8 +26,12 @@ class KoreanCardService {
   final http.Client _client;
   final Map<String, String> _resolvedFolders = {};
   final Map<String, Map<String, dynamic>> _cardCache = {};
+  final Map<String, List<KoreanSiteHit>> _officialSearchCache = {};
 
-  /// Looks up a Korean card by printed set code and collector number.
+  /// Looks up a Korean card by printed set code + collector number, with a
+  /// Korean-name fallback against the official card site when OCR misreads or
+  /// misses the tiny set code (for example `5y6a003/064c`, `svba`, or only
+  /// `059/064U`).
   Future<List<Map<String, dynamic>>> search(
     String query, {
     String setCode = '',
@@ -34,13 +40,127 @@ class KoreanCardService {
     final set = setCode.trim().isNotEmpty
         ? setCode.trim()
         : extractKoreanSetCode(query);
-    final number = collectorNumber.trim().isNotEmpty
+    final rawNumber = collectorNumber.trim().isNotEmpty
         ? collectorNumber.trim()
         : extractKoreanNumber(query);
-    if (set.isEmpty || number.isEmpty) return const [];
-    final card = await fetchCard(setCode: set, collectorNumber: number);
-    if (card == null) return const [];
-    return <Map<String, dynamic>>[koreanCardToCard(card)];
+    final number = _fileNumber(rawNumber);
+    if (set.isNotEmpty && number != null) {
+      final card = await fetchCard(setCode: set, collectorNumber: number);
+      if (card != null) return <Map<String, dynamic>>[koreanCardToCard(card)];
+    }
+
+    final name = extractKoreanCardName(query);
+    if (name.isEmpty) return const [];
+    var hits = await _searchOfficial(name, wantedNumber: number);
+    if (hits.isEmpty && name.contains(' ')) {
+      final compact = name.replaceAll(RegExp(r'\s+'), '');
+      if (compact.isNotEmpty) {
+        hits = await _searchOfficial(compact, wantedNumber: number);
+      }
+    }
+    if (hits.isEmpty) return const [];
+
+    var matched = number != null
+        ? hits.where((hit) => _sameCollectorNumber(hit.number, number)).toList()
+        : (set.isNotEmpty
+              ? hits
+                    .where(
+                      (hit) => _setEditDistance(hit.folder, set) <= 3,
+                    )
+                    .toList()
+              : <KoreanSiteHit>[]);
+    if (matched.isEmpty) return const [];
+
+    if (set.isNotEmpty) {
+      final indexed = <({KoreanSiteHit hit, int order})>[
+        for (var i = 0; i < matched.length; i++)
+          (hit: matched[i], order: i),
+      ];
+      indexed.sort((a, b) {
+        final byDistance = _setEditDistance(
+          a.hit.folder,
+          set,
+        ).compareTo(_setEditDistance(b.hit.folder, set));
+        if (byDistance != 0) return byDistance;
+        return a.order.compareTo(b.order);
+      });
+      matched = indexed.map((item) => item.hit).toList(growable: false);
+    }
+
+    for (final hit in matched.take(3)) {
+      final card = await fetchCard(
+        setCode: hit.folder,
+        collectorNumber: hit.number,
+      );
+      if (card != null) return <Map<String, dynamic>>[koreanCardToCard(card)];
+    }
+    return const [];
+  }
+
+  Future<List<KoreanSiteHit>> _searchOfficial(
+    String name, {
+    String? wantedNumber,
+  }) async {
+    final cached = _officialSearchCache[name];
+    var hits = cached ?? const <KoreanSiteHit>[];
+    if (cached == null) {
+      final first = await _fetchOfficialSearchPage(name, 0);
+      if (first.isEmpty) return const [];
+      hits = first;
+      _officialSearchCache[name] = hits;
+    }
+    if (hits.isEmpty ||
+        wantedNumber == null ||
+        hits.any((hit) => _sameCollectorNumber(hit.number, wantedNumber))) {
+      return hits;
+    }
+    // Newer cards can be beyond the first 30 results for popular names.
+    for (final page in const [1, 2]) {
+      final more = await _fetchOfficialSearchPage(name, page);
+      if (more.isEmpty) break;
+      final seen = hits.map((hit) => '${hit.folder}/${hit.number}').toSet();
+      final merged = List<KoreanSiteHit>.from(hits);
+      for (final hit in more) {
+        if (seen.add('${hit.folder}/${hit.number}')) merged.add(hit);
+      }
+      hits = merged;
+      _officialSearchCache[name] = hits;
+      if (hits.any((hit) => _sameCollectorNumber(hit.number, wantedNumber))) {
+        break;
+      }
+    }
+    return hits;
+  }
+
+  Future<List<KoreanSiteHit>> _fetchOfficialSearchPage(
+    String name,
+    int page,
+  ) async {
+    try {
+      final response = await _client
+          .post(
+            Uri.parse(officialSearchUrl),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (Linux; Android) Raritio',
+              'Accept': 'application/json, text/plain, */*',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Referer': 'https://pokemoncard.co.kr/cards',
+            },
+            body: <String, String>{
+              'action': 'search_text_cards',
+              'search_text': name,
+              'search_params': 'all',
+              'limit': '$page',
+            },
+          )
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return const [];
+      return parseKoreanSiteSearchResponse(
+        utf8.decode(response.bodyBytes, allowMalformed: true),
+      );
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// Fetches one card JSON file. Tries the known folder casing first and
@@ -81,8 +201,120 @@ class KoreanCardService {
   }
 }
 
+/// One card entry returned by the official Korean card site search API.
+class KoreanSiteHit {
+  const KoreanSiteHit({
+    required this.folder,
+    required this.number,
+    required this.cardNum,
+  });
+
+  final String folder;
+  final String number;
+  final String cardNum;
+}
+
+/// Parses the official site JSON search response. Entries carry only
+/// `CardNum` and `feature_image`; the image file name encodes set + number
+/// (for example `wmimages/SV/SV6a/SV6a_003.png`).
+List<KoreanSiteHit> parseKoreanSiteSearchResponse(String body) {
+  dynamic decoded;
+  try {
+    decoded = jsonDecode(body);
+  } catch (_) {
+    return const [];
+  }
+  if (decoded is! Map) return const [];
+  final result = decoded['result'];
+  final entries = <dynamic>[];
+  if (result is Map) {
+    entries.addAll(result.values);
+  } else if (result is List) {
+    entries.addAll(result);
+  }
+  final hits = <KoreanSiteHit>[];
+  for (final entry in entries) {
+    if (entry is! Map) continue;
+    final cardNum = (entry['CardNum'] ?? '').toString().trim();
+    final image = (entry['feature_image'] ?? '').toString().split('?').first;
+    final base = image.split('/').last;
+    final dot = base.lastIndexOf('.');
+    final stem = dot > 0 ? base.substring(0, dot) : base;
+    final parts = stem.split('_').where((part) => part.isNotEmpty).toList();
+    if (parts.length < 2) continue;
+    var number = '';
+    var numberIndex = -1;
+    for (var i = parts.length - 1; i >= 1; i--) {
+      if (RegExp(r'^[0-9]{1,4}[A-Za-z]?$').hasMatch(parts[i])) {
+        number = parts[i];
+        numberIndex = i;
+        break;
+      }
+    }
+    if (number.isEmpty || numberIndex <= 0) continue;
+    final folder = parts.sublist(0, numberIndex).join('_');
+    if (folder.isEmpty) continue;
+    hits.add(
+      KoreanSiteHit(folder: folder, number: number, cardNum: cardNum),
+    );
+  }
+  return hits;
+}
+
 String _cleanSetCode(String raw) {
   return raw.trim().replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '');
+}
+
+bool _sameCollectorNumber(String a, String b) {
+  String key(String raw) {
+    final first = raw
+        .trim()
+        .replaceAll('|', '/')
+        .replaceAll('\\', '/')
+        .split('/')
+        .first;
+    final digits = RegExp(r'\d+').firstMatch(first)?.group(0);
+    if (digits != null) return (int.tryParse(digits) ?? 0).toString();
+    return first.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  }
+
+  final left = key(a);
+  final right = key(b);
+  return left.isNotEmpty && left == right;
+}
+
+int _setEditDistance(String left, String right) {
+  final a = _cleanSetCode(left).toUpperCase().replaceAll('.', '');
+  final b = _cleanSetCode(right).toUpperCase().replaceAll('.', '');
+  if (a == b) return 0;
+  if (a.isEmpty) return b.length;
+  if (b.isEmpty) return a.length;
+  var previous = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final current = List<int>.filled(b.length + 1, 0);
+    current[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
+      final deletion = previous[j] + 1;
+      final insertion = current[j - 1] + 1;
+      final substitution = previous[j - 1] + cost;
+      var best = deletion < insertion ? deletion : insertion;
+      if (substitution < best) best = substitution;
+      current[j] = best;
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+/// Korean card name from OCR/search text (`나몰빼미 003/064` -> `나몰빼미`).
+String extractKoreanCardName(String query) {
+  final words = RegExp(
+    r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]+',
+  ).allMatches(query).map((match) => match.group(0)!).where((word) {
+    return word.trim().isNotEmpty;
+  }).toList(growable: false);
+  return words.join(' ').trim();
 }
 
 /// Folder name candidates for a printed Korean set code. The upstream folders

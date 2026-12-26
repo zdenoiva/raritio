@@ -791,13 +791,6 @@ class _RaritioTCGState extends State<RaritioTCG> {
         // Before falling back to the English visual index, make sure this is
         // not a Chinese card whose OCR produced no usable text at all.
         if (game != 'mtg') {
-          final chinese = await _rescueChineseCard(
-            cropPath ?? path,
-            cropToFrame: cropPath == null && !cropTight,
-            fallbackSetCode: firstSetCode,
-            fallbackNumber: '',
-          );
-          if (chinese != null) return chinese;
           final korean = await _rescueKoreanCard(
             cropPath ?? path,
             cropToFrame: cropPath == null && !cropTight,
@@ -805,6 +798,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
             fallbackNumber: '',
           );
           if (korean != null) return korean;
+          final chinese = await _rescueChineseCard(
+            cropPath ?? path,
+            cropToFrame: cropPath == null && !cropTight,
+            fallbackSetCode: firstSetCode,
+            fallbackNumber: '',
+          );
+          if (chinese != null) return chinese;
         }
         final visual = await _visualCandidates(
           cropPath ?? path,
@@ -838,13 +838,6 @@ class _RaritioTCGState extends State<RaritioTCG> {
         // Empty OCR text on a Chinese card: retry with the Chinese model
         // before the visual fallback can turn it into an English card.
         if (game != 'mtg') {
-          final chinese = await _rescueChineseCard(
-            cropPath ?? path,
-            cropToFrame: cropPath == null && !cropTight,
-            fallbackSetCode: firstSetCode,
-            fallbackNumber: (ocr['number'] ?? '').toString(),
-          );
-          if (chinese != null) return chinese;
           final korean = await _rescueKoreanCard(
             cropPath ?? path,
             cropToFrame: cropPath == null && !cropTight,
@@ -852,6 +845,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
             fallbackNumber: (ocr['number'] ?? '').toString(),
           );
           if (korean != null) return korean;
+          final chinese = await _rescueChineseCard(
+            cropPath ?? path,
+            cropToFrame: cropPath == null && !cropTight,
+            fallbackSetCode: firstSetCode,
+            fallbackNumber: (ocr['number'] ?? '').toString(),
+          );
+          if (chinese != null) return chinese;
         }
         final visual = await _visualCandidates(
           cropPath ?? path,
@@ -939,13 +939,6 @@ class _RaritioTCGState extends State<RaritioTCG> {
         r'\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
       ).hasMatch(text);
       if (!strongOcr && game != 'mtg' && !originalHasCjk) {
-        final chinese = await _rescueChineseCard(
-          cropPath ?? path,
-          cropToFrame: cropPath == null,
-          fallbackSetCode: setCode,
-          fallbackNumber: (ocr['number'] ?? '').toString(),
-        );
-        if (chinese != null) return chinese;
         final korean = await _rescueKoreanCard(
           cropPath ?? path,
           cropToFrame: cropPath == null,
@@ -953,6 +946,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
           fallbackNumber: (ocr['number'] ?? '').toString(),
         );
         if (korean != null) return korean;
+        final chinese = await _rescueChineseCard(
+          cropPath ?? path,
+          cropToFrame: cropPath == null,
+          fallbackSetCode: setCode,
+          fallbackNumber: (ocr['number'] ?? '').toString(),
+        );
+        if (chinese != null) return chinese;
       }
 
       // Visual fallback: confirms the exact printing when OCR lacks the name
@@ -1146,6 +1146,14 @@ class _RaritioTCGState extends State<RaritioTCG> {
           // fallback turn it into an English printing. If rescue does not
           // match, return null so the full still-photo OCR pipeline handles
           // the crop.
+          final hintNumber = _queryNumber(query);
+          final korean = await _rescueKoreanCard(
+            path,
+            cropToFrame: !tightCard,
+            fallbackSetCode: setCode,
+            fallbackNumber: hintNumber,
+          );
+          if (korean != null) return korean;
           final chinese = await _rescueChineseCard(
             path,
             cropToFrame: !tightCard,
@@ -1153,13 +1161,6 @@ class _RaritioTCGState extends State<RaritioTCG> {
             fallbackNumber: '',
           );
           if (chinese != null) return chinese;
-          final korean = await _rescueKoreanCard(
-            path,
-            cropToFrame: !tightCard,
-            fallbackSetCode: setCode,
-            fallbackNumber: '',
-          );
-          if (korean != null) return korean;
           return null;
         }
         // A Hangul query must never go through the English visual fallback.

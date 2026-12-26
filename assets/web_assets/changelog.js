@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.2",
+    "date": "2026-12-26",
+    "changes": [
+      "Kórejské karty sa už nezobrazujú ako anglické: príčinou bol zápis set kódu a čísla na spodku kórejskej karty. OCR ho často prečíta zle alebo zlepí s číslom (5y6a003/064c, 5y6a051/064c, svba, alebo úplne chýba a ostane len 059/064U), takže priame hľadanie podľa set kódu zlyhalo a vizuálny fallback vrátil anglickú kartu.",
+      "Oprava OCR čísla: parser teraz rozpozná číslo zlepené so set kódom (5y6a003/064c → 003/064, SV6a003/064C → 003/064), vrátane riadkov v hlavnom OCR aj v páse na spodku karty.",
+      "Záložné hľadanie podľa kórejského názvu: ak priame hľadanie podľa set kódu zlyhá, KoreanCardService vyhľadá kartu na oficiálnom kórejskom portáli podľa kórejského názvu, z obrázka vytiahne set + číslo, overí zhodu čísla (a vyberie najbližší set podľa fuzzy zhody) a kartu načíta z PTCG-database. Funguje aj keď OCR set kód vôbec neprečíta. Výsledky sa cacheujú.",
+      "Kórejský rescue má prioritu pred čínskym v scan pipeline (rýchlejšie pre kórejské karty) a live-scan rescue dostáva číslo aj z live hintu.",
+      "Overené naživo na všetkých štyroch reálnych kórejských vzorkách z fotiek: 나몰빼미 003/064 (set 5Y6A), 도희의 비기 059/064 (bez set kódu), 시드라 011/064 (set SVBA), 트리미앙 051/064 (set 5Y6A) — všetky sa našli ako kórejské (language: ko, zdroj ptcg-kr).",
+      "Testy: 113 Flutter testov (nové testy na zlepené čísla, parsovanie oficiálneho search API a fallback podľa názvu+čísla), browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský, deck builder 52/52, grading ceny 13/13; flutter analyze bez chýb/varovaní."
+    ]
+  },
+  {
     "version": "0.9.1",
     "date": "2026-12-26",
     "changes": [
