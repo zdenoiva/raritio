@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.23] - 2026-12-26
+
+- Kórejské karty (Hangul): pridaný kórejský ML Kit OCR model a kórejský katalóg (PTCG-database). Kórejské karty sa už neukladajú ako anglické — výsledná karta má kórejský názov, edíciu, číslo, pravidlá, kórejský obrázok, jazyk `ko` a vlajku 🇰🇷. Ak latinský OCR prečíta kórejský názov ako šum, pred vizuálnym fallbackom sa spustí kórejský OCR a karta sa vyhľadá podľa vytlačeného set kódu a čísla (`SV6a`, `003/064`).
+- Parser a porovnávanie názvov rozumejú Hangulu (kórejské názvy, štítky kariet aj kórejské set kódy); kórejské karty nemajú TCGdex/PriceCharting cenové požiadavky.
+- Ceny po naskenovaní: TCGdex presunul ceny do hlavného objektu `pricing` (jednotlivé varianty už `pricing` nemajú), preto sa po pridaní karty zobrazovalo 0,00 €. Cena sa teraz načíta hneď z hlavného `pricing` vrátane variantov a histórie; manuálna aktualizácia cien má throttle a retry/backoff pri 429, takže väčší balík už nezostáva bez cien.
+- Testy: 107 Flutter testov (kórejský katalóg, parser, mapovanie karty, ceny TCGdex), kórejský browser UI test 10/10, `flutter analyze` bez chýb/varovaní.
+
 ## [0.8.22] - 2026-12-26
 
 - Čínske karty sa už neukladajú ako anglické: ak latinský OCR model prečíta čínsky názov ako latinský šum (`Fes`, `AEA`, …) a karta by sa inak našla iba vizuálne ako anglická, Raritio pred vizuálnym fallbackom spustí čínsky OCR a vyhľadá kartu v čínskom katalógu. Výsledná karta má čínsky názov, edíciu, číslo, pravidlá, čínsky obrázok a jazyk `zh-cn` (čínska vlajka).

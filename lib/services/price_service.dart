@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 
 import 'dart:convert';
 
+import 'package:raritio/services/card_service.dart' show tcgdexPriceFromPricing;
 import 'package:raritio/utils/request_throttle.dart';
 
 class PriceService {
@@ -11,8 +12,12 @@ class PriceService {
   static const Duration _priceCacheTtl = Duration(hours: 6);
   final Map<String, ({DateTime at, double price})> _scryfallPriceCache = {};
   final Map<String, DateTime> _scryfallBackoff = {};
+  final Map<String, DateTime> _tcgdexBackoff = {};
   final RequestThrottle _scryfallThrottle = RequestThrottle(
     interval: const Duration(milliseconds: 200),
+  );
+  final RequestThrottle _tcgdexThrottle = RequestThrottle(
+    interval: const Duration(milliseconds: 220),
   );
 
   String _tcgdexBase(String language) => 'https://api.tcgdex.net/v2/$language';
@@ -76,7 +81,7 @@ class PriceService {
         final data = jsonDecode(response.body);
         final selected = _findVariant(data, variantId, finish);
         if (selected != null) {
-          final price = _variantPrice(selected, card: data);
+          final price = _variantPrice(selected);
           if (price > 0) return price;
         }
         final topLevel = _priceFromPricingForFinish(
@@ -139,30 +144,10 @@ class PriceService {
     return type;
   }
 
-  double _variantPrice(Map variant, {dynamic card}) {
-    final type = variant['type']?.toString().trim().toLowerCase() ?? '';
+  double _variantPrice(Map variant) {
     final pricing = variant['pricing'];
     if (pricing is! Map) return 0;
-
-    final cardmarket = pricing['cardmarket'];
-    if (cardmarket is Map) {
-      final useHolo = _useHoloPrice(type, card);
-      final average = _number(cardmarket[useHolo ? 'avg-holo' : 'avg']);
-      final trend = _number(cardmarket[useHolo ? 'trend-holo' : 'trend']);
-      final low = _number(cardmarket[useHolo ? 'low-holo' : 'low']);
-      final fallbackAverage = _number(cardmarket[useHolo ? 'avg' : 'avg-holo']);
-      final fallbackTrend = _number(
-        cardmarket[useHolo ? 'trend' : 'trend-holo'],
-      );
-      final fallbackLow = _number(cardmarket[useHolo ? 'low' : 'low-holo']);
-      if (average > 0) return average;
-      if (trend > 0) return trend;
-      if (low > 0) return low;
-      if (fallbackAverage > 0) return fallbackAverage;
-      if (fallbackTrend > 0) return fallbackTrend;
-      if (fallbackLow > 0) return fallbackLow;
-    }
-    return _priceFromTcgplayer(pricing);
+    return tcgdexPriceFromPricing(pricing, _finishForVariant(variant));
   }
 
   double _priceFromPricingForFinish(
@@ -170,60 +155,7 @@ class PriceService {
     String? finish, {
     dynamic card,
   }) {
-    if (pricing is! Map) return 0;
-    final cardmarket = pricing['cardmarket'];
-    if (cardmarket is Map) {
-      final type = (finish ?? '').trim().toLowerCase();
-      final useHolo =
-          type.isNotEmpty &&
-          type != 'normal' &&
-          type != 'firstEdition' &&
-          _useHoloPrice(type, card);
-      final average = _number(cardmarket[useHolo ? 'avg-holo' : 'avg']);
-      final trend = _number(cardmarket[useHolo ? 'trend-holo' : 'trend']);
-      final low = _number(cardmarket[useHolo ? 'low-holo' : 'low']);
-      if (average > 0) return average;
-      if (trend > 0) return trend;
-      if (low > 0) return low;
-    }
-    return _priceFromTcgplayer(pricing);
-  }
-
-  /// TCGdex sometimes maps both holo and reverse-holo printings to the same
-  /// Cardmarket product. On a reverse-only extra printing, `avg-holo` is the
-  /// reverse-holo price and plain `avg` is the regular holo price. Gengar
-  /// Legendary Collection 11/110 is a real example: holo ~212 EUR, reverse
-  /// holo ~3810 EUR. Do not bill the reverse price to a regular holo card.
-  bool _useHoloPrice(String type, dynamic card) {
-    if (type == 'normal') return false;
-    if (type != 'holo') return true;
-    if (card is Map) {
-      final variants = card['variants'];
-      if (variants is Map &&
-          variants['normal'] != true &&
-          variants['reverse'] == true) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  double _number(dynamic value) {
-    if (value is num) return value.toDouble();
-    return double.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  double _priceFromTcgplayer(dynamic pricing) {
-    if (pricing is! Map) return 0;
-    final tcgplayer = pricing['tcgplayer'];
-    if (tcgplayer is! Map) return 0;
-    final average = (tcgplayer['avg'] as num?)?.toDouble() ?? 0;
-    final market = (tcgplayer['market'] as num?)?.toDouble() ?? 0;
-    final low = (tcgplayer['low'] as num?)?.toDouble() ?? 0;
-    if (average > 0) return average;
-    if (market > 0) return market;
-    if (low > 0) return low;
-    return 0;
+    return tcgdexPriceFromPricing(pricing, finish ?? '');
   }
 
   Future<double> _getPtcgPrice(String cardId) async {
@@ -324,22 +256,48 @@ class PriceService {
     return 0.0;
   }
 
-  /// Retries transient 5xx errors (TCGdex occasionally answers "no available server").
+  /// Retries transient 5xx errors, network timeouts and 429 rate limits
+  /// (honouring Retry-After) so a large binder refresh does not leave cards
+  /// with an unknown price just because TCGdex throttled a burst of requests.
   Future<http.Response> _getWithRetry(String url) async {
+    final uri = Uri.parse(url);
+    final host = uri.host;
     http.Response? lastResponse;
     Object? lastError;
     for (var attempt = 0; attempt < 3; attempt++) {
+      final until = _tcgdexBackoff[host];
+      if (until != null && until.isAfter(DateTime.now())) {
+        await Future.delayed(until.difference(DateTime.now()));
+      }
+      await _tcgdexThrottle.wait();
       try {
         lastResponse = await http
-            .get(Uri.parse(url))
-            .timeout(const Duration(seconds: 6));
+            .get(uri)
+            .timeout(const Duration(seconds: 8));
         lastError = null;
-        if (lastResponse.statusCode < 500) return lastResponse;
+        final status = lastResponse.statusCode;
+        if (status == 200) {
+          _tcgdexBackoff.remove(host);
+          return lastResponse;
+        }
+        if (status != 429 && status < 500) return lastResponse;
+        if (status == 429) {
+          var wait = Duration(milliseconds: 700 * (attempt + 1));
+          final raw = lastResponse.headers['retry-after']?.trim() ?? '';
+          final seconds = int.tryParse(raw);
+          if (seconds != null && seconds > 0) {
+            wait = Duration(seconds: seconds.clamp(1, 8));
+          }
+          if (wait > const Duration(seconds: 8)) {
+            wait = const Duration(seconds: 8);
+          }
+          _tcgdexBackoff[host] = DateTime.now().add(wait);
+        }
       } catch (error) {
         lastError = error;
       }
       if (attempt < 2) {
-        await Future.delayed(const Duration(milliseconds: 700));
+        await Future.delayed(Duration(milliseconds: 700 * (attempt + 1)));
       }
     }
     if (lastResponse != null) return lastResponse;

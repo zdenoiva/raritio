@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.8.23",
+    "date": "2026-12-26",
+    "changes": [
+      "Kórejské karty (Hangul): pridaný kórejský ML Kit OCR model a kórejský katalóg (PTCG-database). Kórejské karty sa už neukladajú ako anglické — výsledná karta má kórejský názov, edíciu, číslo, pravidlá, kórejský obrázok, jazyk ko a vlajku 🇰🇷. Ak latinský OCR prečíta kórejský názov ako šum, pred vizuálnym fallbackom sa spustí kórejský OCR a karta sa vyhľadá podľa vytlačeného set kódu a čísla (SV6a, 003/064).",
+      "Parser a porovnávanie názvov rozumejú Hangulu (kórejské názvy, štítky kariet aj kórejské set kódy); kórejské karty nemajú TCGdex/PriceCharting cenové požiadavky.",
+      "Ceny po naskenovaní: TCGdex presunul ceny do hlavného objektu pricing (jednotlivé varianty už pricing nemajú), preto sa po pridaní karty zobrazovalo 0,00 €. Cena sa teraz načíta hneď z hlavného pricing vrátane variantov a histórie; manuálna aktualizácia cien má throttle a retry/backoff pri 429, takže väčší balík už nezostáva bez cien.",
+      "Testy: 107 Flutter testov (kórejský katalóg, parser, mapovanie karty, ceny TCGdex), kórejský browser UI test 10/10, flutter analyze bez chýb/varovaní."
+    ]
+  },
+  {
     "version": "0.8.22",
     "date": "2026-12-26",
     "changes": [

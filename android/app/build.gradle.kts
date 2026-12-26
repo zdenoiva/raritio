@@ -70,6 +70,7 @@ dependencies {
     // Script-specific ML Kit models used by the multi-language card scanner.
     implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
 }
 
 flutter {

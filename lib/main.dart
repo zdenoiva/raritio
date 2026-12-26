@@ -27,6 +27,7 @@ import 'package:raritio/services/chinese_card_service.dart';
 import 'package:raritio/services/custom_card_image_service.dart';
 import 'package:raritio/services/exchange_rate_service.dart';
 import 'package:raritio/services/grading_token_service.dart';
+import 'package:raritio/services/korean_card_service.dart';
 import 'package:raritio/services/price_charting_service.dart';
 import 'package:raritio/services/price_service.dart';
 import 'package:raritio/services/search_query_expander.dart';
@@ -93,6 +94,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   final PriceService _priceService = PriceService();
   final CardService _cardService = CardService();
   final ChineseCardService _chineseCardService = ChineseCardService();
+  final KoreanCardService _koreanCardService = KoreanCardService();
   final PriceChartingService _priceChartingService = PriceChartingService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
   final CardGradingService _gradingService = CardGradingService();
@@ -784,6 +786,24 @@ class _RaritioTCGState extends State<RaritioTCG> {
         }
       }
       if (ocr == null) {
+        // Before falling back to the English visual index, make sure this is
+        // not a Chinese card whose OCR produced no usable text at all.
+        if (game != 'mtg') {
+          final chinese = await _rescueChineseCard(
+            cropPath ?? path,
+            cropToFrame: cropPath == null && !cropTight,
+            fallbackSetCode: firstSetCode,
+            fallbackNumber: '',
+          );
+          if (chinese != null) return chinese;
+          final korean = await _rescueKoreanCard(
+            cropPath ?? path,
+            cropToFrame: cropPath == null && !cropTight,
+            fallbackSetCode: firstSetCode,
+            fallbackNumber: '',
+          );
+          if (korean != null) return korean;
+        }
         final visual = await _visualCandidates(
           cropPath ?? path,
           language: 'en',
@@ -813,6 +833,24 @@ class _RaritioTCGState extends State<RaritioTCG> {
         );
       }
       if (text.isEmpty) {
+        // Empty OCR text on a Chinese card: retry with the Chinese model
+        // before the visual fallback can turn it into an English card.
+        if (game != 'mtg') {
+          final chinese = await _rescueChineseCard(
+            cropPath ?? path,
+            cropToFrame: cropPath == null && !cropTight,
+            fallbackSetCode: firstSetCode,
+            fallbackNumber: (ocr['number'] ?? '').toString(),
+          );
+          if (chinese != null) return chinese;
+          final korean = await _rescueKoreanCard(
+            cropPath ?? path,
+            cropToFrame: cropPath == null && !cropTight,
+            fallbackSetCode: firstSetCode,
+            fallbackNumber: (ocr['number'] ?? '').toString(),
+          );
+          if (korean != null) return korean;
+        }
         final visual = await _visualCandidates(
           cropPath ?? path,
           language: 'en',
@@ -889,12 +927,14 @@ class _RaritioTCGState extends State<RaritioTCG> {
               topName >= 0.85) ||
           exactSetNumber;
 
-      // Latin OCR sometimes reads a Chinese card title as random Latin noise
-      // ("Fes", "AEA", ...), then the catalogue/visual fallback returns an
-      // English printing. Before using visual matching, retry the title with
-      // the Chinese OCR model and look it up in the Simplified Chinese index.
+      // Latin OCR sometimes reads a Chinese/Korean card title as random Latin
+      // noise ("Fes", "AEA", ...), then the catalogue/visual fallback returns
+      // an English printing. Before using visual matching, retry the title
+      // with the Chinese/Korean OCR model and look it up in the matching
+      // Korean or Simplified Chinese catalogue.
       final originalHasCjk = RegExp(
-        r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]',
+        r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff'
+        r'\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
       ).hasMatch(text);
       if (!strongOcr && game != 'mtg' && !originalHasCjk) {
         final chinese = await _rescueChineseCard(
@@ -904,6 +944,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
           fallbackNumber: (ocr['number'] ?? '').toString(),
         );
         if (chinese != null) return chinese;
+        final korean = await _rescueKoreanCard(
+          cropPath ?? path,
+          cropToFrame: cropPath == null,
+          fallbackSetCode: setCode,
+          fallbackNumber: (ocr['number'] ?? '').toString(),
+        );
+        if (korean != null) return korean;
       }
 
       // Visual fallback: confirms the exact printing when OCR lacks the name
@@ -992,6 +1039,51 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
+  /// Korean-only rescue: the Latin OCR model cannot read Hangul and the
+  /// Chinese/Japanese models do not produce usable Korean titles. Runs the
+  /// Korean ML Kit model, then fetches the exact Korean printing from the
+  /// community PTCG-database by the printed set code + collector number.
+  Future<ScanRecognition?> _rescueKoreanCard(
+    String path, {
+    required bool cropToFrame,
+    required String fallbackSetCode,
+    required String fallbackNumber,
+  }) async {
+    try {
+      final krOcr = await _bridge.scanImagePath(
+        path,
+        cropToFrame: cropToFrame,
+        koreanOnly: true,
+      );
+      final krText = (krOcr?['text'] ?? '').toString().trim();
+      if (krText.isEmpty) return null;
+      if (!RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]').hasMatch(
+        krText,
+      )) {
+        return null;
+      }
+      // Kana means Japanese, not Korean.
+      if (RegExp(r'[\u3040-\u30ff]').hasMatch(krText)) return null;
+      final ocrSetCode = (krOcr?['setCode'] ?? '').toString().trim();
+      final ocrNumber = (krOcr?['number'] ?? '').toString().trim();
+      final candidates = await _koreanCardService.search(
+        krText,
+        setCode: ocrSetCode.isNotEmpty ? ocrSetCode : fallbackSetCode,
+        collectorNumber: ocrNumber.isNotEmpty ? ocrNumber : fallbackNumber,
+      );
+      if (candidates.isEmpty) return null;
+      final finalized = _finalizeScanCandidates(candidates, krText);
+      if (finalized.isEmpty) return null;
+      return ScanRecognition(
+        query: krText,
+        language: 'ko',
+        candidates: finalized,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Fast path for a live-scanned card: the zoomed title/number bands already
   /// gave us a query, so no second OCR pass is needed. Returns null when the
   /// text does not find any card (the caller then runs the full OCR pass).
@@ -1043,13 +1135,15 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       if (!strongOcr && game != 'mtg') {
         final originalHasCjk = RegExp(
-          r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]',
+          r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff'
+          r'\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
         ).hasMatch(query);
         if (!originalHasCjk) {
-          // A Chinese card misread by the Latin live-model must be retried
-          // with the Chinese OCR model; never let the quick visual fallback
-          // turn it into an English printing. If rescue does not match, return
-          // null so the full still-photo OCR pipeline handles the crop.
+          // A Chinese/Korean card misread by the Latin live-model must be
+          // retried with the matching OCR model; never let the quick visual
+          // fallback turn it into an English printing. If rescue does not
+          // match, return null so the full still-photo OCR pipeline handles
+          // the crop.
           final chinese = await _rescueChineseCard(
             path,
             cropToFrame: !tightCard,
@@ -1057,6 +1151,19 @@ class _RaritioTCGState extends State<RaritioTCG> {
             fallbackNumber: '',
           );
           if (chinese != null) return chinese;
+          final korean = await _rescueKoreanCard(
+            path,
+            cropToFrame: !tightCard,
+            fallbackSetCode: setCode,
+            fallbackNumber: '',
+          );
+          if (korean != null) return korean;
+          return null;
+        }
+        // A Hangul query must never go through the English visual fallback.
+        if (RegExp(
+          r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
+        ).hasMatch(query)) {
           return null;
         }
         final visual = await _visualMatches(path, fullCard: true);
@@ -1378,6 +1485,21 @@ class _RaritioTCGState extends State<RaritioTCG> {
       }
     }
 
+    // Korean cards are missing from TCGdex for current sets (SV6a, ...), so
+    // consult the Korean catalogue by printed set code + collector number
+    // whenever the OCR text contains Hangul.
+    if (requestedGame != 'mtg' &&
+        RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]').hasMatch(query)) {
+      final korean = await _koreanCardService.search(
+        query,
+        setCode: setCode,
+        collectorNumber: collectorNumber,
+      );
+      if (korean.isNotEmpty) {
+        return (results: korean, usedQuery: query);
+      }
+    }
+
     var usedQuery = query;
     var results = <Map<String, dynamic>>[];
     var bestScore = -1.0;
@@ -1387,9 +1509,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
     // English cards are searched in TCGdex and Scryfall in parallel. For
     // Japanese/Chinese text, MTG is skipped and the other CJK language is
     // used as a fallback in case the script detector picked the wrong one.
-    final cjkLanguages = language == 'ja'
-        ? const <String>['ja', 'zh-cn']
-        : const <String>['zh-cn', 'ja'];
+    final cjkLanguages = switch (language) {
+      'ja' => const <String>['ja', 'zh-cn'],
+      'ko' => const <String>['ko'],
+      _ => const <String>['zh-cn', 'ja'],
+    };
 
     for (final variant in variants) {
       final found = <Map<String, dynamic>>[];
@@ -1529,6 +1653,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
   String _detectLanguage(String query) {
     if (RegExp(r'[\u3040-\u30ff]').hasMatch(query)) return 'ja';
+    if (RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]').hasMatch(query)) {
+      return 'ko';
+    }
     if (RegExp(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]').hasMatch(query)) {
       return 'zh-cn';
     }
@@ -1541,6 +1668,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
     final detected = _detectLanguage(query);
     if (detected == 'en') return 'en';
     if (detected == 'ja') return 'ja';
+    if (detected == 'ko') return 'ko';
     if (requested == 'ja') return 'ja';
     return 'zh-cn';
   }

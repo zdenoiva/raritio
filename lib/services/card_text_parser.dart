@@ -13,10 +13,12 @@ class _LineCandidate {
 /// Extracts a usable search query (card name + collector number) from the
 /// noisy text ML Kit returns for a photo of a trading card.
 class CardTextParser {
-  /// Unicode ranges for Japanese kana and CJK ideographs. Keeping these
-  /// characters lets Japanese and Chinese card names reach the search API.
+  /// Unicode ranges for Japanese kana, CJK ideographs and Hangul. Keeping
+  /// these characters lets Japanese, Chinese and Korean card names reach the
+  /// search API.
   static const String _cjkRange =
-      r'\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff';
+      r'\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff'
+      r'\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f';
 
   static final RegExp _leadingJunk = RegExp(
     r'^[^A-Za-zÀ-ž' + _cjkRange + r']+',
@@ -27,7 +29,8 @@ class CardTextParser {
   static final RegExp _hasCjk = RegExp('[$_cjkRange]');
   static final RegExp _cjkLabel = RegExp(
     r'^(たねポケモン|1進化ポケモン|2進化ポケモン|グッズ|サポート|スタジアム|エネルギー|ポケモン|'
-    r'基础|基礎|1阶进化|1階進化|2阶进化|2階進化|物品|支援者|竞技场|競技場|能量|宝可梦|寶可夢)$',
+    r'基础|基礎|1阶进化|1階進化|2阶进化|2階進化|物品|支援者|竞技场|競技場|能量|宝可梦|寶可夢|'
+    r'기본|1진화|2진화|아이템|포켓몬의 도구|서포트|스타디움|에너지|기본 에너지|특수 에너지|트레이너스|포켓몬)$',
   );
 
   /// Artwork badges / card furniture that OCR sometimes reads as a line in

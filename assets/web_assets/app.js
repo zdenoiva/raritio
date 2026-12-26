@@ -173,6 +173,7 @@ function languageLabel(value) {
 function detectLanguage(text) {
     const value = String(text || '');
     if (/[\u3040-\u30ff]/.test(value)) return 'ja';
+    if (/[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]/.test(value)) return 'ko';
     if (/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(value)) return 'zh-cn';
     return 'en';
 }
@@ -3227,7 +3228,7 @@ function renderPriceHistory(card) {
 
     if (points.length === 0) {
         const languageNote = normalizeLanguage(card.language) !== 'en'
-            ? '<div class="price-history-note">Pre japonské a čínske karty TCGdex cenu zatiaľ neposkytuje.</div>'
+            ? '<div class="price-history-note">Pre japonské, čínske a kórejské karty TCGdex cenu zatiaľ neposkytuje.</div>'
             : '';
         return `
             <div class="price-history">
@@ -4223,7 +4224,9 @@ function translateCardRules() {
         texts: segments,
         source: normalizeLanguage(card.language) === 'zh-cn'
             ? 'zh-CN'
-            : normalizeLanguage(card.language) === 'ja' ? 'ja' : 'en',
+            : normalizeLanguage(card.language) === 'ja'
+                ? 'ja'
+                : normalizeLanguage(card.language) === 'ko' ? 'ko' : 'en',
         target: 'sk'
     }));
 }
@@ -4882,9 +4885,9 @@ function handleGradingTokenSaved(ok, message) {
 
 function requestPriceCharting(card) {
     // MTG cards have no PriceCharting grade table, so don't even search for it.
-    // Chinese cards come from the PTCG-CHS dataset and are not indexed by
-    // PriceCharting/TCGdex, so avoid pointless failing requests too.
-    if (!card || isMtgCard(card) || card.source === 'ptcg-chs' || !state.settings.priceCharting || !window.flutterBridge) return;
+    // Chinese/Korean dataset cards are not indexed by PriceCharting/TCGdex the
+    // same way, so avoid pointless failing requests too.
+    if (!card || isMtgCard(card) || card.source === 'ptcg-chs' || card.source === 'ptcg-kr' || !state.settings.priceCharting || !window.flutterBridge) return;
     // Older saved cards may only contain a subset of the grade table. Fetch
     // once more so every available grade is shown.
     if (Array.isArray(card.gradePrices) && card.gradePrices.length > 0 && card.priceChartingFull) return;
@@ -5989,6 +5992,8 @@ function handleScanResult(result) {
         language = 'en';
     } else if (detected === 'ja') {
         language = 'ja';
+    } else if (detected === 'ko') {
+        language = 'ko';
     } else if (language === 'en' || !language) {
         language = detected;
     }
@@ -6013,8 +6018,8 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
     state.binders.forEach(binder => {
         binder.cards.forEach(card => {
             if (!card || !card.id) return;
-            // Chinese dataset cards have no price endpoint in TCGdex/Scryfall.
-            if (card.source === 'ptcg-chs') return;
+            // Chinese/Korean dataset cards have no price endpoint in TCGdex/Scryfall.
+            if (card.source === 'ptcg-chs' || card.source === 'ptcg-kr') return;
             // Automatic startup refresh: skip cards whose price was fetched
             // recently, so reopening the app with a big binder does not fire
             // dozens of Scryfall requests and trigger an IP rate limit.

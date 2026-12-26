@@ -5,7 +5,9 @@ String _normalizeCardName(String value) {
   return value
       .toLowerCase()
       .replaceAll(
-        RegExp(r"[^a-z0-9à-ž\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\s'\-]"),
+        RegExp(
+          r"[^a-z0-9à-ž\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f\s'\-]",
+        ),
         ' ',
       )
       .replaceAll(RegExp(r'\s+'), ' ')

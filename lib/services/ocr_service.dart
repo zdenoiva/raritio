@@ -47,7 +47,9 @@ bool isUsableLatinCardName(String parsed) {
   final text = parsed.trim();
   if (text.length < 3) return false;
   if (!RegExp(r'[A-Za-z]{2,}').hasMatch(text)) return false;
-  if (RegExp(r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]').hasMatch(text)) {
+  if (RegExp(
+    r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
+  ).hasMatch(text)) {
     return false;
   }
   if (RegExp(
@@ -156,6 +158,7 @@ class OCRService {
     final candidates = await Future.wait([
       _recognize(imageFile, TextRecognitionScript.japanese, 'ja', size),
       _recognize(imageFile, TextRecognitionScript.chinese, 'zh-cn', size),
+      _recognize(imageFile, TextRecognitionScript.korean, 'ko', size),
     ]);
 
     final valid = <_OcrCandidate>[
@@ -206,6 +209,25 @@ class OCRService {
     );
   }
 
+  /// Korean-only OCR pass used as a rescue when the Latin model misread a
+  /// Hangul card title as Latin noise (or found no usable text) and the
+  /// normal flow would otherwise fall back to an English printing.
+  Future<OcrScanResult?> scanImageKorean(File imageFile) async {
+    final size = await _readImageSize(imageFile);
+    final candidate = await _recognize(
+      imageFile,
+      TextRecognitionScript.korean,
+      'ko',
+      size,
+    );
+    if (candidate == null) return null;
+    return OcrScanResult(
+      text: candidate.text,
+      rawText: candidate.rawText,
+      language: 'ko',
+    );
+  }
+
   /// Raw OCR text of a small image (used for the bottom strip with the
   /// collector number and set code). No card parsing is applied here.
   Future<String> scanText(File imageFile) async {
@@ -253,6 +275,13 @@ class OCRService {
         imageFile,
         TextRecognitionScript.chinese,
         'zh-cn',
+        imageWidth,
+        imageHeight,
+      ),
+      _recognizeName(
+        imageFile,
+        TextRecognitionScript.korean,
+        'ko',
         imageWidth,
         imageHeight,
       ),
@@ -356,6 +385,9 @@ class OCRService {
     final hasKana = RegExp(r'[\u3040-\u30ff]').hasMatch(text);
     final hasHan = RegExp(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]')
         .hasMatch(text);
+    final hasHangul = RegExp(
+      r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
+    ).hasMatch(text);
     final hasDigit = RegExp(r'\d').hasMatch(text);
     final hasSlash = RegExp(r'[/|\\]').hasMatch(text);
     final numberOnly = RegExp(
@@ -383,6 +415,12 @@ class OCRService {
         if (hasLatin) score += 1;
         if (!hasHan) score -= 4;
         break;
+      case 'ko':
+        if (hasHangul) score += 6;
+        if (hasKana || hasHan) score -= 3;
+        if (hasLatin) score += 1;
+        if (!hasHangul) score -= 4;
+        break;
       default:
         if (hasLatin) score += 6;
         if (hasKana || hasHan) score -= 5;
@@ -403,6 +441,10 @@ class OCRService {
     if (language == 'zh-cn' &&
         RegExp(r'[\u3400-\u4dbf\u4e00-\u9fff]').hasMatch(fullText) &&
         !RegExp(r'[\u3040-\u30ff]').hasMatch(fullText)) {
+      score += 1;
+    }
+    if (language == 'ko' &&
+        RegExp(r'[\uac00-\ud7a3]').hasMatch(fullText)) {
       score += 1;
     }
 

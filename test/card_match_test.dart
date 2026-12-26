@@ -21,6 +21,12 @@ void main() {
     expect(cardNameScore('Charizard', ''), 0);
   });
 
+  test('matches Korean card names and punctuation-insensitive variants', () {
+    expect(cardNameScore('나몰빼미', '나몰빼미'), 1.0);
+    expect(cardNameScore('도희의 비기', '도희의 비기'), 1.0);
+    expect(cardNameScore('시드라', '시드라'), 1.0);
+  });
+
   test('number keys ignore leading zeros and totals', () {
     expect(cardNumberKey('030/131'), '30');
     expect(cardNumberKey('030'), '30');

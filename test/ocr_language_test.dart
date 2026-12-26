@@ -17,6 +17,8 @@ void main() {
     expect(isUsableLatinCardName('EX'), isFalse);
     expect(isUsableLatinCardName('TRAINER'), isFalse);
     expect(isUsableLatinCardName('椰蛋树'), isFalse);
+    expect(isUsableLatinCardName('나몰빼미'), isFalse);
+    expect(isUsableLatinCardName('도희의 비기'), isFalse);
     expect(isUsableLatinCardName(''), isFalse);
   });
 }

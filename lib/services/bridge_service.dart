@@ -43,6 +43,7 @@ class BridgeService {
     bool keepCrop = false,
     bool tightCard = false,
     bool chineseOnly = false,
+    bool koreanOnly = false,
   }) async {
     File? cropFile;
     File? stripFile;
@@ -71,6 +72,7 @@ class BridgeService {
           stripFile!.path,
           '${path}.gray.jpg',
           chineseOnly: chineseOnly,
+          koreanOnly: koreanOnly,
         );
         if (_needsRotationRetry(best)) {
           // A sideways or upside-down card produces little or no usable text
@@ -91,6 +93,7 @@ class BridgeService {
               stripFile.path,
               '${path}.gray.jpg',
               chineseOnly: chineseOnly,
+              koreanOnly: koreanOnly,
             );
             if (_qualityOf(outcome) > _qualityOf(best)) {
               best = outcome;
@@ -108,7 +111,9 @@ class BridgeService {
         // original image directly.
         OcrScanResult? result;
         try {
-          result = chineseOnly
+          result = koreanOnly
+              ? await _ocrService.scanImageKorean(File(path))
+              : chineseOnly
               ? await _ocrService.scanImageChinese(File(path))
               : await _ocrService.scanImage(File(path));
         } catch (e) {
@@ -155,11 +160,14 @@ class BridgeService {
     String stripPath,
     String grayPath, {
     bool chineseOnly = false,
+    bool koreanOnly = false,
   }) async {
     await File(cropPath).writeAsBytes(cropBytes, flush: true);
     await File(stripPath).writeAsBytes(stripBytes, flush: true);
 
-    Future<OcrScanResult?> recognize(File file) => chineseOnly
+    Future<OcrScanResult?> recognize(File file) => koreanOnly
+        ? _ocrService.scanImageKorean(file)
+        : chineseOnly
         ? _ocrService.scanImageChinese(file)
         : _ocrService.scanImage(file);
 

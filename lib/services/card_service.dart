@@ -8,6 +8,131 @@ import 'package:path_provider/path_provider.dart';
 import 'package:raritio/utils/card_match.dart';
 import 'package:raritio/utils/request_throttle.dart';
 
+double _priceNumber(dynamic value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+bool _isSpecialFoilPattern(String foil) {
+  final value = foil.trim().toLowerCase();
+  return value.isNotEmpty &&
+      !const {
+        'normal',
+        'nonfoil',
+        'non-foil',
+        'holo',
+        'holofoil',
+        'reverse',
+        'reverse holo',
+        'reverseholofoil',
+        'foil',
+      }.contains(value);
+}
+
+double _tcgplayerCardPrice(dynamic tcgplayer, String finish, String foil) {
+  if (tcgplayer is! Map) return 0;
+  final normalized = finish.trim().toLowerCase();
+  final foilKey = foil.trim().toLowerCase();
+
+  double fromEntry(dynamic entry) {
+    if (entry is! Map) return 0;
+    final market = _priceNumber(entry['marketPrice'] ?? entry['market']);
+    if (market > 0) return market;
+    final mid = _priceNumber(entry['midPrice'] ?? entry['mid']);
+    if (mid > 0) return mid;
+    final low = _priceNumber(entry['lowPrice'] ?? entry['low']);
+    return low;
+  }
+
+  // Newer TCGdex payloads expose per-finish objects inside tcgplayer:
+  // { "normal": { "marketPrice": ... }, "reverse-holofoil": {...}, ... }.
+  Map? bestNested;
+  var bestRank = 0;
+  for (final entry in tcgplayer.entries) {
+    final value = entry.value;
+    if (value is! Map) continue;
+    if (!value.containsKey('marketPrice') &&
+        !value.containsKey('midPrice') &&
+        !value.containsKey('lowPrice') &&
+        !value.containsKey('market')) {
+      continue;
+    }
+    final key = entry.key.toString().toLowerCase();
+    var rank = 1;
+    if (foilKey.isNotEmpty && _isSpecialFoilPattern(foilKey) && key.contains(foilKey)) {
+      rank = 5;
+    } else if (normalized == 'normal' && key == 'normal') {
+      rank = 4;
+    } else if (normalized == 'reverse' && key.contains('reverse')) {
+      rank = 4;
+    } else if (normalized == 'holo' && key.contains('holo') && !key.contains('reverse')) {
+      rank = 4;
+    } else if ((normalized == 'firstedition' || normalized == 'first edition') &&
+        (key.contains('1st') || key.contains('first'))) {
+      rank = 4;
+    } else if (normalized == 'foil' && key.contains('foil')) {
+      rank = 4;
+    }
+    if (rank > bestRank) {
+      bestRank = rank;
+      bestNested = value;
+    }
+  }
+  final nestedPrice = fromEntry(bestNested);
+  if (nestedPrice > 0) return nestedPrice;
+
+  // Older TCGdex payloads had flat avg / market / low fields.
+  final average = _priceNumber(tcgplayer['avg']);
+  if (average > 0) return average;
+  final market = _priceNumber(tcgplayer['market']);
+  if (market > 0) return market;
+  return _priceNumber(tcgplayer['low']);
+}
+
+/// Price of a TCGdex printing for the requested finish, using the card's
+/// top-level `pricing` object (Cardmarket first, then TCGplayer).
+double tcgdexPriceFromPricing(
+  dynamic pricing,
+  String finish, {
+  String foil = '',
+}) {
+  if (pricing is! Map) return 0;
+  final normalized = finish.trim().toLowerCase();
+  final special = _isSpecialFoilPattern(foil);
+  final useHolo =
+      normalized.isNotEmpty &&
+      normalized != 'normal' &&
+      normalized != 'firstedition' &&
+      !special;
+
+  final cardmarket = pricing['cardmarket'];
+  if (cardmarket is Map) {
+    double family(bool holo) {
+      final suffix = holo ? '-holo' : '';
+      final average = _priceNumber(cardmarket['avg$suffix']);
+      if (average > 0) return average;
+      final trend = _priceNumber(cardmarket['trend$suffix']);
+      if (trend > 0) return trend;
+      final low = _priceNumber(cardmarket['low$suffix']);
+      return low;
+    }
+
+    final primary = family(useHolo);
+    if (primary > 0) return primary;
+    final fallback = family(!useHolo);
+    if (fallback > 0) return fallback;
+  }
+  return _tcgplayerCardPrice(pricing['tcgplayer'], normalized, foil);
+}
+
+/// Convenience helper for a complete TCGdex card JSON payload.
+double tcgdexPriceFromCardData(
+  Map<String, dynamic> cardData, {
+  String finish = 'normal',
+}) {
+  return tcgdexPriceFromPricing(cardData['pricing'], finish);
+}
+
 class CardService {
   static const String mtgApiBase = 'https://api.scryfall.com';
 
@@ -526,21 +651,46 @@ class CardService {
       final primaryVariant = _primaryVariant(availableVariants, legacyFinish);
       final primaryFinish =
           primaryVariant?['finish']?.toString() ?? legacyFinish;
-      final price = (primaryVariant?['price'] as num?)?.toDouble() ?? 0;
+      var price = (primaryVariant?['price'] as num?)?.toDouble() ?? 0;
       var priceSource = primaryVariant?['priceSource']?.toString() ?? '';
       if (priceSource.isEmpty) priceSource = _priceSourceForCard(card);
       if (priceSource.isEmpty && price > 0) priceSource = 'cardmarket';
-      final priceCurrency =
+      var priceCurrency =
           primaryVariant?['priceCurrency']?.toString() ??
           (priceSource == 'cardmarket' ? 'EUR' : 'USD');
       final primaryImage = primaryVariant?['image']?.toString() ?? '';
       final rawPriceHistory = primaryVariant?['priceHistory'];
-      final priceHistory = rawPriceHistory is List
+      var priceHistory = rawPriceHistory is List
           ? rawPriceHistory
                 .whereType<Map>()
                 .map((point) => Map<String, dynamic>.from(point))
                 .toList()
           : _priceHistoryFromCardmarket(_bestCardmarketPricing(card));
+
+      // TCGdex now publishes prices only in the top-level `pricing` object of
+      // many cards (variants_detailed entries have no `pricing` of their own).
+      // Keep the card's initial price populated instead of showing 0.00 €
+      // until a manual refresh.
+      if (price <= 0) {
+        final fallbackFinish = primaryFinish.isEmpty
+            ? 'normal'
+            : primaryFinish;
+        price = tcgdexPriceFromCardData(card, finish: fallbackFinish);
+        if (price > 0) {
+          priceSource = _priceSourceForCard(card);
+          if (priceSource.isEmpty) priceSource = 'cardmarket';
+          priceCurrency = priceSource == 'tcgplayer' ? 'USD' : 'EUR';
+          final cardmarket = card is Map && card['pricing'] is Map
+              ? (card['pricing'] as Map)['cardmarket']
+              : null;
+          priceHistory = _variantHistory(cardmarket, fallbackFinish);
+          if (priceHistory.isEmpty) {
+            priceHistory = _priceHistoryFromCardmarket(
+              _bestCardmarketPricing(card),
+            );
+          }
+        }
+      }
 
       return <String, dynamic>{
         'id': card['id'],
@@ -663,7 +813,12 @@ class CardService {
             .toString();
         if (!seen.add(id)) continue;
 
-        final pricing = raw['pricing'];
+        final rawPricing = raw['pricing'];
+        // Variants sometimes have no pricing object of their own; use the
+        // card's top-level pricing so the finish picker still shows prices.
+        final pricing = rawPricing is Map && rawPricing.isNotEmpty
+            ? rawPricing
+            : card['pricing'];
         final cardmarket = pricing is Map ? pricing['cardmarket'] : null;
         final tcgplayer = pricing is Map ? pricing['tcgplayer'] : null;
         final price = _variantPrice(pricing, finish, foil: foil);
@@ -874,39 +1029,7 @@ class CardService {
     String finish, {
     String foil = '',
   }) {
-    if (pricing is! Map) return 0;
-    final cardmarket = pricing['cardmarket'];
-    if (cardmarket is Map) {
-      final special = _foilPatternLabel(foil).isNotEmpty;
-      final useHolo = finish != 'normal' && finish != 'firstEdition' && !special;
-
-      double cardmarketFamily(bool holo) {
-        final suffix = holo ? '-holo' : '';
-        final average = _number(cardmarket['avg$suffix']);
-        final trend = _number(cardmarket['trend$suffix']);
-        final low = _number(cardmarket['low$suffix']);
-        if (average > 0) return average;
-        if (trend > 0) return trend;
-        if (low > 0) return low;
-        return 0;
-      }
-
-      final primary = cardmarketFamily(useHolo);
-      if (primary > 0) return primary;
-      final fallback = cardmarketFamily(!useHolo);
-      if (fallback > 0) return fallback;
-    }
-
-    final tcgplayer = pricing['tcgplayer'];
-    if (tcgplayer is Map) {
-      final average = _number(tcgplayer['avg']);
-      final market = _number(tcgplayer['market']);
-      final low = _number(tcgplayer['low']);
-      if (average > 0) return average;
-      if (market > 0) return market;
-      if (low > 0) return low;
-    }
-    return 0;
+    return tcgdexPriceFromPricing(pricing, finish, foil: foil);
   }
 
   List<Map<String, dynamic>> _variantHistory(dynamic cardmarket, String type) {

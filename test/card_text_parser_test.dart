@@ -230,4 +230,33 @@ void main() {
       '公民馆 202/207U',
     );
   });
+
+  test('extracts a Korean card name, set code and collector number', () {
+    final lines = [
+      line('기본', 20, 20, 70, 16),
+      line('나몰빼미', 90, 60, 320, 44),
+      line('70', 760, 65, 90, 24),
+      line('003/064 C', 70, 1080, 150, 18),
+    ];
+
+    expect(
+      parser.parseLines(lines, imageWidth: 720, imageHeight: 1280),
+      '나몰빼미 003/064',
+    );
+    expect(parser.parseSetCodeFromText('H SV6a 003/064 C'), 'SV6A');
+    expect(parser.parseSetCodeFromText('SV6a 003/064'), 'SV6A');
+  });
+
+  test('extracts a Korean trainer card name and number', () {
+    final lines = [
+      line('서포트', 20, 20, 80, 16),
+      line('도희의 비기', 90, 60, 300, 44),
+      line('059/064 U', 70, 1080, 150, 18),
+    ];
+
+    expect(
+      parser.parseLines(lines, imageWidth: 720, imageHeight: 1280),
+      '도희의 비기 059/064',
+    );
+  });
 }
