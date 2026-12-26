@@ -23,6 +23,7 @@ import 'package:raritio/services/backup_crypto_service.dart';
 import 'package:raritio/services/bridge_service.dart';
 import 'package:raritio/services/card_service.dart';
 import 'package:raritio/services/card_grading_service.dart';
+import 'package:raritio/services/chinese_card_service.dart';
 import 'package:raritio/services/custom_card_image_service.dart';
 import 'package:raritio/services/exchange_rate_service.dart';
 import 'package:raritio/services/grading_token_service.dart';
@@ -91,6 +92,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   final BridgeService _bridge = BridgeService();
   final PriceService _priceService = PriceService();
   final CardService _cardService = CardService();
+  final ChineseCardService _chineseCardService = ChineseCardService();
   final PriceChartingService _priceChartingService = PriceChartingService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
   final CardGradingService _gradingService = CardGradingService();
@@ -1281,6 +1283,23 @@ class _RaritioTCGState extends State<RaritioTCG> {
   }) async {
     final language = _resolveSearchLanguage(query, requestedLanguage);
     final variants = SearchQueryExpander.expand(query, maxVariants: 6);
+
+    // Simplified Chinese cards are missing from TCGdex for most mainland
+    // sets (and TCGdex uses Traditional characters for the ones it has), so
+    // consult the Simplified Chinese index first whenever the OCR/search text
+    // contains Han characters. If it has no match/offline, the regular
+    // TCGdex/Scryfall flow below still runs.
+    if (requestedGame != 'mtg' &&
+        RegExp(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]').hasMatch(query)) {
+      final chinese = await _chineseCardService.search(
+        query,
+        setCode: setCode,
+        collectorNumber: collectorNumber,
+      );
+      if (chinese.isNotEmpty) {
+        return (results: chinese, usedQuery: query);
+      }
+    }
 
     var usedQuery = query;
     var results = <Map<String, dynamic>>[];

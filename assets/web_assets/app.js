@@ -1995,14 +1995,15 @@ function queueBinderFilter(value) {
 }
 
 function toggleBinderFilterPanel() {
+    const binder = getCurrentBinder();
+    if (!binder || binderCardCount(binder) < 5) return;
     binderFilterPanelOpen = !binderFilterPanelOpen;
     const panel = document.getElementById('binder-filter-panel');
     if (panel) panel.classList.toggle('hidden', !binderFilterPanelOpen);
     const toggle = document.getElementById('binder-filter-toggle');
     if (toggle) toggle.setAttribute('aria-expanded', binderFilterPanelOpen ? 'true' : 'false');
     if (binderFilterPanelOpen) {
-        const binder = getCurrentBinder();
-        if (binder) populateBinderFilterSelects(binder.cards);
+        populateBinderFilterSelects(binder.cards);
     }
 }
 
@@ -2253,14 +2254,24 @@ function renderBinder(preserveScroll = false) {
     const sortMode = binder.sortMode || 'custom';
     const sortLabel = document.getElementById('binder-sort-label');
     if (sortLabel) sortLabel.innerText = binderSortLabel(sortMode);
-    const sortButton = document.getElementById('binder-sort-button');
-    if (sortButton) {
-        sortButton.classList.toggle('compact', sortMode === 'custom');
-    }
 
     const grid = document.getElementById('card-grid');
     const emptyState = document.getElementById('empty-state');
     if (!grid || !emptyState) return;
+
+    // Small binders (fewer than 5 cards in total) stay clean: the search /
+    // sort / filter row is hidden until the fifth card is added.
+    const controlsVisible = binderCardCount(binder) >= 5;
+    const controls = document.getElementById('binder-controls');
+    if (controls) controls.classList.toggle('hidden', !controlsVisible);
+    if (!controlsVisible) {
+        if (binderFilterPanelOpen) {
+            binderFilterPanelOpen = false;
+            const panel = document.getElementById('binder-filter-panel');
+            if (panel) panel.classList.add('hidden');
+        }
+        if (binderFilterIsActive()) clearBinderFilter(false);
+    }
 
     const filterInput = document.getElementById('binder-filter-input');
     if (filterInput && filterInput.value !== binderFilterQuery) {
@@ -2271,7 +2282,7 @@ function renderBinder(preserveScroll = false) {
 
     const reorderButton = document.getElementById('reorder-toggle');
     if (reorderButton) {
-        const canReorder = sortMode === 'custom' && binder.cards.length > 1 && !filterActive;
+        const canReorder = controlsVisible && sortMode === 'custom' && binder.cards.length > 1 && !filterActive;
         if (!canReorder) reorderMode = false;
         reorderButton.classList.toggle('hidden', !canReorder);
         reorderButton.classList.toggle('active', canReorder && reorderMode);
@@ -4210,7 +4221,9 @@ function translateCardRules() {
     window.flutterBridge.postMessage('translateText:' + JSON.stringify({
         requestId: rulesTranslationRequestId,
         texts: segments,
-        source: 'en',
+        source: normalizeLanguage(card.language) === 'zh-cn'
+            ? 'zh-CN'
+            : normalizeLanguage(card.language) === 'ja' ? 'ja' : 'en',
         target: 'sk'
     }));
 }
@@ -4869,7 +4882,9 @@ function handleGradingTokenSaved(ok, message) {
 
 function requestPriceCharting(card) {
     // MTG cards have no PriceCharting grade table, so don't even search for it.
-    if (!card || isMtgCard(card) || !state.settings.priceCharting || !window.flutterBridge) return;
+    // Chinese cards come from the PTCG-CHS dataset and are not indexed by
+    // PriceCharting/TCGdex, so avoid pointless failing requests too.
+    if (!card || isMtgCard(card) || card.source === 'ptcg-chs' || !state.settings.priceCharting || !window.flutterBridge) return;
     // Older saved cards may only contain a subset of the grade table. Fetch
     // once more so every available grade is shown.
     if (Array.isArray(card.gradePrices) && card.gradePrices.length > 0 && card.priceChartingFull) return;
@@ -5998,6 +6013,8 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
     state.binders.forEach(binder => {
         binder.cards.forEach(card => {
             if (!card || !card.id) return;
+            // Chinese dataset cards have no price endpoint in TCGdex/Scryfall.
+            if (card.source === 'ptcg-chs') return;
             // Automatic startup refresh: skip cards whose price was fetched
             // recently, so reopening the app with a big binder does not fire
             // dozens of Scryfall requests and trigger an IP rate limit.

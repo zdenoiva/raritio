@@ -46,8 +46,14 @@ class GradingPhotoCheckService {
     final height = decoded.height;
     final issues = <String>[];
 
-    if (math.min(width, height) < 900) {
-      issues.add('Fotka je primalá. Priblíž sa ku karte a odfoť ju znova.');
+    // 640 px on the short side is enough for the grader. The old 900 px
+    // threshold rejected normal 720x1280 camera photos even when the card
+    // filled the frame.
+    if (math.min(width, height) < 640) {
+      issues.add(
+        'Fotka je príliš malá ($width × $height px). '
+        'Priblíž sa ku karte a odfoť ju znova.',
+      );
     }
 
     final sample = img.copyResize(

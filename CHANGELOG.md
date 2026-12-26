@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.21] - 2026-12-26
+
+- Zjednotený riadiaci riadok balíka: vyhľadávanie, radenie, filter (a tlačidlo Presúvať) sú v jednom kompaktnom riadku; počet kariet a tlačidlo Vymazať filtre sú v paneli filtra. Pri balíku s menej ako 5 kartami sa tento riadok skryje, aby nový malý balík zostal čistý.
+- AI grading: fotoaparát v grading režime používa maximálne rozlíšenie a kontrola „fotka je príliš malá“ akceptuje už bežnú 720×1280 fotku (minimálna krátka strana 640 px namiesto 900 px). Karta správne v rámiku sa už neoznačuje ako malá.
+- Čínske karty (zjednodušená čínština): OCR už nepreskočí čínsky/japonský model po šumovom latinskom výsledku, parser rozpozná čínske set kódy ako `CSV8C`, `CSV9.5C` či `SV5C`, a pridaný je čínsky katalóg (PTCG-CHS-Datasets) s lokálnym cacheovaním pre edície, ktoré TCGdex nemá. Hľadá podľa čínskeho názvu, čísla karty a set kódu; zobrazí pravidlá, útoky aj obrázok a nerobí zbytočné cenové požiadavky.
+- Testy: 93 Flutter testov, 53/53 E2E, 13/13 layout, 42/42 výberové panely, 20/20 XSS skenov a JS testy prechádzajú; `flutter analyze` bez chýb/varovaní.
+
 ## [0.8.20] - 2026-12-26
 
 - Bezpečnosť (vysoká): opravené XSS v HTML výstupoch a inline `onclick`/`onchange` handleroch (názvy, ID, edície, pravidlá kariet, grading, onboarding, zdieľané balíky). Škodlivé dáta z importovanej zálohy už nemôžu spustiť JavaScript vo WebView s prístupom k `flutterBridge`; všetky dynamické hodnoty v handleroch escapuje `jsString` a CSS trieda pre finish je sanitizovaná.

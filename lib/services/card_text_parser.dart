@@ -88,7 +88,7 @@ class CardTextParser {
   /// Set code right before the language mark / collector number on modern
   /// cards, e.g. "PRE" in "PRE EN 030/131".
   static final RegExp _setCodePattern = RegExp(
-    r'\b([A-Z]{2,4})\s+(?:[A-Z]{2,3}\s+)?(?=[A-Z]{0,3}\d{1,3}\s*[/|\\])',
+    r'\b([A-Z]{2,5}[0-9]?(?:\.[0-9]{1,2})?[A-Z]?)\s+(?:[A-Z]{2,3}\s+)?(?=[A-Z]{0,3}\d{1,3}\s*[/|\\])',
   );
 
   String _formatNumberMatch(RegExpMatch match) {
@@ -204,14 +204,14 @@ class CardTextParser {
   static String _normalizeCodeText(String text) {
     return text
         .toUpperCase()
-        .replaceAll(RegExp(r'[^A-Z0-9]+'), ' ')
+        .replaceAll(RegExp(r'[^A-Z0-9.]+'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
 
   static bool _validSetCode(String code) {
-    if (code.length < 2 || code.length > 5) return false;
-    if (!RegExp(r'^[A-Z0-9]+$').hasMatch(code)) return false;
+    if (code.length < 2 || code.length > 8) return false;
+    if (!RegExp(r'^[A-Z0-9][A-Z0-9.]*$').hasMatch(code)) return false;
     if (!RegExp(r'[A-Z]').hasMatch(code)) return false;
     if (_languageMarks.contains(code)) return false;
     if (_setCodeStopWords.contains(code)) return false;
@@ -285,7 +285,7 @@ class CardTextParser {
       // "SVE EN 014", "MEE 014", "SV7a 014", "SVEEN O10" and OCR'ed
       // "SVEEN J014". A stray one-letter prefix before the number is ignored.
       final separated = RegExp(
-        r'(?:^|\s)([A-Z]{2,5}[0-9]?[A-Z]?)\s+'
+        r'(?:^|\s)([A-Z]{2,5}[0-9]?(?:\.[0-9]{1,2})?[A-Z]?)\s+'
         r'(?:(?:[A-Z]{2,3})\s+)?'
         r'(?:[A-HJ-NP-Z](?=[0-9OoIl|]{2,4}(?=\s|$)))?'
         r'([0-9OoIl|]{1,4})(?=\s|$)',

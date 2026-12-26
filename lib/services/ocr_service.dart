@@ -41,6 +41,40 @@ class _OcrCandidate {
   const _OcrCandidate(this.text, this.rawText, this.language, this.score);
 }
 
+/// True when parsed OCR text looks like a real card name written in Latin
+/// script, not just a collector number, set code or a card furniture label.
+bool isUsableLatinCardName(String parsed) {
+  final text = parsed.trim();
+  if (text.length < 3) return false;
+  if (!RegExp(r'[A-Za-z]{2,}').hasMatch(text)) return false;
+  if (RegExp(r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]').hasMatch(text)) {
+    return false;
+  }
+  if (RegExp(
+    r'^(?:HP|EX|GX|V|VMAX|VSTAR|BASIC|STAGE|TRAINER|ENERGY|ITEM|TOOL|SUPPORTER|STADIUM|POKEMON|POKÉMON|ANCIENT|FUTURE|PARADOX|RADIANT|TERA|RULE|BOX)$',
+    caseSensitive: false,
+  ).hasMatch(text)) {
+    return false;
+  }
+  if (RegExp(
+    r'^(?:CSV|CSM|CBB|CS|SV|SVE|SVEM|HOB)[A-Z0-9.\-]*$',
+    caseSensitive: false,
+  ).hasMatch(text)) {
+    return false;
+  }
+  if (RegExp(
+    r'^(?:HP|CP|LV\.?|NO\.?)\s*\d+$',
+    caseSensitive: false,
+  ).hasMatch(text)) {
+    return false;
+  }
+  if (RegExp(r'\d').hasMatch(text) &&
+      RegExp(r'^[A-Za-z]{0,4}\d').hasMatch(text)) {
+    return false;
+  }
+  return true;
+}
+
 class OCRService {
   final CardTextParser _parser = CardTextParser();
   final Map<TextRecognitionScript, TextRecognizer> _recognizers = {};
@@ -105,7 +139,13 @@ class OCRService {
       'en',
       size,
     );
-    if (latin != null && latin.score >= 8) {
+    // Only trust the Latin model early when it actually produced a card-name
+    // like Latin string. On Chinese/Japanese cards the Latin model often
+    // reads just "HP 130" or the set/collector code with a high raw score;
+    // previously that skipped the Chinese/Japanese OCR models completely.
+    if (latin != null &&
+        latin.score >= 8 &&
+        isUsableLatinCardName(latin.text)) {
       return OcrScanResult(
         text: latin.text,
         rawText: latin.rawText,
@@ -119,13 +159,24 @@ class OCRService {
     ]);
 
     final valid = <_OcrCandidate>[
-      if (latin != null) latin,
+      ?latin,
       ...candidates.whereType<_OcrCandidate>(),
     ];
     if (valid.isEmpty) return null;
 
-    var best = valid.first;
-    for (final candidate in valid.skip(1)) {
+    // If the Latin result was rejected as collector/furniture noise, prefer a
+    // valid Chinese/Japanese candidate even if the Latin noise had a high raw
+    // score. If Latin was a plausible name (just low score), compare all.
+    final latinRejected = latin == null || !isUsableLatinCardName(latin.text);
+    final cjkCandidates = valid
+        .where((candidate) => candidate.language != 'en')
+        .toList(growable: false);
+    final pool = latinRejected && cjkCandidates.isNotEmpty
+        ? cjkCandidates
+        : valid;
+
+    var best = pool.first;
+    for (final candidate in pool.skip(1)) {
       if (candidate.score > best.score) best = candidate;
     }
 
@@ -167,7 +218,9 @@ class OCRService {
       imageWidth,
       imageHeight,
     );
-    if (latin != null) return latin;
+    if (latin != null && isUsableLatinCardName(latin.name)) {
+      return latin;
+    }
 
     final candidates = await Future.wait([
       _recognizeName(
@@ -190,7 +243,8 @@ class OCRService {
       if (candidate == null) continue;
       if (best == null || candidate.score > best.score) best = candidate;
     }
-    return best;
+    if (best != null) return best;
+    return latin != null && isUsableLatinCardName(latin.name) ? latin : null;
   }
 
   Future<OcrNameResult?> _recognizeName(

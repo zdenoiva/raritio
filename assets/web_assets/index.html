@@ -257,6 +257,37 @@
             align-items: center;
             gap: 8px;
             margin-bottom: 10px;
+            min-width: 0;
+        }
+
+        .binder-filter-bar .binder-sort-button {
+            flex: 0 0 auto;
+            width: auto;
+            min-width: 72px;
+            max-width: 124px;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 9px;
+            gap: 4px;
+        }
+
+        .binder-filter-bar .binder-sort-button .sort-button-copy {
+            align-items: center;
+            gap: 0;
+        }
+
+        .binder-filter-bar .binder-sort-button .sort-button-copy span {
+            font-size: 0.72rem;
+        }
+
+        .binder-filter-bar .reorder-toggle {
+            flex: 0 0 auto;
+            width: auto;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 9px;
+            border-radius: 12px;
+            font-size: 0.68rem;
         }
 
         .binder-filter-bar .binder-search-input {
@@ -376,7 +407,9 @@
             justify-content: space-between;
             gap: 8px;
             min-height: 24px;
-            margin: -2px 0 10px;
+            margin: 10px 0 0;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
         }
 
         .binder-filter-count {
@@ -393,6 +426,23 @@
             border-radius: 999px !important;
             font-size: 0.68rem;
             line-height: 1.2;
+        }
+
+        @media (max-width: 430px) {
+            .binder-filter-bar { gap: 6px; }
+            .binder-filter-bar .binder-sort-button { min-width: 64px; max-width: 100px; }
+            .binder-filter-label { display: none; }
+            .binder-filter-bar .binder-filter-btn {
+                width: 40px;
+                padding: 0;
+                gap: 4px;
+                position: relative;
+            }
+            .binder-filter-bar .binder-filter-btn .binder-filter-badge {
+                position: absolute;
+                top: -5px;
+                right: -5px;
+            }
         }
 
         @media (max-width: 360px) {
@@ -5118,18 +5168,27 @@
     </header>
 
     <main>
-        <div class="binder-filter-bar">
+        <div id="binder-controls" class="binder-filter-bar">
             <input id="binder-filter-input" class="text-input binder-search-input" type="search"
                    placeholder="Hľadať v balíku: názov, text, typ, edícia…"
                    autocomplete="off" oninput="queueBinderFilter(this.value)">
+            <button id="binder-sort-button" class="sort-button binder-sort-button" type="button"
+                    onclick="showSortPicker()" aria-haspopup="dialog" title="Zoradiť" aria-label="Zoradiť">
+                <span class="sort-button-copy">
+                    <span id="binder-sort-label">Vlastné</span>
+                </span>
+                <span class="sort-button-chevron" aria-hidden="true">▾</span>
+            </button>
             <button id="binder-filter-toggle" class="binder-filter-btn" type="button"
-                    onclick="toggleBinderFilterPanel()" aria-expanded="false" aria-controls="binder-filter-panel">
+                    onclick="toggleBinderFilterPanel()" aria-expanded="false" aria-controls="binder-filter-panel"
+                    title="Filter" aria-label="Filter">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/>
                 </svg>
-                <span>Filter</span>
+                <span class="binder-filter-label">Filter</span>
                 <span id="binder-filter-badge" class="binder-filter-badge hidden">0</span>
             </button>
+            <button id="reorder-toggle" class="reorder-toggle hidden" type="button" onclick="toggleReorderMode()">Presúvať</button>
         </div>
         <div id="binder-filter-panel" class="binder-filter-panel hidden">
             <div class="binder-filter-grid">
@@ -5162,21 +5221,11 @@
                     <select id="binder-filter-language" class="text-input" onchange="setBinderStructuredFilter('language', this.value)"></select>
                 </label>
             </div>
-        </div>
-        <div id="binder-filter-summary" class="binder-filter-summary hidden">
-            <span id="binder-filter-count" class="binder-filter-count"></span>
-            <button id="binder-filter-clear" class="btn-secondary binder-filter-clear-btn hidden" type="button"
-                    onclick="clearBinderFilter()">Vymazať filtre</button>
-        </div>
-        <div class="binder-toolbar">
-            <button id="binder-sort-button" class="sort-button" onclick="showSortPicker()" aria-haspopup="dialog">
-                <span class="sort-button-copy">
-                    <small>Zoradiť</small>
-                    <span id="binder-sort-label">Vlastné</span>
-                </span>
-                <span class="sort-button-chevron" aria-hidden="true">▾</span>
-            </button>
-            <button id="reorder-toggle" class="reorder-toggle hidden" onclick="toggleReorderMode()">Presúvať</button>
+            <div id="binder-filter-summary" class="binder-filter-summary hidden">
+                <span id="binder-filter-count" class="binder-filter-count"></span>
+                <button id="binder-filter-clear" class="btn-secondary binder-filter-clear-btn hidden" type="button"
+                        onclick="clearBinderFilter()">Vymazať filtre</button>
+            </div>
         </div>
         <div id="card-grid" class="card-grid"></div>
         <div id="empty-state" class="empty-state hidden">
@@ -5470,7 +5519,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.20</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.21</span></p>
         </div>
     </div>
 

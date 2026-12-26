@@ -211,4 +211,23 @@ void main() {
       '超夢 002/165',
     );
   });
+
+  test('extracts a Simplified Chinese set code with a digit', () {
+    expect(parser.parseSetCodeFromText('CSV8C 202/207U'), 'CSV8C');
+    expect(parser.parseSetCodeFromText('CSV9.5C 021/208'), 'CSV9.5C');
+    expect(parser.parseSetCodeFromText('SV5C 052/129U'), 'SV5C');
+  });
+
+  test('extracts a Chinese trainer card name and number', () {
+    final lines = [
+      line('训练家', 20, 20, 90, 16),
+      line('公民馆', 90, 60, 300, 44),
+      line('202/207U', 70, 1080, 130, 18),
+    ];
+
+    expect(
+      parser.parseLines(lines, imageWidth: 720, imageHeight: 1280),
+      '公民馆 202/207U',
+    );
+  });
 }

@@ -162,7 +162,13 @@ class _CameraScreenState extends State<CameraScreen> {
         try {
           controller = CameraController(
             camera,
-            ResolutionPreset.high,
+            // AI grading needs full-resolution photos; ResolutionPreset.high
+            // often returns 1280x720 (portrait 720x1280), whose short side
+            // tripped the old "photo is too small" check even with the card
+            // perfectly filling the frame.
+            widget.captureOnly
+                ? ResolutionPreset.max
+                : ResolutionPreset.high,
             enableAudio: false,
             imageFormatGroup: ImageFormatGroup.nv21,
           );
