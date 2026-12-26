@@ -1,15 +1,16 @@
 {
-  "version": "0.8.17",
-  "versionCode": 817,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.17/raritio-0.8.17.apk",
-  "sha256": "4a389264dbd808d165c4e20c66228481c60c925650570ad3d9c43a307c5e1224",
-  "size": 170159344,
-  "publishedAt": "2026-12-25T20:42:30Z",
+  "version": "0.8.18",
+  "versionCode": 818,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.18/raritio-0.8.18.apk",
+  "sha256": "c860fb26f5ad1528ed91f0537f601a333173188e0f1d4794c1f38381cd5f434a",
+  "size": 170165688,
+  "publishedAt": "2026-12-26T07:43:49Z",
   "changelog": [
-    "Rýchlejšie otváranie veľkých balíkov: karty v mriežke používajú menšie thumbnail obrázky (TCGdex `low.webp`, Scryfall `normal`, Pokémon TCG `.png`) a skutočné lazy načítanie cez `IntersectionObserver` (načítajú sa len viditeľné karty + okraj 500 px). Detail karty naďalej používa plnú kvalitu.",
-    "Do balíka pribudol filter/vyhľadávanie: hľadá v názve, edícii, čísle, autorovi, type line, oracle/efekte, kľúčových slovách, farbách, schopnostiach a útokoch (bez ohľadu na diakritiku, viac slov = AND). Zobrazuje počet zobrazených kariet a tlačidlo Vymazať.",
-    "V akciách balíka pribudlo **Presunúť / skopírovať karty…**: vyberie karty podľa hry, MTG farby alebo typu (Land, Creature, Instant…), Pokémon kategórie (Pokémon/Trainer/Energy), Trainer typu (Item/Supporter/Stadium/Tool), Pokémon typu, edície a textu; potom ich presunie alebo skopíruje do zvoleného balíka (počty kusov sa správne zlúčia).",
-    "MTG karty si ukladajú farby (`colors`/`colorIdentity`) kvôli filtrovaniu; staršie karty ich doplnia po otvorení Popisu karty.",
-    "68 Flutter testov a JS testy prechádzajú."
+    "Opravené vyhľadávacie pole v balíku v Glass téme (už nie je čierne, má priesvitný glass vzhľad) a vo všetkých témach má rovnakú výšku ako ovládanie zoradenia (`#binder-sort-button`).",
+    "Do balíka pribudol filter: tlačidlo **Filter** otvorí panel s výberom hry, farby/typu/kategórie, edície (setu), rarity, prevedenia a jazyka; kombinuje sa s textovým vyhľadávaním a zobrazuje počet zobrazených kariet aj počet aktívnych filtrov.",
+    "V presune/kopírovaní kariet sa výber farby/typu/kategórie a edície prispôsobuje zvolenej hre: MTG zobrazí len MTG možnosti a MTG edície, Pokémon len Pokémon možnosti a Pokémon edície. Zmena hry vyčistí neplatné voľby.",
+    "Všetky `<select>` prvky v appke (presun/kopírovanie aj filter balíka) sú štýlované podľa aktívnej témy vrátane Glass (vlastná šípka, pozadie, okraj a focus).",
+    "MTG edície sa v ponuke edícií zobrazujú s názvom a kódom (napr. `Foundations (FDN)`); staršie MTG karty s chýbajúcim názvom edície dostanú názov z kódu a po otvorení Popisu karty sa doplnia aj chýbajúce údaje o edícii.",
+    "Overené: `flutter analyze` bez chýb/varovaní, 68 Flutter testov a JS testy (vrátane nových testov filtra a závislosti výberov od hry) prechádzajú."
   ]
 }
