@@ -125,6 +125,49 @@ double tcgdexPriceFromPricing(
   return _tcgplayerCardPrice(pricing['tcgplayer'], normalized, foil);
 }
 
+/// Parses Scryfall `/cards/collection` records into the compact MTG metadata
+/// fields consumed by the deck builder. Kept top-level for unit tests.
+Map<String, Map<String, dynamic>> mtgCollectionInfoFromScryfall(
+  List<dynamic> cards,
+) {
+  final result = <String, Map<String, dynamic>>{};
+  for (final raw in cards) {
+    if (raw is! Map) continue;
+    final id = (raw['id'] ?? '').toString();
+    if (id.isEmpty) continue;
+    final legalities = raw['legalities'];
+    final colors = raw['colors'];
+    final colorIdentity = raw['color_identity'];
+    final keywords = raw['keywords'];
+    result[id] = <String, dynamic>{
+      'id': id,
+      'manaValue': raw['cmc'] is num
+          ? (raw['cmc'] as num).toDouble()
+          : double.tryParse((raw['cmc'] ?? '').toString()) ?? 0.0,
+      'legalities': legalities is Map
+          ? Map<String, dynamic>.from(legalities)
+          : <String, dynamic>{},
+      'oracleId': (raw['oracle_id'] ?? '').toString(),
+      'typeLine': (raw['type_line'] ?? '').toString(),
+      'oracleText': (raw['oracle_text'] ?? '').toString(),
+      'manaCost': (raw['mana_cost'] ?? '').toString(),
+      'colors': colors is List
+          ? colors.map((e) => e.toString().toUpperCase()).toList()
+          : <String>[],
+      'colorIdentity': colorIdentity is List
+          ? colorIdentity.map((e) => e.toString().toUpperCase()).toList()
+          : <String>[],
+      'keywords': keywords is List
+          ? keywords.map((e) => e.toString()).toList()
+          : <String>[],
+      'power': (raw['power'] ?? '').toString(),
+      'toughness': (raw['toughness'] ?? '').toString(),
+      'layout': (raw['layout'] ?? '').toString(),
+    };
+  }
+  return result;
+}
+
 /// Convenience helper for a complete TCGdex card JSON payload.
 double tcgdexPriceFromCardData(
   Map<String, dynamic> cardData, {
@@ -1699,6 +1742,15 @@ class CardService {
       'keywords': keywords,
       'layout': card['layout']?.toString() ?? '',
       'cardFaces': faces,
+      // Needed by the MTG deck builder (mana curve, color identity, format
+      // checks and aggregation across different printings).
+      'manaValue': card['cmc'] is num
+          ? (card['cmc'] as num).toDouble()
+          : double.tryParse((card['cmc'] ?? '').toString()) ?? 0.0,
+      'legalities': card['legalities'] is Map
+          ? Map<String, dynamic>.from(card['legalities'] as Map)
+          : const <String, dynamic>{},
+      'oracleId': card['oracle_id']?.toString() ?? '',
       // Metadata lets older saved MTG cards fill a missing edition after
       // opening "Popis karty" (and keeps the set picker complete).
       'set': card['set_name']?.toString() ?? '',
@@ -1708,6 +1760,88 @@ class CardService {
       'artist': card['artist']?.toString() ?? '',
       'rulesLoaded': true,
     };
+  }
+
+  /// Batch-fetches Scryfall metadata for existing saved MTG cards (the deck
+  /// builder needs mana value, color identity, oracle id and format
+  /// legalities). Uses `/cards/collection` with up to 75 ids per request so a
+  /// whole collection is enriched in a few polite calls and then cached in
+  /// the saved state.
+  Future<Map<String, Map<String, dynamic>>> getMtgCollectionInfo(
+    List<String> ids,
+  ) async {
+    final result = <String, Map<String, dynamic>>{};
+    final unique = <String>[];
+    for (final raw in ids) {
+      final id = raw.trim();
+      if (id.isNotEmpty && !unique.contains(id)) unique.add(id);
+    }
+    for (var i = 0; i < unique.length; i += 75) {
+      final end = i + 75 > unique.length ? unique.length : i + 75;
+      final chunk = unique.sublist(i, end);
+      final cards = await _postScryfallCollection(
+        chunk.map((id) => <String, String>{'id': id}).toList(),
+      );
+      result.addAll(mtgCollectionInfoFromScryfall(cards));
+    }
+    return result;
+  }
+
+  Future<List<dynamic>> _postScryfallCollection(
+    List<Map<String, String>> identifiers,
+  ) async {
+    if (identifiers.isEmpty) return const <dynamic>[];
+    final uri = Uri.parse('$mtgApiBase/collection');
+    final host = uri.host;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (_isBackedOff(uri)) {
+        final until = _backoffUntil[host];
+        if (until != null) {
+          final wait = until.difference(DateTime.now());
+          if (wait > Duration.zero) await Future.delayed(wait);
+        }
+      }
+      await _throttle(uri);
+      try {
+        final response = await http
+            .post(
+              uri,
+              headers: const {
+                'User-Agent': 'RaritioTCG/1.0',
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode(<String, dynamic>{'identifiers': identifiers}),
+            )
+            .timeout(const Duration(seconds: 10));
+        final status = response.statusCode;
+        if (status == 200) {
+          _backoffUntil.remove(host);
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map && decoded['data'] is List) {
+            return decoded['data'] as List<dynamic>;
+          }
+          return const <dynamic>[];
+        }
+        if (status == 429) {
+          final delay = _retryDelay(response, attempt);
+          _backoffUntil[host] = DateTime.now().add(delay);
+          if (attempt < 2) await Future.delayed(delay);
+          continue;
+        }
+        if (status >= 500) {
+          if (attempt < 2) {
+            await Future.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+          }
+          continue;
+        }
+        return const <dynamic>[];
+      } catch (_) {
+        if (attempt >= 2) return const <dynamic>[];
+        await Future.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+      }
+    }
+    return const <dynamic>[];
   }
 
   /// Fetches oracle text and keywords for an existing MTG printing.

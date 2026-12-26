@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
     priceCharting: true,
     autoBackup: true,
     glowThreshold: 20,
+    deckMaxCardPrice: 0,
     theme: 'classic',
     onboardingCompleted: true
 };
@@ -45,12 +46,15 @@ function createDefaultState() {
             }
         ],
         currentBinderId: 'binder_1',
+        decks: [],
+        currentDeckId: '',
         collectionHistory: [],
         settings: { ...DEFAULT_SETTINGS }
     };
 }
 
 let state = createDefaultState();
+let libraryView = 'collection';
 state.searchResults = [];
 state.sharedBinders = [];
 state.binderLikes = {};
@@ -212,6 +216,9 @@ function normalizeSettings(raw) {
         if (key === 'glowThreshold') {
             const value = Number(safe[key]);
             if (Number.isFinite(value) && value > 0) settings[key] = value;
+        } else if (key === 'deckMaxCardPrice') {
+            const value = Number(safe[key]);
+            if (Number.isFinite(value) && value >= 0) settings[key] = value;
         } else if (key === 'theme') {
             const value = String(safe[key] || '');
             if (THEMES.some(theme => theme.id === value)) settings.theme = value;
@@ -710,6 +717,8 @@ function serializableState() {
     return {
         binders: state.binders,
         currentBinderId: state.currentBinderId,
+        decks: state.decks || [],
+        currentDeckId: state.currentDeckId || '',
         collectionHistory: state.collectionHistory || [],
         settings: state.settings || { ...DEFAULT_SETTINGS }
     };
@@ -1019,6 +1028,9 @@ function normalizeCard(card) {
         artist: String(card.artist || ''),
         addedAt: String(card.addedAt || ''),
         customImage: card.customImage === true || card.customImage === 'true',
+        virtual: card.virtual === true || card.virtual === 'true',
+        deckRole: String(card.deckRole || ''),
+        isCommander: card.isCommander === true || card.isCommander === 'true',
         lastUpdated: String(card.lastUpdated || ''),
         source: String(card.source || 'tcgdex'),
         priceSource: String(card.priceSource || card.source || ''),
@@ -1086,9 +1098,15 @@ function normalizeState(raw) {
         currentBinderId = binders[0].id;
     }
 
+    const normalizedDecks = typeof normalizeDecks === 'function'
+        ? normalizeDecks(raw.decks, raw.currentDeckId)
+        : { decks: [], currentDeckId: '' };
+
     return {
         binders,
         currentBinderId,
+        decks: normalizedDecks.decks,
+        currentDeckId: normalizedDecks.currentDeckId,
         collectionHistory: normalizeHistory(raw.collectionHistory),
         settings: normalizeSettings(raw.settings)
     };
@@ -1106,6 +1124,7 @@ function hydrateState(raw, restored = false, firstRun = false) {
     state.binderLikes = {};
     lastBinderLikesAt = {};
     lastBinderLikesSignature = {};
+    libraryView = 'collection';
     previewCardId = null;
     cardModalReturnTo = null;
     dataBusy = false;
@@ -1215,7 +1234,7 @@ function cardTileHtml(card, options = {}) {
     const gradingPrice = gradingValue > 0 ? gradingPriceForCard(card) : null;
 
     return `
-        <div class="card-item rarity-${rarity} ${glow ? 'glow' : ''} game-${gameClassValue} ${reorder ? 'reorder-mode' : ''}"
+        <div class="card-item rarity-${rarity} ${glow ? 'glow' : ''} game-${gameClassValue} ${card.virtual ? 'is-virtual' : ''} ${reorder ? 'reorder-mode' : ''}"
              data-card-id="${cardId}"
              data-card-key="${entryKey}"
              style="--rarity-color:${color}"
@@ -1225,6 +1244,9 @@ function cardTileHtml(card, options = {}) {
                     ${state.settings.gameBadges ? `<span class="badge-game ${gameClassValue}">${game}</span>` : ''}
                     ${quantity > 1 ? `<span class="badge-quantity" title="Počet kusov" style="background:rgba(0,0,0,0.78);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:999px;padding:2px 7px;font-size:11px;font-weight:800;line-height:1.2;">×${quantity}</span>` : ''}
                     ${card.customImage ? '<span class="badge-custom">Custom</span>' : ''}
+                    ${card.virtual ? '<span class="badge-virtual" title="Virtuálna karta – fyzicky ju nevlastníš">Virtuálna</span>' : ''}
+                    ${card.deckRole ? `<span class="badge-deck-role" title="Rola v decku">${escapeHtml(deckRoleLabel(card.deckRole))}</span>` : ''}
+                    ${card.isCommander ? '<span class="badge-commander" title="Commander decku">Commander</span>' : ''}
                     ${gradingValue > 0 ? `<span class="badge-graded" title="Ohodnotená karta">G ${formatGrade(gradingValue)}</span>` : (gradingBusy ? '<span class="badge-graded processing" title="Hodnotenie prebieha">G…</span>' : '')}
                 </div>
                 ${state.settings.foilBadges && finish ? `<span class="badge-foil finish-${finishClass(finishKey)}"><span class="badge-spark">✦</span>${escapeHtml(finish)}</span>` : ''}
@@ -1275,6 +1297,10 @@ function cardTileHtml(card, options = {}) {
 }
 
 function updateBinderTotal() {
+    if (libraryView === 'decks' && typeof updateDeckTotal === 'function') {
+        updateDeckTotal();
+        return;
+    }
     const binder = getCurrentBinder();
     const total = binder ? binderTotalValue(binder) : 0;
     const totalElement = document.getElementById('total-value');
@@ -2241,6 +2267,11 @@ function chooseThemedSelectOption(index) {
 }
 
 function renderBinder(preserveScroll = false) {
+    if (libraryView === 'decks' && typeof renderDeckView === 'function') {
+        renderDeckView(preserveScroll);
+        return;
+    }
+    if (typeof hideDeckViewPanels === 'function') hideDeckViewPanels();
     const binder = getCurrentBinder();
     if (!binder) return;
 
@@ -2351,6 +2382,12 @@ function renderBinder(preserveScroll = false) {
 function renderBinderSelector() {
     const binder = getCurrentBinder();
     const label = document.getElementById('binder-picker-label');
+    if (libraryView === 'decks') {
+        const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
+        if (label) label.innerText = deck ? deck.name : 'Decky';
+        if (typeof renderDeckPickerIfOpen === 'function') renderDeckPickerIfOpen();
+        return;
+    }
     if (label) label.innerText = binder ? binder.name : 'Balíky';
 
     // Keep an open picker in sync when a binder is renamed or created.
@@ -2459,9 +2496,21 @@ function renderSharedBinderPicker() {
 }
 
 function showBinderPicker() {
+    if (libraryView === 'decks' && typeof showDeckPicker === 'function') {
+        showDeckPicker();
+        return;
+    }
     renderBinderPicker();
     refreshSharedBinderSummaries();
     document.getElementById('binder-modal').classList.add('active');
+}
+
+function openCurrentActions() {
+    if (libraryView === 'decks' && typeof openDeckActions === 'function') {
+        openDeckActions(state.currentDeckId);
+        return;
+    }
+    openBinderActions(state.currentBinderId);
 }
 
 function closeBinderPicker(event) {
@@ -3618,6 +3667,13 @@ function hasCardImage(card) {
 }
 
 function findCardForImage(cardId) {
+    if (libraryView === 'decks') {
+        const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
+        if (deck) {
+            const found = [...(deck.cards || []), ...(deck.sideboard || [])].find(item => item.id === cardId);
+            if (found) return found;
+        }
+    }
     const binder = getCurrentBinder();
     let card = binder ? binder.cards.find(item => item.id === cardId) : null;
     if (card) return card;
@@ -4165,6 +4221,15 @@ function findRulesCard(cardId, entryKey = '') {
             card && card.id === cardId && (!entryKey || cardEntryKey(card) === entryKey)
         ) || (state.searchResults || []).find(card => card && card.id === cardId);
         if (found) return found;
+    }
+    if (libraryView === 'decks') {
+        const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
+        if (deck) {
+            const pool = [...(deck.cards || []), ...(deck.sideboard || [])];
+            const found = (entryKey ? pool.find(card => card && cardEntryKey(card) === entryKey) : null)
+                || pool.find(card => card && card.id === cardId);
+            if (found) return found;
+        }
     }
     const binder = getCurrentBinder();
     if (binder) {
@@ -5108,6 +5173,10 @@ function attachHoloTilt() {
 
 // --- Card Details ---
 function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
+    if (libraryView === 'decks' && typeof showDeckCardDetails === 'function') {
+        showDeckCardDetails(cardId, preserveScroll, entryKey);
+        return;
+    }
     const binder = getCurrentBinder();
     if (!binder) return;
 
@@ -6620,7 +6689,7 @@ function renderOverview() {
 function showDataModal() {
     // Opening settings from the binder picker/actions must not leave those
     // overlays visible behind the settings sheet.
-    ['binder-modal', 'binder-actions-modal', 'binder-name-modal'].forEach(id => {
+    ['binder-modal', 'binder-actions-modal', 'binder-name-modal', 'deck-picker-modal', 'deck-actions-modal', 'deck-name-modal', 'deck-builder-modal'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.remove('active');
     });
@@ -6731,10 +6800,21 @@ function syncSettingsUI() {
         const key = input.dataset.setting;
         if (key === 'glowThreshold') {
             input.value = String(settings.glowThreshold || 20);
+        } else if (key === 'deckMaxCardPrice') {
+            input.value = settings.deckMaxCardPrice > 0 ? String(settings.deckMaxCardPrice) : '';
         } else if (input.type === 'checkbox') {
             input.checked = settings[key] !== false;
         }
     });
+}
+
+function setDeckMaxCardPrice(value) {
+    const raw = String(value ?? '').trim().replace(',', '.');
+    const limit = raw === '' ? 0 : Number(raw);
+    if (!Number.isFinite(limit) || limit < 0) return;
+    state.settings.deckMaxCardPrice = limit;
+    saveStateDebounced();
+    if (libraryView === 'decks') renderBinder();
 }
 
 function toggleSetting(key, checked) {
@@ -7015,14 +7095,18 @@ function handleAndroidBack() {
     };
 
     if (closeIfOpen('confirm-modal', closeConfirm)) return true;
+    if (closeIfOpen('deck-builder-modal', closeDeckBuilderModal)) return true;
     if (closeIfOpen('finish-options-modal', closeFinishOptions)) return true;
     if (closeIfOpen('themed-select-modal', closeThemedSelect)) return true;
     if (closeIfOpen('move-cards-modal', closeMoveCardsModal)) return true;
     if (closeIfOpen('hidden-stats-modal', closeHiddenStats)) return true;
     if (closeIfOpen('version-history-modal', closeVersionHistory)) return true;
+    if (closeIfOpen('deck-name-modal', closeDeckNameModal)) return true;
     if (closeIfOpen('binder-name-modal', closeBinderNameModal)) return true;
     if (closeIfOpen('sort-modal', closeSortPicker)) return true;
+    if (closeIfOpen('deck-actions-modal', closeDeckActions)) return true;
     if (closeIfOpen('binder-actions-modal', closeBinderActions)) return true;
+    if (closeIfOpen('deck-picker-modal', closeDeckPicker)) return true;
     if (closeIfOpen('binder-modal', closeBinderPicker)) return true;
     if (closeIfOpen('overview-modal', closeOverview)) return true;
     if (closeIfOpen('rarity-legend-modal', closeRarityLegend)) return true;
@@ -7047,7 +7131,7 @@ function closeCardModal(event) {
 }
 
 function closeAllModals() {
-    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'move-cards-modal', 'themed-select-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
+    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'deck-picker-modal', 'deck-name-modal', 'deck-actions-modal', 'deck-builder-modal', 'move-cards-modal', 'themed-select-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.remove('active');
     });
@@ -7441,6 +7525,10 @@ function init() {
         };
 
         grid.addEventListener('touchstart', event => {
+            if (libraryView === 'decks') {
+                cancelLongPress();
+                return;
+            }
             if (event.touches.length !== 1) {
                 cancelLongPress();
                 return;
@@ -7476,6 +7564,7 @@ function init() {
         grid.addEventListener('touchcancel', cancelLongPress);
 
         grid.addEventListener('contextmenu', event => {
+            if (libraryView === 'decks') return;
             const item = event.target.closest('.card-item');
             if (!item) return;
             event.preventDefault();

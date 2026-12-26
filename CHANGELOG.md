@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.24] - 2026-12-26
+
+- **MTG deck builder:** pribudla sekcia **Decky na hranie** (prepínač Zbierka / Decky na hranie). Automaticky zostaví hrateľný MTG deck zo všetkých naskenovaných MTG kariet naprieč balíkmi. Formáty: **Casual 60** (max. 4 kópie, 24 landov, 15-kartový sideboard) a **Commander 100** (singleton, 37 landov, legendárny commander podľa color identity).
+- **Sprievodca deckom:** formát, štýl (Aggro / Midrange / Control / Ramp / auto), farby (auto alebo vybrané max. 3), doplnenie virtuálnych základných landov a sideboard. Algoritmus volí farby a archetyp podľa zbierky, rozdeľuje roly (removal, wipe, counter, draw, ramp, finisher, creatury), stavia mana curve, dodržiava limity kópií, skladá landy podľa farebných pipov a navrhne sideboard. Pri každej karte ukáže rolu a dôvod zaradenia; upozorní na chýbajúce karty, landy alebo limit ceny.
+- **Virtuálne základné landy:** chýbajúce Plains / Island / Swamp / Mountain / Forest sa doplnia ako virtuálne — v mriežke majú fialový odznak **Virtuálna**, šikmý rám a vlastný obrázok, v detaile sú označené ako „Virtuálna karta — fyzicky ju nevlastníš“ a nerátajú sa do hodnoty decku.
+- **Nastavenia:** pribudol **Limit ceny karty v decku** (predvolene bez limitu). Karty drahšie ako limit sa pri navrhovaní decku vynechajú; limit sa dá kedykoľvek zmeniť v Nastaveniach.
+- **Decky:** deck sa uloží do samostatnej kolekcie (záloha/obnova ho zachová), dá sa premenovať, duplikovať, zmazať, upraviť počet kusov alebo odstrániť kartu; karty v zbierke zostávajú nedotknuté. Staršie MTG karty si appka pri prvom stavaní decku dávkovo doplní chýbajúce Scryfall údaje (mana value, legalities, oracle id) a uloží ich.
+- Testy: 108 Flutter testov, browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský a 37/37 deck builder; `flutter analyze` bez chýb/varovaní.
+
 ## [0.8.23] - 2026-12-26
 
 - Kórejské karty (Hangul): pridaný kórejský ML Kit OCR model a kórejský katalóg (PTCG-database). Kórejské karty sa už neukladajú ako anglické — výsledná karta má kórejský názov, edíciu, číslo, pravidlá, kórejský obrázok, jazyk `ko` a vlajku 🇰🇷. Ak latinský OCR prečíta kórejský názov ako šum, pred vizuálnym fallbackom sa spustí kórejský OCR a karta sa vyhľadá podľa vytlačeného set kódu a čísla (`SV6a`, `003/064`).

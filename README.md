@@ -8,12 +8,13 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **0.8.23** (beta)
+- **0.8.24** (beta)
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
 
 - Pokémon a MTG karty, ceny z Cardmarket / TCGdex / Scryfall
+- MTG deck builder: Casual 60 a Commander 100 z vlastnej zbierky, virtuálne základné landy a sideboard
 - Skenovanie kariet kamerou bez spúšte (živý náhľad + OCR) a vizuálne rozpoznávanie
 - Prevedenia kariet oddelene (Normal / Holo / Reverse / Poké Ball / Master Ball / Etched, MTG Normal / Foil / Etched) a počty kusov (×2, ×3…)
 - Vlastné balíky, moderné radenie, presúvanie kariet

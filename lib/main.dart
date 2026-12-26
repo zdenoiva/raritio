@@ -186,6 +186,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _handleCardDetails(message);
     } else if (message.startsWith('cardRules:')) {
       unawaited(_handleCardRules(message));
+    } else if (message.startsWith('mtgDeckInfo:')) {
+      unawaited(_handleMtgDeckInfo(message));
     } else if (message.startsWith('translateText:')) {
       unawaited(_handleTranslateText(message));
     } else if (message.startsWith('copyText:')) {
@@ -1740,6 +1742,37 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (id.isNotEmpty) {
         _controller.runJavaScript(
           'handleCardRulesError(${jsonEncode(id)})',
+        );
+      }
+    }
+  }
+
+  /// Batch metadata for the MTG deck builder: returns Scryfall mana values,
+  /// legalities and oracle ids for the provided card ids.
+  Future<void> _handleMtgDeckInfo(String message) async {
+    var requestId = '';
+    try {
+      final payload = jsonDecode(message.substring('mtgDeckInfo:'.length));
+      if (payload is! Map) return;
+      requestId = (payload['requestId'] ?? '').toString();
+      final rawIds = payload['ids'];
+      final ids = rawIds is List
+          ? rawIds
+                .map((item) => item?.toString().trim() ?? '')
+                .where((item) => item.isNotEmpty)
+                .toList()
+          : const <String>[];
+      final info = ids.isEmpty
+          ? <String, Map<String, dynamic>>{}
+          : await _cardService.getMtgCollectionInfo(ids);
+      _controller.runJavaScript(
+        'handleMtgDeckInfo(${jsonEncode(requestId)}, ${jsonEncode(info)})',
+      );
+    } catch (e) {
+      debugPrint('MTG deck info error: $e');
+      if (requestId.isNotEmpty) {
+        _controller.runJavaScript(
+          'handleMtgDeckInfo(${jsonEncode(requestId)}, {})',
         );
       }
     }
