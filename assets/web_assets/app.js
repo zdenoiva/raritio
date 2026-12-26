@@ -2381,14 +2381,16 @@ function renderBinder(preserveScroll = false) {
 
 function renderBinderSelector() {
     const binder = getCurrentBinder();
-    const label = document.getElementById('binder-picker-label');
+    const binderLabel = document.getElementById('binder-picker-label');
+    if (binderLabel) binderLabel.innerText = binder ? binder.name : 'Balíky';
+    const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
+    const deckLabel = document.getElementById('deck-picker-current-label');
+    if (deckLabel) deckLabel.innerText = deck ? deck.name : 'Zatiaľ žiadny';
+
     if (libraryView === 'decks') {
-        const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
-        if (label) label.innerText = deck ? deck.name : 'Decky';
         if (typeof renderDeckPickerIfOpen === 'function') renderDeckPickerIfOpen();
         return;
     }
-    if (label) label.innerText = binder ? binder.name : 'Balíky';
 
     // Keep an open picker in sync when a binder is renamed or created.
     const picker = document.getElementById('binder-modal');
@@ -6800,21 +6802,10 @@ function syncSettingsUI() {
         const key = input.dataset.setting;
         if (key === 'glowThreshold') {
             input.value = String(settings.glowThreshold || 20);
-        } else if (key === 'deckMaxCardPrice') {
-            input.value = settings.deckMaxCardPrice > 0 ? String(settings.deckMaxCardPrice) : '';
         } else if (input.type === 'checkbox') {
             input.checked = settings[key] !== false;
         }
     });
-}
-
-function setDeckMaxCardPrice(value) {
-    const raw = String(value ?? '').trim().replace(',', '.');
-    const limit = raw === '' ? 0 : Number(raw);
-    if (!Number.isFinite(limit) || limit < 0) return;
-    state.settings.deckMaxCardPrice = limit;
-    saveStateDebounced();
-    if (libraryView === 'decks') renderBinder();
 }
 
 function toggleSetting(key, checked) {

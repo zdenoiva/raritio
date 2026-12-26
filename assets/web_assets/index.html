@@ -103,13 +103,25 @@
             line-height: 1;
         }
 
-        .top-brand-row .header-actions {
+        .top-brand-row .total-value {
             margin-left: auto;
-            flex: 0 0 auto;
+            font-size: 1rem;
         }
 
-        .top-meta-row .total-value {
-            margin-left: auto;
+        .top-brand-row .header-actions {
+            margin-left: 0;
+            flex: 0 0 auto;
+            gap: 5px;
+        }
+
+        .top-brand-row .header-actions .icon-btn {
+            width: 32px;
+            height: 32px;
+        }
+
+        .top-brand-row .header-actions .icon-btn svg {
+            width: 18px;
+            height: 18px;
         }
 
         .top-brand {
@@ -5126,9 +5138,9 @@
         border: 1px solid var(--border);
         border-radius: 12px;
         padding: 3px;
-        margin: 10px auto 8px;
-        max-width: 520px;
-        width: calc(100% - 24px);
+        margin: 8px 0 10px;
+        max-width: none;
+        width: 100%;
     }
     .collection-view-tab {
         flex: 1;
@@ -5152,7 +5164,7 @@
     }
     body[data-theme="magic"] .collection-view-tab.active { background: #c9a227; color: #061724; }
     body[data-theme="stone"] .collection-view-tab.active { background: #c9a227; color: #16120f; }
-    .deck-panel { margin: 0 12px 12px; }
+    .deck-panel { margin: 0 0 12px; }
     .deck-toolbar {
         display: flex;
         align-items: center;
@@ -5408,12 +5420,69 @@
     .deck-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     body[data-theme="magic"] .deck-chip.active,
     body[data-theme="stone"] .deck-chip.active { background: #c9a227; border-color: #c9a227; color: #16120f; }
-    .deck-chip.color-chip { min-width: 38px; text-align: center; }
-    .deck-chip.color-chip.active {
-        background: var(--surface-light);
-        color: var(--text);
-        border-color: var(--primary);
-        box-shadow: 0 0 0 2px var(--focus-ring);
+    .deck-color-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+    .deck-color-choice {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 6px 11px 6px 7px;
+        font-size: 0.76rem;
+        font-weight: 800;
+        border: 2px solid transparent;
+        cursor: pointer;
+        opacity: 0.8;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(0, 0, 0, 0.25);
+        transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+    }
+    .deck-color-choice .deck-color-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 21px;
+        height: 21px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.22);
+        font-size: 0.72rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+    .deck-color-choice .deck-color-check {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.92);
+        color: #111827;
+        font-size: 0.62rem;
+        font-weight: 900;
+    }
+    .deck-color-choice.active {
+        opacity: 1;
+        transform: translateY(-1px);
+        box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff, 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    .deck-color-choice.color-W { background: #f1e6c8; color: #4a3b12; }
+    .deck-color-choice.color-W .deck-color-key { background: rgba(74, 59, 18, 0.18); }
+    .deck-color-choice.color-U { background: #2563eb; color: #fff; }
+    .deck-color-choice.color-B { background: #352c49; color: #f3e8ff; }
+    .deck-color-choice.color-R { background: #dc2626; color: #fff; }
+    .deck-color-choice.color-G { background: #16a34a; color: #fff; }
+    .deck-price-row {
+        margin-top: 8px;
+    }
+    .deck-price-row .setting-number-wrap {
+        flex: 0 0 auto;
+    }
+    .deck-price-row .setting-number {
+        width: 86px;
     }
     .deck-toggle-row {
         display: flex;
@@ -5497,23 +5566,7 @@
                 <span class="brand-mark" aria-hidden="true">R</span>
                 <span class="brand-word">RARITIO</span>
             </div>
-            <div class="binder-heading">
-                <button id="binder-picker-button" class="binder-picker-button" onclick="showBinderPicker()" title="Vybrať balík">
-                    <span class="binder-picker-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
-                            <rect x="3.5" y="7" width="11" height="14" rx="2" transform="rotate(-10 9 14)"/>
-                            <rect x="6.5" y="5" width="11" height="14" rx="2" transform="rotate(-3 12 12)"/>
-                            <rect x="9.5" y="3" width="11" height="14" rx="2"/>
-                        </svg>
-                    </span>
-                    <span id="binder-picker-label" class="binder-picker-label">Môj balík</span>
-                    <span class="binder-picker-chevron" aria-hidden="true">▾</span>
-                </button>
-                <button class="icon-btn binder-more-btn" onclick="openCurrentActions()" title="Spravovať balík" aria-label="Spravovať balík">⋯</button>
-            </div>
             <div class="total-value" id="total-value">0,00 €</div>
-        </div>
-        <div class="top-meta-row">
             <div class="header-actions">
                 <button id="notifications-btn" class="icon-btn notification-btn" onclick="openNotifications()" title="Upozornenia" aria-label="Upozornenia">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -5522,6 +5575,7 @@
                     </svg>
                     <span id="notifications-badge" class="notification-badge hidden">0</span>
                 </button>
+                <button class="icon-btn binder-more-btn" onclick="openCurrentActions()" title="Spravovať balík alebo deck" aria-label="Spravovať balík alebo deck">⋯</button>
                 <button id="refresh-prices-btn" class="icon-btn" onclick="manualRefreshPrices()" title="Aktualizovať ceny" aria-label="Aktualizovať ceny">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
@@ -5832,20 +5886,6 @@
             </div>
 
             <div class="settings-section">
-                <div class="settings-section-title">MTG decky</div>
-                <label class="setting-row setting-row-number">
-                    <span class="setting-copy">
-                        <strong>Limit ceny karty v decku</strong>
-                        <small>Karty z tvojej zbierky drahšie ako tento limit sa pri navrhovaní decku vynechajú. Prázdne alebo 0 = bez limitu.</small>
-                    </span>
-                    <span class="setting-number-wrap">
-                        <span>€</span>
-                        <input type="number" class="setting-number" data-setting="deckMaxCardPrice" min="0" max="100000" step="0.5" placeholder="Bez limitu" oninput="setDeckMaxCardPrice(this.value)">
-                    </span>
-                </label>
-            </div>
-
-            <div class="settings-section">
                 <div class="settings-section-title">Ceny a história</div>
 
                 <label class="setting-row">
@@ -5909,7 +5949,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.24</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.25</span></p>
         </div>
     </div>
 
@@ -6065,7 +6105,7 @@
             <div class="modal-header">
                 <div>
                     <h2>Balíky</h2>
-                    <p class="modal-subtitle">Vyber balík alebo premenuj jeho názov.</p>
+                    <p class="modal-subtitle">Aktuálny balík: <strong id="binder-picker-label">Môj balík</strong>. Vyber iný alebo ho premenuj.</p>
                 </div>
                 <button class="close-btn" onclick="closeBinderPicker()">✕</button>
             </div>
@@ -6162,7 +6202,7 @@
             <div class="modal-header">
                 <div>
                     <h2>Decky na hranie</h2>
-                    <p class="modal-subtitle">Vyber deck alebo zostav nový z MTG zbierky.</p>
+                    <p class="modal-subtitle">Aktuálny deck: <strong id="deck-picker-current-label">—</strong>. Vyber deck alebo zostav nový.</p>
                 </div>
                 <button class="close-btn" onclick="closeDeckPicker()">✕</button>
             </div>

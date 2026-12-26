@@ -1347,6 +1347,9 @@ function renderDeckPicker() {
     const container = document.getElementById('deck-picker-content');
     if (!container) return;
     const decks = Array.isArray(state.decks) ? state.decks : [];
+    const currentDeck = decks.find(deck => deck.id === state.currentDeckId);
+    const currentLabel = document.getElementById('deck-picker-current-label');
+    if (currentLabel) currentLabel.innerText = currentDeck ? currentDeck.name : 'Zatiaľ žiadny';
     if (decks.length === 0) {
         container.innerHTML = '<p class="modal-subtitle" style="grid-column:1/-1;text-align:center;padding:18px 8px;">Zatiaľ žiadne decky. Zostav prvý deck z MTG zbierky.</p>';
         return;
@@ -1753,11 +1756,6 @@ function closeDeckBuilderModal(event) {
     if (modal) modal.classList.remove('active');
 }
 
-function openDeckSettingsFromBuilder() {
-    closeDeckBuilderModal();
-    if (typeof showDataModal === 'function') showDataModal();
-}
-
 function renderDeckBuilderWizard() {
     const content = document.getElementById('deck-builder-content');
     if (!content) return;
@@ -1768,7 +1766,6 @@ function renderDeckBuilderWizard() {
     const colors = deckWizard.colors || [];
     const format = MTG_DECK_FORMATS[deckWizard.format] || MTG_DECK_FORMATS.casual;
     const limit = Number(state.settings.deckMaxCardPrice) || 0;
-    const limitText = limit > 0 ? `max. ${mtgDeckFormatMoney(limit)} za kartu` : 'bez limitu';
     content.innerHTML = `
         <div class="deck-builder-label">Formát</div>
         <div class="deck-choice-grid">
@@ -1786,11 +1783,18 @@ function renderDeckBuilderWizard() {
             `).join('')}
         </div>
         <div class="deck-builder-label">Farby ${colors.length ? '' : '(auto)'}</div>
-        <div class="deck-chip-row">
+        <div class="deck-color-row">
             <button type="button" class="deck-chip ${colors.length === 0 ? 'active' : ''}" onclick="deckWizardClearColors()">Auto</button>
-            ${['W', 'U', 'B', 'R', 'G'].map(color => `
-                <button type="button" class="deck-chip color-chip ${colors.includes(color) ? 'active' : ''}" title="${escapeHtml(MTG_DECK_COLOR_NAMES[color])}" onclick="deckWizardToggleColor('${color}')">${escapeHtml(color)}</button>
-            `).join('')}
+            ${['W', 'U', 'B', 'R', 'G'].map(color => {
+                const active = colors.includes(color);
+                return `
+                    <button type="button" class="deck-color-choice color-${color} ${active ? 'active' : ''}" title="${escapeHtml(MTG_DECK_COLOR_NAMES[color])}" aria-pressed="${active ? 'true' : 'false'}" onclick="deckWizardToggleColor('${color}')">
+                        <span class="deck-color-key">${color}</span>
+                        <span>${escapeHtml(MTG_DECK_COLOR_NAMES[color])}</span>
+                        ${active ? '<span class="deck-color-check">✓</span>' : ''}
+                    </button>
+                `;
+            }).join('')}
         </div>
         <div style="font-size:0.68rem;color:var(--text-muted);margin-top:5px;">${colors.length ? 'Deck bude len z týchto farieb (max. 3).' : 'Algoritmus vyberie najsilnejšiu kombináciu farieb z tvojej zbierky.'}</div>
         <label class="deck-toggle-row">
@@ -1807,10 +1811,16 @@ function renderDeckBuilderWizard() {
             </span>
             <input class="deck-toggle-input" type="checkbox" ${deckWizard.includeSideboard ? 'checked' : ''} onchange="deckWizardSetOption('includeSideboard', this.checked)">
         </label>
-        <div class="deck-limit-note">
-            Limit ceny karty: <strong>${escapeHtml(limitText)}</strong>
-            <button type="button" class="deck-chip" style="margin-left:6px;padding:3px 8px;font-size:0.68rem;" onclick="openDeckSettingsFromBuilder()">Zmeniť v nastaveniach</button>
-        </div>
+        <label class="deck-toggle-row deck-price-row" for="deck-wizard-price-limit">
+            <span>
+                <strong>Limit ceny karty</strong>
+                <small>Karty z tvojej zbierky drahšie ako limit sa pri navrhovaní vynechajú. Prázdne alebo 0 = bez limitu.</small>
+            </span>
+            <span class="setting-number-wrap">
+                <span>€</span>
+                <input id="deck-wizard-price-limit" type="number" class="setting-number" min="0" max="100000" step="0.5" placeholder="Bez limitu" value="${limit > 0 ? escapeHtml(String(limit)) : ''}" oninput="deckWizardSetPriceLimit(this.value)">
+            </span>
+        </label>
         ${deckBuilderState.error ? `<div class="deck-warning" style="margin-top:10px;">${escapeHtml(deckBuilderState.error)}</div>` : ''}
         <div class="deck-builder-actions">
             <button type="button" class="btn-primary" onclick="deckWizardBuild()">✨ Navrhnúť deck</button>
@@ -1863,6 +1873,14 @@ function deckWizardSetOption(key, checked) {
     if (key !== 'includeVirtualBasics' && key !== 'includeSideboard') return;
     deckWizard[key] = checked === true;
     deckBuilderState.error = '';
+}
+
+function deckWizardSetPriceLimit(value) {
+    const raw = String(value ?? '').trim().replace(',', '.');
+    const limit = raw === '' ? 0 : Number(raw);
+    if (!Number.isFinite(limit) || limit < 0) return;
+    state.settings.deckMaxCardPrice = limit;
+    saveStateDebounced();
 }
 
 function renderDeckBuilderLoading(message) {

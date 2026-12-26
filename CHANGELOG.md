@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.25] - 2026-12-26
+
+- **Deck builder doladenie:** panel decku a prepínač Zbierka / Decky na hranie sú teraz na plnú šírku kariet (rovnaké zarovnanie ako mriežka kariet).
+- **Výber balíka/decku:** veľký výberový panel zmizol z hlavičky; hlavička je kompaktná v jednom riadku (logo, hodnota, akcie). Aktuálny balík alebo deck sa vyberá v menu, ktoré sa otvorí po kliknutí na **Balíky** v spodnej navigácii — menu ukazuje aktuálny balík/deck a zoznam na prepnutie.
+- **Výber farieb:** farebné možnosti sú teraz farebne odlíšené (Biela W, Modrá U, Čierna B, Červená R, Zelená G) s názvom farby a zaškrtnutím; Auto ostáva neutrálne.
+- **Limit ceny karty:** presunutý z Nastavení priamo do sprievodcu zostavovaním decku („Limit ceny karty“). Predvolene bez limitu (prázdne alebo 0); hodnota sa naďalej ukladá do nastavení, takže ostáva zachovaná pri ďalšom otvorení a v zálohách.
+- Testy: 108 Flutter testov, deck builder browser test 44/44, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní.
+
 ## [0.8.24] - 2026-12-26
 
 - **MTG deck builder:** pribudla sekcia **Decky na hranie** (prepínač Zbierka / Decky na hranie). Automaticky zostaví hrateľný MTG deck zo všetkých naskenovaných MTG kariet naprieč balíkmi. Formáty: **Casual 60** (max. 4 kópie, 24 landov, 15-kartový sideboard) a **Commander 100** (singleton, 37 landov, legendárny commander podľa color identity).
