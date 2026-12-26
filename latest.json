@@ -1,13 +1,18 @@
 {
-  "version": "0.8.19",
-  "versionCode": 819,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.19/raritio-0.8.19.apk",
-  "sha256": "7e32ca2096f574e59a84fd0333daa8fb042f8a48ad6d95c869c266e071fd336b",
-  "size": 170169064,
-  "publishedAt": "2026-12-26T08:01:45Z",
+  "version": "0.8.20",
+  "versionCode": 820,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.8.20/raritio-0.8.20.apk",
+  "sha256": "c06d3bce7e3e89b7ecbb4fd00f540afd55b12c49fee656f09b98a2280cc5f879",
+  "size": 170235860,
+  "publishedAt": "2026-12-26T08:29:59Z",
   "changelog": [
-    "Výberové polia (`<select>`) už nepoužívajú natívny biely Android dropdown: všetky sú nahradené vlastným panelom podľa aktívnej témy (Glass, Poke, Magic, Stone, Klasika) s rovnakými farbami, priehľadnosťou, rádio indikátorom a zaoblenými možnosťami. Platí to pre filter balíka (hra, farba/typ/kategória, edícia, rarita, prevedenie, jazyk) aj pre presun/kopírovanie kariet (hra, farba/typ/kategória, edícia, cieľový balík).",
-    "Zachované je správanie pôvodných selectov: `onchange` sa spustí po výbere, hodnoty sa čítajú rovnako, výber sa zavrie cez Escape, tlačidlo Zavrieť, klik mimo panel alebo Android späť a klik na label pole otvorí výber.",
-    "Overené: real-browser interakčné testy výberových panelov (42/42), 68 Flutter testov a JS testy prechádzajú."
+    "Bezpečnosť (vysoká): opravené XSS v HTML výstupoch a inline `onclick`/`onchange` handleroch (názvy, ID, edície, pravidlá kariet, grading, onboarding, zdieľané balíky). Škodlivé dáta z importovanej zálohy už nemôžu spustiť JavaScript vo WebView s prístupom k `flutterBridge`; všetky dynamické hodnoty v handleroch escapuje `jsString` a CSS trieda pre finish je sanitizovaná.",
+    "Bezpečnosť: hlavná WebView už nenaviguje na nič okrem zabudovanej stránky Raritio (a `about:blank`); `http`/`https` odkazy sa otvárajú v izolovanom prehliadači a ostatné schémy (`file:`, `content:`, `intent:`, `javascript:`, `data:`) sú blokované. CSP má `connect-src 'self'`.",
+    "Bezpečnosť aktualizácií: `latest.json` sa prijme len s HTTPS GitHub release URL, správnym formátom verzie a SHA-256; sťahovanie má limit 300 MB a pred kontrolou podpisu sa overí presná veľkosť.",
+    "Bezpečnosť záloh: automatické denné zálohy už neobsahujú Supabase session tokeny (manuálne zálohy ich naďalej nesú kvôli obnove účtu na novom zariadení).",
+    "Bezpečnosť deep linkov: `raritio://friend/…` a `raritio://share/…` vyžadujú potvrdenie používateľa pred pridaním kamoša alebo zdieľaného balíka.",
+    "Android: `usesCleartextTraffic=false`, `READ_EXTERNAL_STORAGE` už len do API 32, sanitizácia názvu záložného súboru.",
+    "Výkon: vyhľadávanie v balíku je pri rýchlom písaní debouncované (120 ms), takže veľký balík sa neprekresľuje pri každom znaku; požiadavky na TCGdex a Scryfall sú serializované cez `RequestThrottle`, takže súbežné načítanie setov už nespôsobuje dávkové bursty a rate-limit 429.",
+    "Overené: 53/53 browser E2E testov, 20/20 XSS skenov, 78 Flutter testov, JS testy a `flutter analyze` bez chýb/varovaní."
   ]
 }
