@@ -78,6 +78,7 @@ let overviewBinderId = null;
 let reorderMode = false;
 let binderFilterQuery = '';
 let binderFilterPanelOpen = false;
+let binderFilterRenderTimer = null;
 const BINDER_FILTER_KEYS = ['game', 'kind', 'set', 'rarity', 'finish', 'language'];
 const binderFilters = { game: '', kind: '', set: '', rarity: '', finish: '', language: '' };
 let themedSelectState = null;
@@ -124,6 +125,17 @@ function escapeHtml(value) {
         '"': '&quot;',
         "'": '&#39;'
     }[char]));
+}
+
+// Safe JS argument for an inline HTML handler: JSON-escaped JS string literal
+// which is then HTML-entity escaped for the attribute value. Plain escapeHtml()
+// is NOT enough inside onclick="fn('...')" because the HTML parser decodes
+// entities before compiling the handler, so a quote would break out of the string.
+function jsString(value) {
+    const json = JSON.stringify(String(value ?? ''))
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
+    return escapeHtml(json);
 }
 
 const LANGUAGE_META = {
@@ -427,7 +439,7 @@ function cardVariantLabel(card) {
 
 function renderFinishCard(card) {
     return `
-        <button class="detail-card detail-card-action" onclick="showFinishOptions('${escapeHtml(card.id)}', '${escapeHtml(cardEntryKey(card))}')">
+        <button class="detail-card detail-card-action" onclick="showFinishOptions(${jsString(card.id)}, ${jsString(cardEntryKey(card))})">
             <span class="detail-card-label">Prevedenie</span>
             <span class="detail-card-value">${escapeHtml(cardVariantLabel(card))}</span>
             <span class="detail-card-chevron" aria-hidden="true">⌄</span>
@@ -489,7 +501,7 @@ function showFinishOptions(cardId, entryKey = '') {
                 : '';
             return `
                 <button class="finish-option ${active ? 'active' : ''}"
-                        onclick="selectCardVariant('${escapeHtml(cardId)}', '${escapeHtml(variant.id || '')}', '${escapeHtml(variant.finish)}', '${escapeHtml(finishOptionsCardKey)}')">
+                        onclick="selectCardVariant(${jsString(cardId)}, ${jsString(variant.id || '')}, ${jsString(variant.finish)}, ${jsString(finishOptionsCardKey)})">
                     <span class="finish-option-copy">
                         <strong>${escapeHtml(variant.label)}</strong>
                         <small>${price}${source}</small>
@@ -1218,7 +1230,7 @@ function cardTileHtml(card, options = {}) {
             </div>
             <button type="button" class="card-trash-btn"
                     title="Odobrať karty" aria-label="Odobrať karty"
-                    onclick="event.stopPropagation(); openRemoveDialog('${cardId}', '${entryKey}')"
+                    onclick="event.stopPropagation(); openRemoveDialog(${jsString(card.id)}, ${jsString(cardEntryKey(card))})"
                     ontouchstart="event.stopPropagation()">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
@@ -1249,10 +1261,10 @@ function cardTileHtml(card, options = {}) {
             </div>
             ${reorder ? `
                 <div class="card-reorder">
-                    <button onclick="event.stopPropagation();moveCardInBinder('${cardId}', -1)"
+                    <button onclick="event.stopPropagation();moveCardInBinder(${jsString(card.id)}, -1)"
                             ${index <= 0 ? 'disabled' : ''}
                             title="Posunúť vyššie" aria-label="Posunúť vyššie">↑</button>
-                    <button onclick="event.stopPropagation();moveCardInBinder('${cardId}', 1)"
+                    <button onclick="event.stopPropagation();moveCardInBinder(${jsString(card.id)}, 1)"
                             ${index >= total - 1 ? 'disabled' : ''}
                             title="Posunúť nižšie" aria-label="Posunúť nižšie">↓</button>
                 </div>
@@ -1963,8 +1975,23 @@ function updateBinderFilterControls(total, visible) {
 
 function setBinderFilter(value) {
     binderFilterQuery = String(value || '');
+    if (binderFilterRenderTimer) {
+        clearTimeout(binderFilterRenderTimer);
+        binderFilterRenderTimer = null;
+    }
     updateBinderFilterControls(0, 0);
     renderBinder(true);
+}
+
+// Typing in a large binder re-renders every matching tile; coalesce rapid
+// keystrokes so typing stays responsive while the final query still applies.
+function queueBinderFilter(value) {
+    binderFilterQuery = String(value || '');
+    if (binderFilterRenderTimer) clearTimeout(binderFilterRenderTimer);
+    binderFilterRenderTimer = setTimeout(() => {
+        binderFilterRenderTimer = null;
+        renderBinder(true);
+    }, 120);
 }
 
 function toggleBinderFilterPanel() {
@@ -1997,6 +2024,10 @@ function setBinderStructuredFilter(key, value) {
 }
 
 function clearBinderFilter(reRender = true) {
+    if (binderFilterRenderTimer) {
+        clearTimeout(binderFilterRenderTimer);
+        binderFilterRenderTimer = null;
+    }
     binderFilterQuery = '';
     BINDER_FILTER_KEYS.forEach(key => { binderFilters[key] = ''; });
     const ids = [
@@ -2346,18 +2377,17 @@ function renderBinderPicker() {
         const isCurrent = binder.id === state.currentBinderId;
         const count = binderCardCount(binder);
         const total = binderTotalValue(binder);
-        const binderId = escapeHtml(binder.id);
 
         return `
             <div class="binder-card ${isCurrent ? 'active' : ''}"
-                 onclick="selectBinder('${binderId}')"
+                 onclick="selectBinder(${jsString(binder.id)})"
                  role="button"
                  tabindex="0"
-                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectBinder('${binderId}');}">
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectBinder(${jsString(binder.id)});}">
                 <div class="binder-card-top">
                     <div class="binder-card-name">${escapeHtml(binder.name)}</div>
                     <button class="binder-edit-btn"
-                            onclick="event.stopPropagation();openRenameBinder('${binderId}')"
+                            onclick="event.stopPropagation();openRenameBinder(${jsString(binder.id)})"
                             title="Premenovať balík"
                             aria-label="Premenovať balík">✎</button>
                 </div>
@@ -2398,13 +2428,12 @@ function renderSharedBinderPicker() {
             }).join('');
         const count = Number(binder.cardCount) || 0;
         const total = Number(binder.totalValue) || 0;
-        const sharedId = escapeHtml(binder.id || '');
         return `
             <div class="binder-card shared-binder-card"
-                 onclick="openSharedBinderFromPicker('${sharedId}')"
+                 onclick="openSharedBinderFromPicker(${jsString(binder.id || '')})"
                  role="button"
                  tabindex="0"
-                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSharedBinderFromPicker('${sharedId}');}">
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSharedBinderFromPicker(${jsString(binder.id || '')});}">
                 <div class="shared-owner-badge">Od ${escapeHtml(binder.ownerNickname || 'kamoša')}</div>
                 <div class="binder-card-name">${escapeHtml(binder.name || 'Balík')}</div>
                 <div class="binder-card-meta">
@@ -3546,7 +3575,7 @@ function cardVisualHtml(card) {
     const classes = [
         'holo-card',
         holo ? 'holo' : '',
-        holo && finish ? finish : '',
+        holo && finish ? finishClass(finish) : '',
         glow ? 'glow' : ''
     ].filter(Boolean).join(' ');
 
@@ -4295,11 +4324,11 @@ function renderDetailImageActions(card) {
         <div class="detail-image-actions">
             <button id="reload-image-btn"
                     class="btn-secondary reload-image-btn ${hasImage ? 'hidden' : ''}"
-                    onclick="reloadCardImage('${escapeHtml(card.id)}')">Obnoviť obrázok</button>
+                    onclick="reloadCardImage(${jsString(card.id)})">Obnoviť obrázok</button>
             ${(!hasImage || card.customImage) ? `
                 <button id="custom-image-btn"
                         class="btn-secondary reload-image-btn custom-image-btn"
-                        onclick="captureCustomCardImage('${escapeHtml(card.id)}')">${customLabel}</button>
+                        onclick="captureCustomCardImage(${jsString(card.id)})">${customLabel}</button>
             ` : ''}
         </div>
     `;
@@ -4538,7 +4567,7 @@ function renderGradingPanel(card) {
     const status = grading ? String(grading.status || '') : '';
     const grade = gradingGrade(card);
     const detailButton = (label) => `
-        <button class="grading-action" onclick="startCardGrading('${escapeHtml(card.id)}')">
+        <button class="grading-action" onclick="startCardGrading(${jsString(card.id)})">
             ${escapeHtml(label)}
         </button>
     `;
@@ -4620,7 +4649,7 @@ function renderGradingPanel(card) {
             ${predictedPrice ? `<div class="grading-max-line">Cena pri grade ${formatGrade(grade)} <strong>${formatEur(predictedPrice.value)}</strong> <span>${escapeHtml(predictedPrice.label)}</span></div>` : ''}
             <div class="grading-actions">
                 ${detailButton('Ohodnotiť znova')}
-                ${grading.frontImageUrl ? `<button class="grading-link" onclick="openExternalUrl('${escapeHtml(grading.frontImageUrl)}')">Náhľad AI</button>` : ''}
+                ${grading.frontImageUrl ? `<button class="grading-link" onclick="openExternalUrl(${jsString(safeExternalUrl(grading.frontImageUrl))})">Náhľad AI</button>` : ''}
             </div>
             <p class="grading-note">Odhad z fotiek, nie oficiálna známka. Foto z ${escapeHtml(grading.gradedAt ? new Date(grading.gradedAt).toLocaleDateString('sk-SK') : 'Ximilar')}.</p>
         </div>
@@ -5090,7 +5119,7 @@ function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
         ${cardVisualHtml(card)}
         ${renderDetailImageActions(card)}
         <button type="button" class="btn-secondary card-rules-btn"
-                onclick="openCardRules('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}')"
+                onclick="openCardRules(${jsString(card.id)}, ${jsString(cardKeyValue)})"
                 style="width:100%;margin:8px 0 4px;display:flex;align-items:center;justify-content:center;gap:8px;">
             Popis karty
         </button>
@@ -5112,9 +5141,9 @@ function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
             <div class="detail-card detail-card-quantity">
                 <span class="detail-card-label">Počet kusov</span>
                 <span class="detail-card-value" style="display:flex;align-items:center;gap:8px;">
-                    <button type="button" aria-label="Znížiť počet" style="${qtyButtonStyle}" onclick="adjustCardQuantity('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}', -1)">−</button>
+                    <button type="button" aria-label="Znížiť počet" style="${qtyButtonStyle}" onclick="adjustCardQuantity(${jsString(card.id)}, ${jsString(cardKeyValue)}, -1)">−</button>
                     <strong>${cardQuantity(card)}×</strong>
-                    <button type="button" aria-label="Zvýšiť počet" style="${qtyButtonStyle}" onclick="adjustCardQuantity('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}', 1)">+</button>
+                    <button type="button" aria-label="Zvýšiť počet" style="${qtyButtonStyle}" onclick="adjustCardQuantity(${jsString(card.id)}, ${jsString(cardKeyValue)}, 1)">+</button>
                 </span>
             </div>
             <div class="detail-card"><span class="detail-card-label">Cena gradingu</span><span class="detail-card-value grading-max-value">${gradingPriceHtml(card)}</span></div>
@@ -5127,7 +5156,7 @@ function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
             <div class="binder-picker-title">Zaradenie do balíkov</div>
             ${renderMembershipCheckboxes(card)}
         </div>
-        <button class="btn-danger" onclick="openRemoveDialog('${escapeHtml(card.id)}', '${escapeHtml(cardKeyValue)}')">Odstrániť z tohto balíka</button>
+        <button class="btn-danger" onclick="openRemoveDialog(${jsString(card.id)}, ${jsString(cardKeyValue)})">Odstrániť z tohto balíka</button>
     `;
 
     cardModalReturnTo = null;
@@ -5185,7 +5214,7 @@ function renderMembershipCheckboxes(card) {
         const has = binder.cards.some(c => cardEntryKey(c) === entryKey);
         return `
             <label class="binder-check">
-                <input type="checkbox" class="binder-membership-check" data-binder-id="${binder.id}" ${has ? 'checked' : ''} onchange="toggleCardInBinder('${escapeHtml(card.id)}', '${binder.id}', this.checked, '${escapeHtml(entryKey)}')">
+                <input type="checkbox" class="binder-membership-check" data-binder-id="${escapeHtml(binder.id)}" ${has ? 'checked' : ''} onchange="toggleCardInBinder(${jsString(card.id)}, ${jsString(binder.id)}, this.checked, ${jsString(entryKey)})">
                 ${escapeHtml(binder.name)}
             </label>
         `;
@@ -5530,7 +5559,7 @@ function handleSearchResults(results, usedQuery, requestId) {
             ? `<p class="search-result-price" style="color:var(--success); font-weight:bold;">${formatCardPrice(card, card.currentPrice ?? card.price)}</p>`
             : '';
         const addButton = card.detailsLoaded
-            ? `<button class="add-btn" onclick="event.stopPropagation(); showSearchPreview('${card.id}')">Pridať</button>`
+            ? `<button class="add-btn" onclick="event.stopPropagation(); showSearchPreview(${jsString(card.id)})">Pridať</button>`
             : `<span style="font-size:0.7rem;color:var(--text-muted);">detail →</span>`;
 
         div.innerHTML = `
@@ -5555,7 +5584,7 @@ function renderAddBinderCheckboxes(card) {
         const note = already ? ` (už ${cardQuantity(existing)}×)` : '';
         return `
             <label class="binder-check">
-                <input type="checkbox" class="binder-add-check" data-binder-id="${binder.id}" ${checked ? 'checked' : ''}>
+                <input type="checkbox" class="binder-add-check" data-binder-id="${escapeHtml(binder.id)}" ${checked ? 'checked' : ''}>
                 ${escapeHtml(binder.name)}${note}
             </label>
         `;
@@ -5574,14 +5603,14 @@ function renderPreview(card) {
     }
 
     const addButton = card.detailsLoaded
-        ? `<button class="btn-primary" onclick="addCardToSelectedBinders('${card.id}')">Pridať do vybraných balíkov</button>`
+        ? `<button class="btn-primary" onclick="addCardToSelectedBinders(${jsString(card.id)})">Pridať do vybraných balíkov</button>`
         : `<button class="btn-primary" disabled style="opacity:0.5;">Načítavam detaily...</button>`;
 
     content.innerHTML = `
         ${cardVisualHtml(card)}
         ${renderDetailImageActions(card)}
         <button type="button" class="btn-secondary card-rules-btn"
-                onclick="openCardRules('${escapeHtml(card.id)}', '${escapeHtml(cardEntryKey(card))}')"
+                onclick="openCardRules(${jsString(card.id)}, ${jsString(cardEntryKey(card))})"
                 style="width:100%;margin:8px 0 4px;display:flex;align-items:center;justify-content:center;gap:8px;">
             Popis karty
         </button>
@@ -6292,7 +6321,7 @@ function renderOverviewTabs() {
     state.binders.forEach(binder => {
         tabs.push(`
             <button class="overview-tab ${overviewBinderId === binder.id ? 'active' : ''}"
-                    onclick="selectOverviewBinder('${escapeHtml(binder.id)}')">
+                    onclick="selectOverviewBinder(${jsString(binder.id)})">
                 ${escapeHtml(binder.name)}
             </button>
         `);
@@ -6319,7 +6348,7 @@ function renderTopCards(entries) {
                 const qty = cardQuantity(entry.card);
                 return `
                     <button class="overview-top-row"
-                            onclick="openOverviewCard('${escapeHtml(entry.binder.id)}', '${escapeHtml(entry.card.id)}', '${escapeHtml(cardEntryKey(entry.card))}')">
+                            onclick="openOverviewCard(${jsString(entry.binder.id)}, ${jsString(entry.card.id)}, ${jsString(cardEntryKey(entry.card))})">
                         <span class="overview-rank">${index + 1}</span>
                         <img src="${thumbnailImageSource(entry.card.imageUri)}" alt=""
                              loading="lazy" decoding="async" referrerpolicy="no-referrer"
@@ -6392,7 +6421,7 @@ function renderOverview() {
         const binderShare = collectionValue > 0 ? (value / collectionValue) * 100 : 0;
         return `
             <button class="overview-row overview-binder-row"
-                    onclick="selectOverviewBinder('${escapeHtml(binder.id)}')">
+                    onclick="selectOverviewBinder(${jsString(binder.id)})">
                 <div class="overview-row-main">
                     <div class="overview-row-name">${escapeHtml(binder.name)}</div>
                     <div class="overview-row-sub">${count} ${cardCountLabel(count)}</div>
@@ -7337,7 +7366,13 @@ function init() {
         const link = event.target.closest && event.target.closest('a[href]');
         if (!link) return;
         const href = link.getAttribute('href') || '';
-        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+        const trimmedHref = href.trim().toLowerCase();
+        if (!href || href.startsWith('#')) return;
+        if (trimmedHref.startsWith('javascript:') || trimmedHref.startsWith('data:') || trimmedHref.startsWith('vbscript:')) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
         let url;
         try {
             url = new URL(href, window.location.href);

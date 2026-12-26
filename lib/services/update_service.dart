@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:raritio/services/security_service.dart';
+import 'package:raritio/utils/url_guard.dart';
 
 class UpdateInfo {
   const UpdateInfo({
@@ -71,6 +72,7 @@ class _DigestSink implements Sink<Digest> {
 class UpdateService {
   static const String latestJsonUrl =
       'https://raw.githubusercontent.com/zdenoiva/raritio/main/latest.json';
+  static const int maxApkBytes = 300 * 1024 * 1024;
   final SecurityService _securityService = SecurityService();
 
   Future<UpdateInfo?> check() async {
@@ -89,10 +91,7 @@ class UpdateService {
       if (decoded is! Map) return null;
 
       final info = UpdateInfo.fromJson(Map<String, dynamic>.from(decoded));
-      if (info.version.isEmpty ||
-          info.versionCode <= 0 ||
-          info.apkUrl.isEmpty ||
-          info.sha256.isEmpty) {
+      if (!isValidUpdateInfo(info)) {
         return null;
       }
       return info;
@@ -105,6 +104,9 @@ class UpdateService {
     UpdateInfo info, {
     void Function(double progress, int received, int total)? onProgress,
   }) async {
+    if (!isValidUpdateInfo(info)) {
+      throw const FormatException('Neplatné údaje aktualizácie.');
+    }
     final client = http.Client();
     final digestSink = _DigestSink();
     final digestInput = sha256.startChunkedConversion(digestSink);
@@ -125,11 +127,16 @@ class UpdateService {
       final total = response.contentLength ?? info.size;
       var received = 0;
       final sink = file.openWrite();
+      var tooLarge = false;
       try {
         await for (final chunk in response.stream) {
+          received += chunk.length;
+          if (received > maxApkBytes) {
+            tooLarge = true;
+            break;
+          }
           sink.add(chunk);
           digestInput.add(chunk);
-          received += chunk.length;
           if (total > 0) {
             onProgress?.call(received / total, received, total);
           }
@@ -140,6 +147,14 @@ class UpdateService {
       }
       digestInput.close();
 
+      if (tooLarge) {
+        await _deleteQuietly(file);
+        throw const FormatException('Aktualizácia je príliš veľká.');
+      }
+      if (received != info.size) {
+        await _deleteQuietly(file);
+        throw const FormatException('Stiahnutá aktualizácia má nesprávnu veľkosť.');
+      }
       final actual = digestSink.value?.toString().toLowerCase() ?? '';
       if (actual != info.sha256) {
         await _deleteQuietly(file);
@@ -170,4 +185,15 @@ class UpdateService {
   Future<void> install(File apk) async {
     await InstallApk().installApk(apk.path);
   }
+}
+
+/// Validates release metadata before downloading or showing an update.
+bool isValidUpdateInfo(UpdateInfo info) {
+  return info.version.isNotEmpty &&
+      RegExp(r'^\d+(\.\d+){1,3}$').hasMatch(info.version) &&
+      info.versionCode > 0 &&
+      RegExp(r'^[0-9a-f]{64}$').hasMatch(info.sha256) &&
+      info.size > 0 &&
+      info.size <= UpdateService.maxApkBytes &&
+      isTrustedReleaseUrl(info.apkUrl);
 }

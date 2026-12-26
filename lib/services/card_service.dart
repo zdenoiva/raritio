@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:raritio/utils/card_match.dart';
+import 'package:raritio/utils/request_throttle.dart';
 
 class CardService {
   static const String mtgApiBase = 'https://api.scryfall.com';
@@ -20,8 +21,12 @@ class CardService {
   // 429 rate limit does not turn every search variant into another timeout.
   final Map<String, ({DateTime at, int status, String body})> _getCache = {};
   final Map<String, DateTime> _backoffUntil = {};
-  DateTime _lastScryfallRequest = DateTime.fromMillisecondsSinceEpoch(0);
-  DateTime _lastTcgdexRequest = DateTime.fromMillisecondsSinceEpoch(0);
+  final RequestThrottle _scryfallThrottle = RequestThrottle(
+    interval: const Duration(milliseconds: 130),
+  );
+  final RequestThrottle _tcgdexThrottle = RequestThrottle(
+    interval: const Duration(milliseconds: 60),
+  );
   static const Duration _getCacheTtl = Duration(minutes: 10);
   bool _mtgRateLimited = false;
 
@@ -39,20 +44,10 @@ class CardService {
     return false;
   }
 
-  Future<void> _throttle(Uri uri) async {
-    final scryfall = uri.host.contains('scryfall');
-    final interval = Duration(milliseconds: scryfall ? 130 : 60);
-    final last = scryfall ? _lastScryfallRequest : _lastTcgdexRequest;
-    final next = last.add(interval);
-    final now = DateTime.now();
-    if (next.isAfter(now)) {
-      await Future.delayed(next.difference(now));
-    }
-    if (scryfall) {
-      _lastScryfallRequest = DateTime.now();
-    } else {
-      _lastTcgdexRequest = DateTime.now();
-    }
+  Future<void> _throttle(Uri uri) {
+    return uri.host.contains('scryfall')
+        ? _scryfallThrottle.wait()
+        : _tcgdexThrottle.wait();
   }
 
   Duration _retryDelay(http.Response response, int attempt) {

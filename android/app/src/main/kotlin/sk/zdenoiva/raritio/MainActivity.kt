@@ -42,9 +42,10 @@ class MainActivity : FlutterActivity() {
                         result.error("ARG_ERROR", "fileName and content are required", null)
                         return@setMethodCallHandler
                     }
+                    val safeFileName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
 
                     try {
-                        val path = saveBackupToDownloads(fileName, content, maxBackups)
+                        val path = saveBackupToDownloads(safeFileName, content, maxBackups)
                         result.success(path)
                     } catch (e: Exception) {
                         result.error("BACKUP_ERROR", e.message, null)

@@ -2,6 +2,8 @@ import 'package:http/http.dart' as http;
 
 import 'dart:convert';
 
+import 'package:raritio/utils/request_throttle.dart';
+
 class PriceService {
   static const String ptcgApiBase = 'https://api.pokemontcg.io/v2';
   static const String mtgApiBase = 'https://api.scryfall.com/cards';
@@ -9,16 +11,13 @@ class PriceService {
   static const Duration _priceCacheTtl = Duration(hours: 6);
   final Map<String, ({DateTime at, double price})> _scryfallPriceCache = {};
   final Map<String, DateTime> _scryfallBackoff = {};
-  DateTime _lastScryfallRequest = DateTime.fromMillisecondsSinceEpoch(0);
+  final RequestThrottle _scryfallThrottle = RequestThrottle(
+    interval: const Duration(milliseconds: 200),
+  );
 
   String _tcgdexBase(String language) => 'https://api.tcgdex.net/v2/$language';
 
-  Future<void> _throttleScryfall() async {
-    final next = _lastScryfallRequest.add(const Duration(milliseconds: 200));
-    final now = DateTime.now();
-    if (next.isAfter(now)) await Future.delayed(next.difference(now));
-    _lastScryfallRequest = DateTime.now();
-  }
+  Future<void> _throttleScryfall() => _scryfallThrottle.wait();
 
   Future<http.Response?> _getScryfall(Uri uri) async {
     const headers = {

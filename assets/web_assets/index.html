@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data:;">
+          content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self' data:;">
     <title>Raritio</title>
     <style>
         :root {
@@ -5121,7 +5121,7 @@
         <div class="binder-filter-bar">
             <input id="binder-filter-input" class="text-input binder-search-input" type="search"
                    placeholder="Hľadať v balíku: názov, text, typ, edícia…"
-                   autocomplete="off" oninput="setBinderFilter(this.value)">
+                   autocomplete="off" oninput="queueBinderFilter(this.value)">
             <button id="binder-filter-toggle" class="binder-filter-btn" type="button"
                     onclick="toggleBinderFilterPanel()" aria-expanded="false" aria-controls="binder-filter-panel">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -5470,7 +5470,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.8.19</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.8.20</span></p>
         </div>
     </div>
 

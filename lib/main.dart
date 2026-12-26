@@ -35,6 +35,7 @@ import 'package:raritio/services/update_service.dart';
 import 'package:raritio/services/visual_match_service.dart';
 import 'package:raritio/utils/notification_text.dart';
 import 'package:raritio/utils/card_match.dart';
+import 'package:raritio/utils/url_guard.dart';
 import 'package:raritio/widgets/share_binder_sheet.dart';
 
 Future<void> main() async {
@@ -127,13 +128,16 @@ class _RaritioTCGState extends State<RaritioTCG> {
         NavigationDelegate(
           onPageFinished: (_) => _hydrateStateFromDisk(),
           onNavigationRequest: (request) {
-            final uri = Uri.tryParse(request.url);
-            if (uri != null &&
-                (uri.scheme == 'http' || uri.scheme == 'https')) {
-              unawaited(_openExternal(request.url));
-              return NavigationDecision.prevent;
+            // Only the bundled app page may navigate in the privileged
+            // WebView. Links (http/https) open in the isolated external
+            // browser; every other scheme is blocked.
+            if (isAllowedAppAssetUrl(request.url)) {
+              return NavigationDecision.navigate;
             }
-            return NavigationDecision.navigate;
+            if (isHttpUrl(request.url)) {
+              unawaited(_openExternal(request.url));
+            }
+            return NavigationDecision.prevent;
           },
         ),
       )
@@ -318,10 +322,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
   }
 
   Future<void> _openExternal(String rawUrl) async {
+    if (!isHttpUrl(rawUrl)) return;
     final uri = Uri.tryParse(rawUrl.trim());
-    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      return;
-    }
+    if (uri == null) return;
     if (!mounted) return;
     await Navigator.push(
       context,
@@ -332,10 +335,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
   }
 
   Future<void> _openSystemBrowser(String rawUrl) async {
+    if (!isHttpUrl(rawUrl)) return;
     final uri = Uri.tryParse(rawUrl.trim());
-    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      return;
-    }
+    if (uri == null) return;
     try {
       await _externalBrowserChannel.invokeMethod<bool>('openUrl', {
         'url': uri.toString(),
@@ -2016,6 +2018,32 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
+  Future<bool> _confirmDeepLink({
+    required String title,
+    required String message,
+    required String confirmLabel,
+  }) async {
+    if (!mounted) return false;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Zrušiť'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
+
   Future<void> _handleDeepLink(Uri uri) async {
     if (uri.scheme != 'raritio') return;
     final key = uri.toString();
@@ -2026,6 +2054,14 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (uri.host == 'share') {
         final token = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
         if (token.isEmpty) return;
+        // Any installed app can fire a custom-scheme deep link. Ask before
+        // adding a shared binder to the user's list.
+        final confirmed = await _confirmDeepLink(
+          title: 'Otvoriť zdieľaný balík?',
+          message: 'Odkaz chce pridať zdieľaný balík do tvojho zoznamu. Pokračovať?',
+          confirmLabel: 'Otvoriť',
+        );
+        if (!confirmed || !mounted) return;
         final data = await _sharedBinderService.acceptShareToken(token);
         if (!mounted) return;
         unawaited(_refreshSharedBinderSummaries());
@@ -2045,6 +2081,16 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (uri.host == 'friend') {
         final code = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
         if (code.isEmpty) return;
+        // Deep links can be fired by any other app on the device. Require
+        // explicit confirmation before creating a mutual friendship.
+        final confirmed = await _confirmDeepLink(
+          title: 'Pridať kamoša?',
+          message:
+              'Odkaz chce pridať kamoša s kódom $code do tvojho zoznamu. '
+              'Pokračovať?',
+          confirmLabel: 'Pridať',
+        );
+        if (!confirmed || !mounted) return;
         final friend = await _sharedBinderService.addFriendByCode(code);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -2250,7 +2296,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
-  Future<Map<String, dynamic>?> _backupAccountData() async {
+  Future<Map<String, dynamic>?> _backupAccountData({
+    bool includeTokens = true,
+  }) async {
     try {
       final profile =
           await _sharedBinderService.getProfile() ??
@@ -2260,8 +2308,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
         'userId': profile.id,
         'nickname': profile.nickname,
         'friendCode': profile.friendCode,
-        'accessToken': session?.accessToken ?? '',
-        'refreshToken': session?.refreshToken ?? '',
+        // Automatic backups land in Downloads without an explicit user
+        // action, so they must not carry the long-lived session refresh
+        // token. Manual backups still restore the account on a new device.
+        if (includeTokens) 'accessToken': session?.accessToken ?? '',
+        if (includeTokens) 'refreshToken': session?.refreshToken ?? '',
       };
     } catch (_) {
       return null;
@@ -2292,7 +2343,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
     try {
       final stateJson = message.substring('autoBackup:'.length);
       jsonDecode(stateJson); // validate before wrapping
-      final account = await _backupAccountData();
+      final account = await _backupAccountData(includeTokens: false);
       final backup = _stateService.createBackup(stateJson, account: account);
       final encrypted = await _backupCrypto.encryptWithAppKey(backup);
       final path = await _stateService.ensureDailyBackup(encrypted);

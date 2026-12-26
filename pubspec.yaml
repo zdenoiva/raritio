@@ -1,7 +1,7 @@
 name: raritio
 description: "Raritio — osobná zbierka Pokémon a MTG kariet."
 publish_to: 'none'
-version: 0.8.19+819
+version: 0.8.20+820
 
 environment:
   sdk: ^3.13.7
