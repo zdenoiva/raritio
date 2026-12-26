@@ -648,7 +648,32 @@ const EUR_FORMATTER = new Intl.NumberFormat('sk-SK', {
 });
 
 function formatEur(value) {
-    return `${EUR_FORMATTER.format(Number(value) || 0)} \u20ac`;
+    return `${EUR_FORMATTER.format(Number(value) || 0)}\u00a0€`;
+}
+
+function formatEurGrouped(value, digits) {
+    const fixed = Number(value).toFixed(digits).replace('.', ',');
+    const parts = fixed.split(',');
+    const grouped = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+    return parts.length > 1 ? `${grouped},${parts[1]}` : grouped;
+}
+
+/// Card-tile price: exact below 100 000 €, compact above so huge prices never
+/// break the tile layout. The exact amount stays available in title/detail.
+function formatEurCompact(value) {
+    const amount = Number(value) || 0;
+    if (!Number.isFinite(amount) || amount <= 0) return formatEur(0);
+    if (amount >= 1000000) {
+        const millions = amount / 1000000;
+        const digits = millions >= 100 ? 0 : millions >= 10 ? 1 : 2;
+        return `${formatEurGrouped(millions, digits)}\u00a0mil.\u00a0€`;
+    }
+    if (amount >= 100000) {
+        const thousands = amount / 1000;
+        const digits = thousands >= 100 ? 0 : 1;
+        return `${formatEurGrouped(thousands, digits)}\u00a0tis.\u00a0€`;
+    }
+    return formatEur(amount);
 }
 
 function cardCurrency(card) {
@@ -695,6 +720,9 @@ function requestExchangeRate() {
 
 function formatCardPrice(card, value = card ? card.currentPrice : 0) {
     return formatEur(cardEurValue(card, value));
+}
+function formatCardTilePrice(card, value = card ? card.currentPrice : 0) {
+    return formatEurCompact(cardEurValue(card, value));
 }
 function finishClass(finish) {
     return String(finish || '')
@@ -1232,6 +1260,15 @@ function cardTileHtml(card, options = {}) {
     const gradingValue = gradingGrade(card);
     const gradingBusy = card.grading && card.grading.status === 'processing';
     const gradingPrice = gradingValue > 0 ? gradingPriceForCard(card) : null;
+    const rawPriceText = formatCardTilePrice(card, price);
+    const rawPriceExact = formatCardPrice(card, price);
+    const rawPriceClass = rawPriceText.length > 14
+        ? ' price-xlong'
+        : rawPriceText.length > 11 ? ' price-long' : '';
+    const gradingPriceText = gradingPrice ? `G ${formatEurCompact(gradingPrice.value)}` : '';
+    const gradingPriceExact = gradingPrice
+        ? `Overený grading G ${formatGrade(gradingValue)}: ${formatEur(gradingPrice.value)}`
+        : '';
 
     return `
         <div class="card-item rarity-${rarity} ${glow ? 'glow' : ''} game-${gameClassValue} ${card.virtual ? 'is-virtual' : ''} ${reorder ? 'reorder-mode' : ''}"
@@ -1274,12 +1311,12 @@ function cardTileHtml(card, options = {}) {
             <div class="card-info">
                 <div class="card-name">${escapeHtml(card.name)}</div>
                 <div class="card-set">${escapeHtml(card.set)}</div>
-                <div class="card-footer">
-                    <div class="card-price-group">
-                        <div class="card-price" data-price-for="${cardId}">${formatCardPrice(card, price)}</div>
-                        ${gradingPrice ? `<span class="card-grading-price">G ${formatEur(gradingPrice.value)}</span>` : ''}
+                <div class="card-price-area">
+                    <div class="card-footer">
+                        <div class="card-price${rawPriceClass}" data-price-for="${cardId}" title="${escapeHtml(rawPriceExact)}">${escapeHtml(rawPriceText)}</div>
+                        <span class="card-flag" title="${escapeHtml(languageLabel(card.language))}">${languageFlag(card.language)}</span>
                     </div>
-                    <span class="card-flag" title="${escapeHtml(languageLabel(card.language))}">${languageFlag(card.language)}</span>
+                    ${gradingPrice ? `<div class="card-grading-row"><span class="card-grading-price" title="${escapeHtml(gradingPriceExact)}">${escapeHtml(gradingPriceText)}</span></div>` : ''}
                 </div>
             </div>
             ${reorder ? `
@@ -6193,7 +6230,13 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
     updatedKeys.forEach(key => {
         cardNodesFor(cardId, key).forEach(node => {
             const priceNode = node.querySelector('.card-price');
-            if (priceNode) priceNode.innerText = formatCardPrice(updatedCard, price);
+            if (priceNode) {
+                const priceText = formatCardTilePrice(updatedCard, price);
+                priceNode.innerText = priceText;
+                priceNode.title = formatCardPrice(updatedCard, price);
+                priceNode.classList.toggle('price-long', priceText.length > 11 && priceText.length <= 14);
+                priceNode.classList.toggle('price-xlong', priceText.length > 14);
+            }
             node.classList.toggle('glow', state.settings.glowEffect && isHighValue(updatedCard));
         });
     });

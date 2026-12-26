@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1] - 2026-12-26
+
+- **Cenovka karty s overeným gradingom:** surová cena je hlavná (zelená) a cena overeného gradingu je v samostatnom ľalovom štítku na druhom riadku pod ňou (`G 393,72 €`). Ceny sa už nezalamujú cez viac riadkov a stupeň `G 7,6` ostáva v odznaku na obrázku.
+- **Veľké sumy:** do 100 000 € presná cena s nezlomiteľnými medzerami (`99 999,99 €`), od 100 000 € kompaktný zápis (`123 tis. €`), od 1 000 000 € (`1,23 mil. €`). Presná suma je vždy v tooltipe a v detaile karty; dlhšie hodnoty automaticky mierne zmenšia písmo.
+- **Zarovnané spodné gradienty:** karty v jednom rade sú rovnako vysoké a `.card-info` sa roztiahne po celú zostávajúcu výšku karty, takže tmavé gradientové podfarbenie na spodku je pri susedných kartách zarovnané (aj keď má jedna z nich gradingový riadok navyše). Surové ceny sú na rovnakej linke.
+- Testy: 108 Flutter testov, nový grading-price browser test 13/13 (zarovnanie výšok, gradientov, veľké sumy, kompaktný zápis), deck builder 52/52, ostatné browser testy 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský; `flutter analyze` bez chýb/varovaní.
+
 ## [0.9.0] - 2026-12-26
 
 - **Zarovnanie deck toolbaru:** tlačidlo **+ Zostaviť deck** už nie je posunuté nižšie — všetky tri prvky (výber decku, Zostaviť deck, ⋯) majú rovnakú výšku 40 px a sú vertikálne zarovnané.

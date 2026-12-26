@@ -604,6 +604,8 @@
             transition: transform 0.16s;
             border: 1px solid var(--border);
             position: relative;
+            display: flex;
+            flex-direction: column;
         }
 
         .card-item:active {
@@ -652,6 +654,10 @@
 
         .card-info {
             padding: 10px;
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-width: 0;
         }
 
         .card-name {
@@ -672,10 +678,47 @@
             margin-bottom: 6px;
         }
 
+        .card-price-area {
+            min-width: 0;
+        }
+
         .card-price {
-            font-size: 0.9rem;
-            font-weight: 700;
+            flex: 1 1 auto;
+            min-width: 0;
+            font-size: 0.95rem;
+            font-weight: 800;
+            line-height: 1.2;
             color: var(--success);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-price.price-long { font-size: 0.84rem; }
+        .card-price.price-xlong { font-size: 0.74rem; }
+
+        .card-grading-row {
+            margin-top: 5px;
+            min-width: 0;
+        }
+
+        .card-grading-price {
+            display: inline-block;
+            max-width: 100%;
+            background: rgba(88, 28, 135, 0.86);
+            border: 1px solid rgba(216, 180, 254, 0.55);
+            color: #f3e8ff;
+            border-radius: 999px;
+            padding: 2px 7px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            line-height: 1.25;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
         }
 
         .card-footer {
@@ -683,6 +726,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 6px;
+            min-width: 0;
         }
 
         .card-flag {
@@ -6004,7 +6048,7 @@
             </div>
 
             <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.9.0</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.1</span></p>
         </div>
     </div>
 
