@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.5",
+    "date": "2026-12-27",
+    "changes": [
+      "Badge hry na vlastnom vycentrovanom riadku: v pickeri balíkov a deckov je POKÉMON / MTG / MIX teraz v samostatnom riadku pod počtom kariet, vycentrovaný. Meno balíka má rezervovanú výšku na 2 riadky a meta riadok obsahuje len počet (+ Aktuálny), takže karty v pickeri sú rovnako vysoké a zarovnané aj pri rôzne dlhých názvoch a 555 kariet.",
+      "Skener: odstránený text „Drž kartu v rámiku“, ktorý sa prekrýval s herným štítkom a cieľom skenovania. Pri rámiku ostáva len štítok → Balík: <názov> (a po pridaní karty jej potvrdenie).",
+      "Testy: 116 Flutter testov, 36/36 browser testov opráv, 47/47 Pokémon deck, 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský, 52/52 MTG deck builder, 13/13 grading ceny; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.4",
     "date": "2026-12-27",
     "changes": [

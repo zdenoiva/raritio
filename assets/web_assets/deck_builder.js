@@ -2576,8 +2576,8 @@ function renderDeckPicker() {
                 <div class="binder-card-meta">
                     <span class="binder-card-count">${stats.count}/${isPokemon ? POKEMON_DECK_FORMAT.deckSize : stats.format.deckSize} kariet</span>
                     ${isCurrent ? '<span class="binder-current-badge">Aktuálny</span>' : ''}
-                    <span class="binder-card-game">${gameIdentityTagHtml(game)}</span>
                 </div>
+                <div class="binder-card-game-row">${gameIdentityTagHtml(game)}</div>
                 <div class="deck-picker-tags">
                     ${tags}
                 </div>

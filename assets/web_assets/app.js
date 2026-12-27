@@ -2689,7 +2689,7 @@ function renderBinderPicker() {
         const count = binderCardCount(binder);
         const total = binderTotalValue(binder);
         const game = cardsGameMix(binder.cards);
-        const gameBadge = game ? `<span class="binder-card-game">${gameIdentityTagHtml(game)}</span>` : '';
+        const gameBadge = game ? gameIdentityTagHtml(game) : '';
 
         return `
             <div class="binder-card game-card ${game ? `game-${game}` : ''} ${isCurrent ? 'active' : ''}"
@@ -2708,8 +2708,8 @@ function renderBinderPicker() {
                 <div class="binder-card-meta">
                     <span class="binder-card-count">${count} ${cardCountLabel(count)}</span>
                     ${isCurrent ? '<span class="binder-current-badge">Aktuálny</span>' : ''}
-                    ${gameBadge}
                 </div>
+                <div class="binder-card-game-row">${gameBadge}</div>
                 <div class="binder-card-stack">${renderBinderStack(binder)}</div>
                 <div class="binder-card-total">${formatEur(total)}</div>
             </div>

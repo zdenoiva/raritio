@@ -1190,23 +1190,12 @@ class _CameraScreenState extends State<CameraScreen>
           ),
         ),
         Positioned(
-          top: frameRect.top - 98,
+          top: frameRect.top - 68,
           left: 20,
           right: 20,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Drž kartu v rámiku',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  shadows: [Shadow(color: Colors.black87, blurRadius: 10)],
-                ),
-              ),
-              const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

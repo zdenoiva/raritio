@@ -1045,10 +1045,23 @@
             min-height: 18px;
         }
         .binder-card-meta .binder-card-count { flex: 0 0 auto; white-space: nowrap; }
-        .binder-card-meta .binder-card-game { margin-left: auto; }
-        .binder-card-meta .binder-card-game .game-badge { padding: 2px 6px; font-size: 0.54rem; gap: 3px; }
-        .binder-card-meta .binder-card-game .game-badge-icon svg { width: 9px; height: 9px; }
-        .binder-card-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; word-break: break-word; }
+        .binder-card-game-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 22px;
+            margin-top: 5px;
+        }
+        .binder-card-game-row .game-badge { padding: 2px 8px; font-size: 0.56rem; gap: 4px; }
+        .binder-card-game-row .game-badge-icon svg { width: 9px; height: 9px; }
+        .binder-card-name {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            white-space: normal;
+            word-break: break-word;
+            min-height: 2.5em;
+        }
 
         .binder-current-badge {
             background: rgba(59, 130, 246, 0.18);
@@ -6424,7 +6437,7 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.4</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.5</span></p>
         </div>
     </div>
 
