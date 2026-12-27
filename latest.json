@@ -1,14 +1,13 @@
 {
-  "version": "0.9.8",
-  "versionCode": 908,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.8/raritio-0.9.8.apk",
-  "sha256": "09152dbd3b0620126b832e0f7804de0ec4709a31fbb6f69a47231143cef8ef10",
-  "size": 171593733,
-  "publishedAt": "2026-12-27T18:00:51Z",
+  "version": "0.9.9",
+  "versionCode": 909,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.9/raritio-0.9.9.apk",
+  "sha256": "30450ca43dd27d8e623eb8f1f8e1293e8ab6ca35052f9fdd61c2fbab919f16b8",
+  "size": 171528441,
+  "publishedAt": "2026-12-27T18:29:57Z",
   "changelog": [
-    "**Trainer karty a veľký nápis TRAINER:** OCR často prečíta dekoratívny nadpis `TRAINER` ako `TRANER` / `TRAINFR`, ktorý parser bral ako názov karty. Teraz sa takéto varianty štítkov (TRAINER, BASIC, STAGE, ENERGY, SUPPORTER…) rozpoznajú ako výbava karty a preskočia; vyberie sa skutočný názov pod nimi (napr. `Power Spray`) vrátane zlepeného tvaru `TRANER Power Spray`.",
-    "**Okamžitý lookup aj bez čísla karty:** ak live OCR prečíta iba názov a katalóg preň má jediný printing (Power Spray → Platinum 117/127), appka ho vyhľadá hneď z prvého čítania bez čakania na číslo alebo plný fallback. Pri viacerých printingoch pokračuje výberom kandidátov.",
-    "**Žiadne falošné výsledky z vizuálneho fallbacku:** pri latinskej karte s reálnym OCR textom sa už nespúšťa kórejské/čínske OCR ani DINOv2 fallback – ten pri Power Spray vrátil nesúvisiace karty (Servine/Victini z Black Bolt). Appka teraz buď nájde správnu kartu podľa názvu, alebo ukáže neúspech namiesto nesprávnej karty; fallback ostáva len pre CJK alebo prázdne/nečitateľné OCR.",
+    "**Automatický sken používa auto-shutter v plnom rozlíšení:** live stream už slúži len na detekciu karty v zábere; keď ju zachytí, automaticky spraví ostrú fotku rovnako ako tlačidlo odfotenia a na rozpoznanie použije rovnaký plný pipeline. Odpadá pomalé a nepresné OCR zo 600 px live framu, ktoré spôsobovalo 3–4 s fázu `Rozpoznávam kartu…` a chyby typu Power Spray.",
+    "**Stabilnejší trigger:** auto-shutter počká na druhé zhodné čítanie alebo na kartu detegovanú vo viacerých framoch s platným názvom, aby fotil ustálený a zaostrený záber. Live frame ostáva len ako núdzový fallback, keď `takePicture()` zlyhá.",
     "Testy: 122 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
