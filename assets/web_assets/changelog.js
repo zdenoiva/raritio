@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.11",
+    "date": "2026-12-27",
+    "changes": [
+      "Reverse Holo / Holo podľa cien, keď TCGdex variants chýbajú: appka si prevedenia doplní aj z pricing dát – ak TCGplayer obsahuje reverse-holofoil alebo holofoil a TCGdex variants / variants_detailed ich neuvádza, variant sa pridá aj s cenou. Opravuje celý Sun & Moon base set (napr. Golbat 55/149 ako Reverse Holo, Tauros GX 100/149 ako Holo).",
+      "Výber prevedenia: Golbat 55/149 tak už ponúkne Normal aj Reverse Holo (s cenou Cardmarket/TCGplayer), namiesto iba Normal.",
+      "Testy: 124 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.10",
     "date": "2026-12-27",
     "changes": [

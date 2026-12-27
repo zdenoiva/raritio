@@ -72,4 +72,40 @@ void main() {
       0,
     );
   });
+
+  test('infers missing foil finishes from TCGplayer pricing keys', () {
+    expect(
+      tcgdexPricingFinishHints(<String, dynamic>{
+        'tcgplayer': <String, dynamic>{
+          'normal': <String, dynamic>{'marketPrice': 0.12},
+          'reverse-holofoil': <String, dynamic>{'marketPrice': 0.25},
+        },
+      }),
+      containsAll(<String>['normal', 'reverse']),
+    );
+    expect(
+      tcgdexPricingFinishHints(<String, dynamic>{
+        'tcgplayer': <String, dynamic>{
+          'holofoil': <String, dynamic>{'marketPrice': 3.33},
+        },
+      }),
+      <String>['holo'],
+    );
+    expect(
+      tcgdexPricingFinishHints(<String, dynamic>{
+        'tcgplayer': <String, dynamic>{
+          'reverse-holofoil': <String, dynamic>{'marketPrice': 0},
+          'holofoil': <String, dynamic>{'marketPrice': 0},
+        },
+      }),
+      isEmpty,
+    );
+    expect(
+      tcgdexPricingFinishHints(<String, dynamic>{
+        'tcgplayer': <String, dynamic>{'avg': 1.2, 'market': 1.1},
+      }),
+      isEmpty,
+    );
+    expect(tcgdexPricingFinishHints(<String, dynamic>{}), isEmpty);
+  });
 }

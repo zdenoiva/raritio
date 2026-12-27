@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.11] - 2026-12-27
+
+- **Reverse Holo / Holo podľa cien, keď TCGdex variants chýbajú:** appka si prevedenia doplní aj z pricing dát – ak TCGplayer obsahuje `reverse-holofoil` alebo `holofoil` a TCGdex `variants` / `variants_detailed` ich neuvádza, variant sa pridá aj s cenou. Opravuje celý Sun & Moon base set (napr. Golbat 55/149 ako Reverse Holo, Tauros GX 100/149 ako Holo).
+- **Výber prevedenia:** Golbat 55/149 tak už ponúkne Normal aj Reverse Holo (s cenou Cardmarket/TCGplayer), namiesto iba Normal.
+- Testy: 124 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.10] - 2026-12-27
 
 - **Filter podľa počtu kariet (`/203`, `/163`, …):** katalógové hľadanie teraz využíva aj celkový počet kariet v sete. Pri čísle `129/203` tak ostane iba karta zo setu s oficiálne 203 kartami (Slakoth – Evolving Skies), namiesto všetkých kariet s číslom 129 z najnovších setov; pri `113/163` sa nájde Lickitung – Battle Styles aj vtedy, keď OCR prečíta chybné číslo alebo vynechá názov. Prednosť má oficiálny počet, `total` je záložný.

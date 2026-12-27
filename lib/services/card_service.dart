@@ -130,6 +130,47 @@ double tcgdexPriceFromPricing(
   return _tcgplayerCardPrice(pricing['tcgplayer'], normalized, foil);
 }
 
+/// Finishes that are clearly present in the pricing payload even when TCGdex
+/// omits them from `variants` / `variants_detailed` (e.g. the whole Sun & Moon
+/// base set reports reverse=false despite TCGplayer having reverse-holofoil).
+List<String> tcgdexPricingFinishHints(dynamic pricing) {
+  if (pricing is! Map) return const <String>[];
+  final finishing = <String>[];
+  void add(String finish) {
+    if (!finishing.contains(finish)) finishing.add(finish);
+  }
+
+  final tcgplayer = pricing['tcgplayer'];
+  if (tcgplayer is Map) {
+    for (final entry in tcgplayer.entries) {
+      final value = entry.value;
+      if (value is! Map) continue;
+      final price = _priceNumber(
+        value['marketPrice'] ??
+            value['market'] ??
+            value['midPrice'] ??
+            value['mid'] ??
+            value['lowPrice'] ??
+            value['low'],
+      );
+      if (price <= 0) continue;
+      final key = entry.key.toString().toLowerCase();
+      if (key.contains('reverse')) {
+        add('reverse');
+      } else if (key.contains('holo') || key.contains('foil')) {
+        add('holo');
+      } else if (key == 'normal' ||
+          key.contains('nonfoil') ||
+          key.contains('non-foil')) {
+        add('normal');
+      } else if (key.contains('first') || key.contains('1st')) {
+        add('firstEdition');
+      }
+    }
+  }
+  return finishing;
+}
+
 /// Parses Scryfall `/cards/collection` records into the compact MTG metadata
 /// fields consumed by the deck builder. Kept top-level for unit tests.
 Map<String, Map<String, dynamic>> mtgCollectionInfoFromScryfall(
@@ -889,10 +930,15 @@ class CardService {
 
       final variants = card['variants'];
       final variantsDetailed = card['variants_detailed'];
-      final finishes = _finishesFromVariants(variants, variantsDetailed);
+      final pricing = card['pricing'];
+      final finishes = _finishesFromVariants(
+        variants,
+        variantsDetailed,
+        pricing,
+      );
       final imageUri = await _resolveImage(card, language);
       final availableVariants = _variantsFromDetailed(card, imageUri);
-      final legacyFinish = _primaryFinish(variants, variantsDetailed);
+      final legacyFinish = _primaryFinish(variants, variantsDetailed, pricing);
       final primaryVariant = _primaryVariant(availableVariants, legacyFinish);
       final primaryFinish =
           primaryVariant?['finish']?.toString() ?? legacyFinish;
@@ -1143,38 +1189,79 @@ class CardService {
       }
     }
 
-    if (result.isNotEmpty) return result;
-
     // Some cards only expose the simple variants flags.
-    final flags = card['variants'];
-    if (flags is Map) {
-      for (final entry in const <List<String>>[
-        ['normal', 'normal'],
-        ['reverse', 'reverse'],
-        ['holo', 'holo'],
-        ['firstEdition', 'firstEdition'],
-      ]) {
-        if (flags[entry[0]] != true) continue;
-        final finish = entry[1];
-        final price = _variantPrice(card['pricing'], finish);
-        final pricing = card['pricing'];
-        final cardmarket = pricing is Map ? pricing['cardmarket'] : null;
-        result.add(<String, dynamic>{
-          'id': 'legacy_$finish',
-          'finish': finish,
-          'label': _variantLabel(finish, const <String>[]),
-          'price': price,
-          'priceSource': price > 0 ? 'cardmarket' : '',
-          'priceCurrency': cardmarket is Map
-              ? (cardmarket['unit'] ?? 'EUR').toString()
-              : 'USD',
-          'image': baseImage,
-          'type': finish,
-          'foil': '',
-          'stamp': const <String>[],
-          'priceHistory': _variantHistory(cardmarket, finish),
-        });
+    if (result.isEmpty) {
+      final flags = card['variants'];
+      if (flags is Map) {
+        for (final entry in const <List<String>>[
+          ['normal', 'normal'],
+          ['reverse', 'reverse'],
+          ['holo', 'holo'],
+          ['firstEdition', 'firstEdition'],
+        ]) {
+          if (flags[entry[0]] != true) continue;
+          final finish = entry[1];
+          final price = _variantPrice(card['pricing'], finish);
+          final pricing = card['pricing'];
+          final cardmarket = pricing is Map ? pricing['cardmarket'] : null;
+          result.add(<String, dynamic>{
+            'id': 'legacy_$finish',
+            'finish': finish,
+            'label': _variantLabel(finish, const <String>[]),
+            'price': price,
+            'priceSource': price > 0 ? 'cardmarket' : '',
+            'priceCurrency': cardmarket is Map
+                ? (cardmarket['unit'] ?? 'EUR').toString()
+                : 'USD',
+            'image': baseImage,
+            'type': finish,
+            'foil': '',
+            'stamp': const <String>[],
+            'priceHistory': _variantHistory(cardmarket, finish),
+          });
+        }
       }
+    }
+
+    // Pricing data often knows about foil printings that TCGdex forgot to
+    // list in variants/variants_detailed (Sun & Moon base set reports
+    // reverse=false even though TCGplayer sells reverse-holofoil).
+    final pricing = card['pricing'];
+    for (final finish in tcgdexPricingFinishHints(pricing)) {
+      if (result.any((variant) => variant['finish'] == finish)) continue;
+      final price = _variantPrice(pricing, finish);
+      final cardmarket = pricing is Map ? pricing['cardmarket'] : null;
+      final tcgplayer = pricing is Map ? pricing['tcgplayer'] : null;
+      final hasCardmarketPrice =
+          cardmarket is Map &&
+          _priceFromPricing(<String, dynamic>{'cardmarket': cardmarket}) > 0 &&
+          (finish == 'normal' ||
+              _priceNumber(cardmarket['avg-holo']) > 0 ||
+              _priceNumber(cardmarket['trend-holo']) > 0 ||
+              _priceNumber(cardmarket['low-holo']) > 0 ||
+              _priceNumber(cardmarket['avg1-holo']) > 0 ||
+              _priceNumber(cardmarket['avg7-holo']) > 0 ||
+              _priceNumber(cardmarket['avg30-holo']) > 0);
+      result.add(<String, dynamic>{
+        'id': 'pricing_$finish',
+        'finish': finish,
+        'label': _variantLabel(finish, const <String>[]),
+        'price': price,
+        'priceSource': hasCardmarketPrice && price > 0
+            ? 'cardmarket'
+            : (tcgplayer is Map && price > 0 ? 'tcgplayer' : ''),
+        'priceCurrency': hasCardmarketPrice
+            ? (cardmarket['unit'] ?? 'EUR').toString()
+            : 'USD',
+        'image': baseImage,
+        'type': finish,
+        'foil': '',
+        'stamp': const <String>[],
+        'priceHistory': _variantHistory(
+          hasCardmarketPrice ? cardmarket : null,
+          finish,
+        ),
+      });
     }
     return result;
   }
@@ -1442,6 +1529,7 @@ class CardService {
   List<String> _finishesFromVariants(
     dynamic variants, [
     dynamic variantsDetailed,
+    dynamic pricing,
   ]) {
     final finishes = <String>[];
 
@@ -1476,6 +1564,10 @@ class CardService {
       if (variants['normal'] == true) finishes.add('normal');
     }
 
+    for (final finish in tcgdexPricingFinishHints(pricing)) {
+      finishes.add(finish);
+    }
+
     return finishes.toSet().toList();
   }
 
@@ -1496,8 +1588,12 @@ class CardService {
     return '';
   }
 
-  String _primaryFinish(dynamic variants, [dynamic variantsDetailed]) {
-    final finishes = _finishesFromVariants(variants, variantsDetailed);
+  String _primaryFinish(
+    dynamic variants, [
+    dynamic variantsDetailed,
+    dynamic pricing,
+  ]) {
+    final finishes = _finishesFromVariants(variants, variantsDetailed, pricing);
     for (final preferred in const [
       'rainbow',
       'gold',
