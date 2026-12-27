@@ -1037,12 +1037,18 @@
         .binder-card-meta {
             display: flex;
             align-items: center;
-            gap: 6px;
+            flex-wrap: wrap;
+            gap: 4px 6px;
             margin-top: 4px;
             font-size: 0.68rem;
             color: var(--text-muted);
             min-height: 18px;
         }
+        .binder-card-meta .binder-card-count { flex: 0 0 auto; white-space: nowrap; }
+        .binder-card-meta .binder-card-game { margin-left: auto; }
+        .binder-card-meta .binder-card-game .game-badge { padding: 2px 6px; font-size: 0.54rem; gap: 3px; }
+        .binder-card-meta .binder-card-game .game-badge-icon svg { width: 9px; height: 9px; }
+        .binder-card-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; word-break: break-word; }
 
         .binder-current-badge {
             background: rgba(59, 130, 246, 0.18);
@@ -3346,6 +3352,7 @@
             color: #93c5fd;
             font-weight: 800;
         }
+        .action-icon svg { width: 16px; height: 16px; display: block; }
 
         .action-row.danger {
             border-color: rgba(239, 68, 68, 0.28);
@@ -5916,6 +5923,87 @@
     .deck-result-row .badge-virtual, .deck-result-row .badge-commander { margin-left: 3px; }
     .deck-result-row .deck-role-note { color: var(--text-muted); }
     .deck-result-tag { display: inline-flex; gap: 3px; align-items: center; margin-left: 4px; }
+
+    /* Detail image placeholder: the thumbnail is visible instantly while the
+       high-resolution image is already prefetched/cached. */
+    .holo-card-inner .detail-image-placeholder {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        object-fit: cover;
+        border-radius: inherit;
+        filter: blur(2.5px) saturate(1.05);
+        transform: scale(1.03);
+        opacity: 0.95;
+        pointer-events: none;
+    }
+    .holo-card-inner .detail-image-main { position: relative; z-index: 1; }
+    .holo-card-inner .holo-shine,
+    .holo-card-inner .holo-grain { z-index: 2; }
+
+    /* Onboarding 0.9.4: game effects toggle + quick guide + demo binder */
+    .onboarding-game-fx-row {
+        margin-top: 10px;
+        padding: 10px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        align-items: center;
+    }
+    .onboarding-game-fx-preview {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin: 8px 0 2px;
+        transition: opacity 0.2s, filter 0.2s;
+    }
+    body:not(.game-effects) .onboarding-game-fx-preview { opacity: 0.42; filter: grayscale(1); }
+    .onboarding-guide-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 8px 0 14px;
+        max-height: 54vh;
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+    .onboarding-guide-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 11px;
+        text-align: left;
+    }
+    .onboarding-guide-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        background: rgba(59, 130, 246, 0.13);
+        border: 1px solid rgba(59, 130, 246, 0.28);
+        color: #93c5fd;
+    }
+    .onboarding-guide-card strong { display: block; color: var(--text); font-size: 0.86rem; margin-bottom: 2px; }
+    .onboarding-guide-card small { display: block; color: var(--text-muted); font-size: 0.72rem; line-height: 1.4; }
+    .onboarding-demo-row { margin-top: 10px; text-align: left; }
+
+    .binder-receive-btn {
+        margin-top: 8px;
+        background: rgba(148, 163, 184, 0.07);
+        border: 1px solid var(--border);
+        color: var(--text);
+        gap: 8px;
+    }
+    .binder-receive-btn:active { border-color: var(--primary); color: #93c5fd; }
 </style>
 </head>
 <body>
@@ -6231,19 +6319,19 @@
 
                 <label class="setting-row">
                     <span class="setting-copy">
-                        <strong>Efekt drahých kariet</strong>
-                        <small>Žiara alebo energia podľa zvolenej témy.</small>
+                        <strong>Efekty hier</strong>
+                        <small>Jemné odlíšenie MTG a Pokémona — farby, odznaky, žiara a pohyb v balíkoch, deckoch a skeneri.</small>
                     </span>
-                    <input type="checkbox" class="setting-switch" data-setting="glowEffect" onchange="toggleSetting('glowEffect', this.checked)">
+                    <input type="checkbox" class="setting-switch" data-setting="gameEffects" onchange="toggleSetting('gameEffects', this.checked)">
                     <span class="switch-track" aria-hidden="true"></span>
                 </label>
 
                 <label class="setting-row">
                     <span class="setting-copy">
-                        <strong>Efekty hier</strong>
-                        <small>Jemné odlíšenie MTG a Pokémona — farby, odznaky, žiara a pohyb v balíkoch, deckoch a skeneri. Po vypnutí vyzerá všetko ako doteraz.</small>
+                        <strong>Efekt drahých kariet</strong>
+                        <small>Žiara alebo energia podľa zvolenej témy.</small>
                     </span>
-                    <input type="checkbox" class="setting-switch" data-setting="gameEffects" onchange="toggleSetting('gameEffects', this.checked)">
+                    <input type="checkbox" class="setting-switch" data-setting="glowEffect" onchange="toggleSetting('glowEffect', this.checked)">
                     <span class="switch-track" aria-hidden="true"></span>
                 </label>
 
@@ -6308,7 +6396,6 @@
                     Nevyžaduje heslo a obnovíš ju aj na inom zariadení. Ukladá sa do
                     <strong>Downloads/Raritio</strong> a držíme maximálne 5 záloh.
                     Pri obnove sa aktuálne dáta nahradia obsahom súboru.
-                    Staršie zálohy chránené heslom fungujú ďalej.
                 </p>
                 <button class="btn-primary" onclick="backupData()">Zálohovať teraz</button>
                 <button class="btn-secondary" onclick="restoreData()">Obnoviť zo súboru</button>
@@ -6327,8 +6414,17 @@
                 </div>
             </div>
 
-            <button class="btn-secondary" onclick="startOnboarding(true)">Spustiť sprievodcu nastavením</button>
-            <p class="settings-version">Verzia <span id="app-version">0.9.3</span></p>
+            <div class="settings-section">
+                <div class="settings-section-title">Pomoc a návod</div>
+                <p class="settings-note">
+                    Krátky sprievodca skenovaním, balíkmi, deckami, zdieľaním a posielaním balíkov.
+                </p>
+                <div class="settings-action-row">
+                    <button class="btn-secondary" onclick="startOnboarding(true)">Sprievodca aplikáciou</button>
+                    <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
+                </div>
+            </div>
+            <p class="settings-version">Verzia <span id="app-version">0.9.4</span></p>
         </div>
     </div>
 
@@ -6499,6 +6595,10 @@
             </button>
             <button id="deck-create-btn" class="binder-create-btn hidden" onclick="openDeckBuilder()">
                 <span class="binder-create-plus">+</span> Zostaviť nový deck
+            </button>
+            <button id="receive-binder-btn" class="binder-create-btn binder-receive-btn" onclick="openReceiveBinder()">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+                Prijať balík
             </button>
             <div id="shared-binder-picker" class="shared-binder-picker hidden">
                 <div class="binder-picker-title shared-binder-title">Zdieľané balíky</div>

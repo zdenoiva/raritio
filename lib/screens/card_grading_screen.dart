@@ -32,6 +32,7 @@ class CardGradingScreen extends StatefulWidget {
     required this.game,
     required this.theme,
     this.gameEffects = true,
+    this.scanTarget = '',
   });
 
   final String cardId;
@@ -39,6 +40,7 @@ class CardGradingScreen extends StatefulWidget {
   final String game;
   final String theme;
   final bool gameEffects;
+  final String scanTarget;
 
   @override
   State<CardGradingScreen> createState() => _CardGradingScreenState();
@@ -91,6 +93,7 @@ class _CardGradingScreenState extends State<CardGradingScreen> {
               captureOnly: true,
               theme: widget.theme,
               gameEffects: widget.gameEffects,
+              scanTarget: widget.scanTarget,
             ),
       ),
     );

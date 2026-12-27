@@ -27,12 +27,12 @@ void main() {
       cardBottom: 0.70,
     );
     expect(prepared, isNotNull);
-    expect(prepared!.nameWidth, 1400);
-    expect(prepared.stripWidth, 1600);
+    expect(prepared!.nameWidth, 1100);
+    expect(prepared.stripWidth, 1200);
     final frame = img.decodeImage(prepared.frameJpeg);
     expect(frame, isNotNull);
     // The live frame is now a tight card crop (portrait, taller than wide).
-    expect(frame!.width, 700);
+    expect(frame!.width, 600);
     expect(frame.height, greaterThan(frame.width));
     expect(frame.getPixel(frame.width ~/ 2, frame.height ~/ 2).r, greaterThan(10));
     expect(img.decodeImage(prepared.nameJpeg), isNotNull);

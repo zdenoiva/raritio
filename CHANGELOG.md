@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.4] - 2026-12-27
+
+- **Badge hry už nezasahuje do názvu balíka:** v pickeri balíkov a deckov sa POKÉMON / MTG / MIX presunul do meta riadku pod názov. Názov má celú šírku (až 2 riadky), meta riadok sa vie zalomiť, takže sa zmestí aj `555 kariet · POKÉMON · Aktuálny`. MIX badge je kompaktnejší.
+- **Ceny balíkov už neblikajú:** počas hromadnej aktualizácie cien sa picker, súčet balíka ani prehľad nerenderujú pri každej jednej karte. Ceny kariet sa aktualizujú na mieste a po skončení celej aktualizácie sa raz prepočíta hodnota balíka a obnoví picker. Tým zmizlo blikanie kariet pri zapnutých Efektoch hier.
+- **Rýchlejšie obrázky:** detail karty dostal prednačítavanie high-res obrázka (pri zobrazení karty, stlačení dlaždice aj v rámci lazy loadu) a okamžitý low-res placeholder, kým sa načíta ostrý obrázok. Zväčšený predstih lazy načítania dlaždíc.
+- **Cieľ skenovania:** v skeneri je pri rámiku štítok `→ Balík: <názov>` s aktuálnym balíkom v Zbierke. Skenované karty sa ukladajú vždy len do balíkov v Zbierke (nikdy automaticky do decku).
+- **Poslať balík:** v Spravovať balík pribudla akcia Poslať balík — odošle kópiu celého balíka cez QR, kód, odkaz alebo Android share, prípadne ju pošle kamošom v Raritio. Kamoš dostane upozornenie, po kliknutí sa mu rovno otvorí obrazovka na prijatie a balík sa uloží ako jeho vlastný lokálny balík — bez odosielateľa, lajkov a väzby na pôvodcu. Kód je jednorazový, platí 7 dní; v pickeri je tlačidlo Prijať balík (kód / QR). **Vyžaduje SQL migráciu `supabase/2026-12-27_binder_transfer.sql`.**
+- **Sprievodca nastavením (5 krokov):** krok Vzhľad obsahuje prepínač Efekty hier s náhľadom; nový krok Ako to funguje má 5 samostatných rámikov (skenovanie a cieľ balíka, balíky/ceny, decky, zdieľanie/lajky/ponuky, posielanie balíkov). Posledný krok ostal pôvodný a pribudol len riadok Pridať demo balík (12 ukážkových Pokémon + MTG kariet ako normálny vlastný balík). V Nastaveniach pribudla sekcia Pomoc a návod so sprievodcom a pridaním demo balíka.
+- **Nastavenia:** Efekty hier sú nad Efekt drahých kariet, odstránená veta „Po vypnutí vyzerá všetko ako doteraz“ a v Záloha a obnova odstránená veta o starších zálohách chránených heslom.
+- **Oprava gyroskopu v detaile karty:** pri každom otvorení detailu sa karta kalibruje na aktuálnu polohu telefónu (aj v ľahu), takže začína vzpriamene a náklon sa počíta až od tejto polohy; v predchádzajúcej verzii sa použila stará poloha a karta hneď naskočila vychýlená.
+- **Autosken rýchlejší:** live framy sa spracúvajú v zmenšenom rozlíšení, menšie OCR pásy, súbory sa zapisujú paralelne bez fsync, spodný pás sa nečíta keď nie je karta v zábere, názvy sa porovnávajú fuzzy a stačí jedno silné čítanie s číslom, focus sa predsúva do stredu rámika a UI sa zmrazí okamžite. `Spravovať balík` má SVG ikony v štýle appky a popisy bez časti za pomlčkou.
+- **Testy:** 116 Flutter testov, 35/35 nových browser testov opráv, 47/47 Pokémon deck, 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský, 52/52 MTG deck builder, 13/13 grading ceny; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.3] - 2026-12-26
 
 - **Nové nastavenie „Efekty hier“:** jemné odlíšenie MTG a Pokémona v celej appke — v balíkoch, deckoch, hlavičkách aj skeneri. Predvolene zapnuté; po vypnutí vyzerá všetko ako predtým (žiadne nové farby, odznaky, žiara ani animácie).

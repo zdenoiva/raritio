@@ -120,6 +120,34 @@ void main() {
     expect(entries.every((entry) => !entry.isLikeGroup), isTrue);
   });
 
+  test('binder transfer notification opens as received binder', () {
+    final item = _notification(
+      type: 'binder_transfer',
+      actor: '',
+      binder: 'Pikachu balík',
+    );
+    expect(item.isBinderTransfer, isTrue);
+    expect(
+      notificationText(item),
+      'Máš prijatý balík „Pikachu balík“ — klikni a pridaj si ho medzi svoje balíky',
+    );
+    final entry = NotificationEntry(item);
+    expect(entry.subtitle, '');
+    expect(entry.title, contains('Pikachu balík'));
+    final parsed = RaritioNotification.fromRow(<String, dynamic>{
+      'notification_id': 'n9',
+      'type': 'binder_transfer',
+      'actor_id': null,
+      'actor_nickname': '',
+      'binder_name': 'Pikachu balík',
+      'transfer_token': 'ABC123DEF456',
+      'created_at': '2026-12-27T09:00:00Z',
+    });
+    expect(parsed.isBinderTransfer, isTrue);
+    expect(parsed.transferToken, 'ABC123DEF456');
+    expect(parsed.actorId, '');
+  });
+
   test('formats notification age', () {
     final now = DateTime(2026, 12, 13, 12);
     expect(notificationAge(now.subtract(const Duration(seconds: 20)), now: now), 'teraz');

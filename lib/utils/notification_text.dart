@@ -23,7 +23,11 @@ class NotificationEntry {
       : notificationText(primary);
 
   String get subtitle {
-    if (primary.isFriendRequest || primary.isFriendAccepted) return '';
+    if (primary.isFriendRequest ||
+        primary.isFriendAccepted ||
+        primary.isBinderTransfer) {
+      return '';
+    }
     return primary.binderName;
   }
 }
@@ -65,6 +69,9 @@ String notificationText(RaritioNotification item) {
         : '$actor odmietol tvoj záujem o kartu $card',
     'friend_request' => '$actor si ťa chce pridať medzi kamošov',
     'friend_accepted' => '$actor prijal tvoje pozvanie medzi kamošov',
+    'binder_transfer' => item.binderName.trim().isEmpty
+        ? 'Máš prijatý balík — klikni a pridaj si ho medzi svoje balíky'
+        : 'Máš prijatý balík „${item.binderName.trim()}“ — klikni a pridaj si ho medzi svoje balíky',
     _ => '$actor · nová udalosť',
   };
 }

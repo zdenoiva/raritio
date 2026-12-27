@@ -221,7 +221,7 @@
         <a class="btn btn-ghost" href="#funkcie">Funkcie</a>
       </div>
       <div class="meta">
-        <span class="badge" id="version">verzia 0.9.3</span>
+        <span class="badge" id="version">verzia 0.9.4</span>
         <span class="badge hidden" id="downloads">stiahnutí</span>
         <span class="gold">Prvá slovenská appka na skenovanie kariet</span>
       </div>
@@ -373,12 +373,15 @@
   const params = new URLSearchParams(window.location.search);
   const friend = (params.get('friend') || '').trim();
   const share = (params.get('share') || '').trim();
-  const code = friend || share;
+  const receive = (params.get('receive') || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+  const code = friend || share || receive;
   const appLink = friend
     ? `raritio://friend/${encodeURIComponent(friend)}`
     : share
       ? `raritio://share/${encodeURIComponent(share)}`
-      : '';
+      : receive
+        ? `raritio://receive/${encodeURIComponent(receive)}`
+        : '';
 
   const invite = document.getElementById('invite');
   const inviteTag = document.getElementById('invite-tag');
@@ -399,14 +402,33 @@
   if (code) {
     invite.classList.remove('hidden');
     inviteCode.textContent = code;
-    inviteTag.textContent = friend ? 'Kamoš' : 'Zdieľaný balík';
+    inviteTag.textContent = friend
+      ? 'Kamoš'
+      : receive
+        ? 'Prijatý balík'
+        : 'Zdieľaný balík';
     inviteTitle.textContent = friend
       ? 'Kamoš ťa pozval do Raritia'
-      : 'Kamoš ti zdieľa balík';
+      : receive
+        ? 'Kamoš ti poslal balík'
+        : 'Kamoš ti zdieľa balík';
+    if (receive) {
+      inviteNote.textContent =
+        'Po nainštalovaní sa vráť na túto stránku a klikni na „Otvoriť v Rariťiu“ — balík sa pridá medzi tvoje balíky.';
+    }
     if (appLink) {
       openApp.href = appLink;
       openApp.classList.remove('hidden');
       inviteNote.classList.remove('hidden');
+    }
+    if (receive) {
+      // Notification / message link: try to open the receive screen in the app
+      // directly. If the app is not installed the page stays with download.
+      setTimeout(() => {
+        try {
+          window.location.href = appLink;
+        } catch (_) {}
+      }, 450);
     }
   }
 

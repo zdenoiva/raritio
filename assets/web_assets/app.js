@@ -74,6 +74,9 @@ let stateHydrated = false;
 let saveTimer = null;
 let lastPriceRefresh = 0;
 let priceRefreshSilent = false;
+let priceRefreshInFlight = false;
+let priceRefreshPendingUI = false;
+let priceRefreshSafetyTimer = null;
 let priceSpinTimer = null;
 let dataBusy = false;
 let editingBinderId = null;
@@ -95,8 +98,10 @@ const priceChartingRequests = new Set();
 let holoTiltBound = false;
 let holoTiltFrame = null;
 let holoTiltBase = { beta: null, gamma: null };
-let holoLastOrientation = { beta: 0, gamma: 0, known: false };
+let holoLastOrientation = { beta: 0, gamma: 0, known: false, at: 0 };
+let holoCalibrating = false;
 let lastBinderLikesAt = {};
+let lastScanTargetName = null;
 let lastBinderLikesSignature = {};
 let finishOptionsCardId = null;
 let finishOptionsCardKey = '';
@@ -116,6 +121,7 @@ let onboardingCountry = 'SK';
 let onboardingDiscoverable = true;
 let onboardingProfile = null;
 let onboardingBinderFlow = false;
+let onboardingAddDemo = false;
 
 // --- Helpers ---
 function getCurrentBinder() {
@@ -884,10 +890,13 @@ function openShared() {
 }
 
 let notificationBannerTimer = null;
+let notificationBannerAction = null;
 
-function handleIncomingNotification(message) {
+function handleIncomingNotification(message, transferToken = '') {
     const banner = document.getElementById('notification-banner');
     const text = String(message || 'Máš nové upozornenie.');
+    const token = String(transferToken || '').trim();
+    notificationBannerAction = token ? { type: 'receive', token } : null;
     if (!banner) {
         showToast(text);
         return;
@@ -898,12 +907,20 @@ function handleIncomingNotification(message) {
     clearTimeout(notificationBannerTimer);
     notificationBannerTimer = setTimeout(() => {
         banner.style.transform = 'translateX(-50%) translateY(-160%)';
+        notificationBannerAction = null;
     }, 8000);
 }
 
 function openNotificationBanner() {
     const banner = document.getElementById('notification-banner');
     if (banner) banner.style.transform = 'translateX(-50%) translateY(-160%)';
+    const action = notificationBannerAction;
+    notificationBannerAction = null;
+    if (action && action.type === 'receive' && action.token && window.flutterBridge) {
+        closeAllModals();
+        window.flutterBridge.postMessage('openReceiveBinder:' + JSON.stringify({ token: action.token }));
+        return;
+    }
     openShared();
 }
 
@@ -945,6 +962,135 @@ function shareBinderFromActions() {
         cardCount: binderCardCount(binder),
         totalValue: binderTotalValue(binder)
     }));
+}
+
+function transferBinderSnapshot(binder) {
+    const cards = (binder && Array.isArray(binder.cards) ? binder.cards : []).map(card => {
+        let copy;
+        try {
+            copy = JSON.parse(JSON.stringify(card));
+        } catch (_) {
+            copy = { ...card };
+        }
+        copy.quantity = Math.max(1, Math.floor(Number(copy.quantity) || 1));
+        copy.priceHistory = [];
+        if (Array.isArray(copy.variants)) {
+            copy.variants = copy.variants.map(variant => ({
+                ...variant,
+                priceHistory: []
+            }));
+        }
+        // Do not send huge local base64 photos through the transfer table.
+        if (String(copy.imageUri || '').startsWith('data:')) {
+            copy.imageUri = '';
+            copy.customImage = false;
+        }
+        if (copy.grading && typeof copy.grading === 'object') {
+            const gradingCopy = { ...copy.grading };
+            delete gradingCopy.photo;
+            delete gradingCopy.frontPhoto;
+            delete gradingCopy.backPhoto;
+            delete gradingCopy.preview;
+            copy.grading = gradingCopy;
+        }
+        return copy;
+    });
+    return {
+        name: String(binder && binder.name || 'Balík'),
+        savedAt: new Date().toISOString(),
+        cards
+    };
+}
+
+function sendBinderFromActions() {
+    const binder = state.binders.find(item => item.id === binderActionsId);
+    if (!binder) return;
+    if (!window.flutterBridge) {
+        showErrorToast('Bridge nie je dostupný.');
+        return;
+    }
+    const snapshot = transferBinderSnapshot(binder);
+    window.flutterBridge.postMessage('sendBinder:' + JSON.stringify({
+        localId: binder.id,
+        name: binder.name,
+        snapshot,
+        cardCount: binderCardCount(binder),
+        totalValue: binderTotalValue(binder)
+    }));
+    closeBinderActions();
+}
+
+function openReceiveBinder() {
+    if (!window.flutterBridge) {
+        showErrorToast('Bridge nie je dostupný.');
+        return;
+    }
+    closeBinderPicker();
+    window.flutterBridge.postMessage('openReceiveBinder:' + JSON.stringify({}));
+}
+
+function receiveTransferredBinder(payload) {
+    try {
+        if (!payload || typeof payload !== 'object') return '';
+        const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
+        const snapshot = data && data.snapshot && typeof data.snapshot === 'object'
+            ? data.snapshot
+            : (data && typeof data === 'object' ? data : {});
+        const rawCards = Array.isArray(snapshot.cards) ? snapshot.cards : [];
+        const now = new Date().toISOString();
+        const cards = rawCards
+            .filter(card => card && typeof card === 'object' && card.id)
+            .map((card, index) => {
+                const normalized = normalizeCard({
+                    ...card,
+                    game: card.game || snapshot.game || 'pokemon',
+                    quantity: Math.max(1, Math.floor(Number(card.quantity) || 1)),
+                    priceHistory: [],
+                    variants: Array.isArray(card.variants)
+                        ? card.variants.map(variant => ({ ...variant, priceHistory: [] }))
+                        : [],
+                    addedAt: card.addedAt || now
+                });
+                normalized.priceHistory = [];
+                normalized.addedAt = normalized.addedAt || now;
+                normalized.lastUpdated = normalized.lastUpdated || now;
+                return normalized;
+            });
+        const baseName = String(data.name || snapshot.name || 'Prijatý balík').trim() || 'Prijatý balík';
+        const names = new Set((state.binders || []).map(binder => String(binder.name || '').toLowerCase()));
+        let name = baseName;
+        let suffix = 2;
+        while (names.has(name.toLowerCase())) {
+            name = `${baseName} (${suffix})`;
+            suffix += 1;
+        }
+        const binder = {
+            id: 'binder_' + Date.now() + '_recv',
+            name,
+            cards,
+            priceHistory: [],
+            sortMode: 'custom'
+        };
+        if (!Array.isArray(state.binders)) state.binders = [];
+        state.binders.push(binder);
+        state.currentBinderId = binder.id;
+        libraryView = 'collection';
+        reorderMode = false;
+        closeAllModals();
+        try {
+            if (typeof updateCollectionViewTabs === 'function') updateCollectionViewTabs();
+        } catch (_) {}
+        saveState();
+        renderBinderSelector();
+        renderBinder();
+        updateNav('nav-binder');
+        try { window.scrollTo(0, 0); } catch (_) {}
+        showToast(`Balík ${name} pridaný medzi tvoje balíky.`);
+        return binder.id;
+    } catch (e) {
+        console.error('receiveTransferredBinder failed', e);
+        return '';
+    }
 }
 
 function handleShareBinderResult(result) {
@@ -1361,6 +1507,7 @@ function cardTileHtml(card, options = {}) {
                 <img class="card-thumb lazy-card-img" loading="lazy" decoding="async" referrerpolicy="no-referrer"
                      src="${FALLBACK_IMAGE}"
                      data-src="${thumbnailImageSource(card.imageUri)}"
+                     data-detail-src="${imageSource(card.imageUri)}"
                      alt="${escapeHtml(card.name || '')}"
                      onerror="if(this.dataset.fallbackApplied!=='1'){this.dataset.fallbackApplied='1';this.src=FALLBACK_IMAGE;}">
                 ${binderLike && Number(binderLike.count) > 0 ? `
@@ -2477,6 +2624,17 @@ function renderBinder(preserveScroll = false) {
     restoreScroll();
 }
 
+function syncScanTarget() {
+    if (!window.flutterBridge || typeof window.flutterBridge.postMessage !== 'function') return;
+    const binder = typeof getCurrentBinder === 'function' ? getCurrentBinder() : null;
+    const name = binder ? String(binder.name || '') : '';
+    if (name === lastScanTargetName) return;
+    lastScanTargetName = name;
+    try {
+        window.flutterBridge.postMessage('setScanTarget:' + JSON.stringify({ name }));
+    } catch (_) {}
+}
+
 function renderBinderSelector() {
     const binder = getCurrentBinder();
     const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
@@ -2486,6 +2644,7 @@ function renderBinderSelector() {
             ? (deck ? deck.name : 'Decky')
             : (binder ? binder.name : 'Balíky');
     }
+    syncScanTarget();
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
     if (typeof syncPickerGameIdentity === 'function') syncPickerGameIdentity();
 
@@ -2540,16 +2699,16 @@ function renderBinderPicker() {
                  tabindex="0"
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectBinder(${jsString(binder.id)});}">
                 <div class="binder-card-top">
-                    <div class="binder-card-name">${escapeHtml(binder.name)}</div>
-                    ${gameBadge}
+                    <div class="binder-card-name" title="${escapeHtml(binder.name)}">${escapeHtml(binder.name)}</div>
                     <button class="binder-edit-btn"
                             onclick="event.stopPropagation();openRenameBinder(${jsString(binder.id)})"
                             title="Premenovať balík"
                             aria-label="Premenovať balík">✎</button>
                 </div>
                 <div class="binder-card-meta">
-                    <span>${count} ${cardCountLabel(count)}</span>
+                    <span class="binder-card-count">${count} ${cardCountLabel(count)}</span>
                     ${isCurrent ? '<span class="binder-current-badge">Aktuálny</span>' : ''}
+                    ${gameBadge}
                 </div>
                 <div class="binder-card-stack">${renderBinderStack(binder)}</div>
                 <div class="binder-card-total">${formatEur(total)}</div>
@@ -2791,6 +2950,19 @@ function renameBinderFromActions() {
     if (binderActionsId) openRenameBinder(binderActionsId);
 }
 
+function binderActionIcon(name) {
+    const icons = {
+        share: '<path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+        send: '<path d="m21 3-7.2 18-3.6-7.2L3 10.2 21 3Z"/><path d="m10.2 13.8 4.3-4.3"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        move: '<path d="M4 12h15"/><path d="m14 7 5 5-5 5"/>',
+        moveOut: '<path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/>',
+        empty: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>',
+        delete: '<path d="M6 6l12 12M18 6 6 18"/>'
+    };
+    return `<span class="action-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.share}</svg></span>`;
+}
+
 function renderBinderActions() {
     const binder = state.binders.find(item => item.id === binderActionsId);
     const container = document.getElementById('binder-actions-content');
@@ -2819,54 +2991,68 @@ function renderBinderActions() {
         <div class="settings-section">
             <div class="settings-section-title">Zdieľanie</div>
             <button class="action-row" onclick="shareBinderFromActions()">
-                <span class="action-icon">↗</span>
+                ${binderActionIcon('share')}
                 <span>
                     <strong>${binder.sharedId ? 'Spravovať zdieľanie' : 'Zdieľať balík'}</strong>
                     <small>${binder.sharedId ? 'QR kód, Android share alebo zrušenie zdieľania.' : 'Pošli balík kamošovi cez QR alebo Android share menu.'}</small>
+                </span>
+            </button>
+            <button class="action-row" onclick="sendBinderFromActions()">
+                ${binderActionIcon('send')}
+                <span>
+                    <strong>Poslať balík</strong>
+                    <small>Pošle kamošovi kópiu celého balíka bez tvojho mena. Pridá si ju medzi svoje balíky.</small>
                 </span>
             </button>
         </div>
         <div class="settings-section">
             <div class="settings-section-title">Pridať z kolekcie</div>
             <button class="action-row" onclick="addAllCardsByGame('pokemon')">
-                <span class="action-icon">＋</span>
+                ${binderActionIcon('plus')}
                 <span><strong>Pridať všetky Pokémon karty</strong><small>Skopíruje unikátne Pokémon karty z ostatných balíkov.</small></span>
             </button>
             <button class="action-row" onclick="addAllCardsByGame('mtg')">
-                <span class="action-icon">＋</span>
+                ${binderActionIcon('plus')}
                 <span><strong>Pridať všetky MTG karty</strong><small>Skopíruje unikátne MTG karty z ostatných balíkov.</small></span>
             </button>
         </div>
         <div class="settings-section">
             <div class="settings-section-title">Presunúť alebo skopírovať</div>
             <button class="action-row" onclick="openMoveCardsModal()">
-                <span class="action-icon">→</span>
+                ${binderActionIcon('move')}
                 <span><strong>Presunúť / skopírovať karty…</strong><small>Podľa hry, edície, farby, typu (napr. zelené Land, biele MTG, Pokémon Trainer) alebo textu do iného balíka.</small></span>
             </button>
         </div>
         <div class="settings-section">
             <div class="settings-section-title">Presunúť podľa typu</div>
             <button class="action-row" onclick="moveCardsByGame('pokemon')">
-                <span class="action-icon">↗</span>
+                ${binderActionIcon('moveOut')}
                 <span><strong>Presunúť Pokémon karty do nového balíka</strong><small>Vytvorí nový balík a presunie doň všetky Pokémon karty.</small></span>
             </button>
             <button class="action-row" onclick="moveCardsByGame('mtg')">
-                <span class="action-icon">↗</span>
+                ${binderActionIcon('moveOut')}
                 <span><strong>Presunúť MTG karty do nového balíka</strong><small>Vytvorí nový balík a presunie doň všetky MTG karty.</small></span>
             </button>
         </div>
         <div class="settings-section danger-section">
             <div class="settings-section-title">Nebezpečné akcie</div>
             <button class="action-row danger" onclick="emptyBinder()">
-                <span class="action-icon">⌫</span>
+                ${binderActionIcon('empty')}
                 <span><strong>Vyprázdniť balík</strong><small>Odstráni karty, ale balík zostane. Nevyužité údaje sa uvoľnia.</small></span>
             </button>
             <button class="action-row danger" onclick="deleteBinder()">
-                <span class="action-icon">✕</span>
+                ${binderActionIcon('delete')}
                 <span><strong>Zmazať balík</strong><small>Odstráni balík aj jeho karty. Nevyužité údaje sa uvoľnia.</small></span>
             </button>
         </div>
     `;
+    // Some older descriptions carried a second part after a dash; keep only
+    // the concise first part in this modal.
+    container.querySelectorAll('.action-row small').forEach(node => {
+        const text = node.textContent || '';
+        const cut = text.split(/\s+[–—-]\s+/)[0];
+        if (cut !== text) node.textContent = cut;
+    });
 }
 
 let moveCardsSourceId = '';
@@ -3765,13 +3951,23 @@ function cardVisualHtml(card) {
         glow ? 'glow' : ''
     ].filter(Boolean).join(' ');
 
+    const detailSrc = imageSource(card.imageUri);
+    const placeholderSrc = thumbnailImageSource(card.imageUri);
+    const placeholder = placeholderSrc && placeholderSrc !== detailSrc && placeholderSrc !== FALLBACK_IMAGE
+        ? `<img class="detail-image-placeholder" src="${placeholderSrc}" alt="" aria-hidden="true"
+                 decoding="async" referrerpolicy="no-referrer"
+                 onerror="this.style.display='none'">`
+        : '';
+
     return `
         <div class="detail-visual">
             <div class="${classes}" data-holo-card>
-                <div class="holo-card-inner">
-                    <img src="${imageSource(card.imageUri)}"
+                <div class="holo-card-inner ${placeholder ? 'has-placeholder' : ''}">
+                    ${placeholder}
+                    <img class="detail-image-main" src="${detailSrc}"
+                         decoding="async"
                          referrerpolicy="no-referrer"
-                         onerror="this.onerror=null;this.src=FALLBACK_IMAGE;showReloadImageButton()">
+                         onerror="this.onerror=null;this.src=FALLBACK_IMAGE;this.classList.add('loaded');showReloadImageButton()">
                     <div class="holo-shine"></div>
                     <div class="holo-grain"></div>
                 </div>
@@ -3830,6 +4026,54 @@ function thumbnailImageSource(uri) {
     return imageSource(thumbnailImageUrl(uri));
 }
 
+// --- Detail image prefetch (makes opening a card feel instantaneous) ---
+const detailImageCache = new Set();
+const detailPreloadQueue = [];
+let detailPreloadActive = false;
+
+function preloadDetailImageSrc(src) {
+    const value = String(src || '').trim();
+    if (!value || value === FALLBACK_IMAGE) return;
+    if (detailImageCache.has(value)) return;
+    detailImageCache.add(value);
+    if (value.startsWith('data:')) return;
+    detailPreloadQueue.push(value);
+    scheduleDetailPreload();
+}
+
+function preloadCardDetailImage(card) {
+    if (!card || !card.imageUri) return;
+    preloadDetailImageSrc(imageSource(card.imageUri));
+}
+
+function scheduleDetailPreload() {
+    if (detailPreloadActive || detailPreloadQueue.length === 0) return;
+    const run = () => {
+        if (detailPreloadActive || detailPreloadQueue.length === 0) return;
+        const src = detailPreloadQueue.shift();
+        detailPreloadActive = true;
+        const image = new Image();
+        image.decoding = 'async';
+        image.referrerPolicy = 'no-referrer';
+        let finished = false;
+        const done = () => {
+            if (finished) return;
+            finished = true;
+            detailPreloadActive = false;
+            scheduleDetailPreload();
+        };
+        image.onload = done;
+        image.onerror = done;
+        image.src = src;
+        setTimeout(done, 5000);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 500 });
+    } else {
+        setTimeout(run, 30);
+    }
+}
+
 let cardImageObserver = null;
 
 function loadLazyCardImage(image) {
@@ -3853,9 +4097,16 @@ function setupLazyCardImages() {
         entries.forEach(entry => {
             if (!entry.isIntersecting) return;
             cardImageObserver.unobserve(entry.target);
-            loadLazyCardImage(entry.target);
+            const image = entry.target;
+            const detailSrc = image.dataset.detailSrc || '';
+            loadLazyCardImage(image);
+            if (detailSrc && detailSrc !== FALLBACK_IMAGE) {
+                const prefetch = () => preloadDetailImageSrc(detailSrc);
+                if (image.complete && image.naturalWidth > 0) prefetch();
+                else image.addEventListener('load', prefetch, { once: true });
+            }
         });
-    }, { rootMargin: '500px 0px' });
+    }, { rootMargin: '900px 0px' });
     images.forEach(image => cardImageObserver.observe(image));
 }
 
@@ -5236,49 +5487,66 @@ function applyHoloTilt(rotateX, rotateY, shineX, shineY) {
     card.style.setProperty('--my', `${shineY.toFixed(1)}%`);
 }
 
+function ensureHoloOrientationListener() {
+    if (holoTiltBound) return;
+    holoTiltBound = true;
+    window.addEventListener('deviceorientation', event => {
+        const beta = Number(event.beta) || 0;
+        const gamma = Number(event.gamma) || 0;
+        holoLastOrientation = { beta, gamma, known: true, at: Date.now() };
+
+        if (!state.settings.holoEffect) return;
+        const modal = document.getElementById('card-modal');
+        if (!modal || !modal.classList.contains('active')) return;
+
+        // Always calibrate to the phone's current pose on the first event
+        // after opening the detail. When lying down or holding the phone at
+        // an angle the card therefore starts straight, and only movement
+        // relative to that pose tilts it.
+        if (holoCalibrating || holoTiltBase.beta === null || holoTiltBase.gamma === null) {
+            holoTiltBase = { beta, gamma };
+            holoCalibrating = false;
+            applyHoloTilt(0, 0, 50, 50);
+            return;
+        }
+
+        const relativeBeta = beta - holoTiltBase.beta;
+        const relativeGamma = gamma - holoTiltBase.gamma;
+        // The card follows the phone in the opposite direction to the
+        // previous version. The highlight keeps its original response.
+        const rotateX = Math.max(-26, Math.min(26, relativeBeta / 3.1));
+        const rotateY = Math.max(-30, Math.min(30, -relativeGamma / 2.9));
+        const shineX = Math.max(0, Math.min(100, 50 + relativeGamma * 2.8));
+        const shineY = Math.max(0, Math.min(100, 50 + relativeBeta * 2.4));
+        if (holoTiltFrame) {
+            cancelAnimationFrame(holoTiltFrame);
+            holoTiltFrame = null;
+        }
+        // Apply directly: orientation events already arrive at display rate.
+        applyHoloTilt(rotateX, rotateY, shineX, shineY);
+    }, true);
+}
+
 function beginHoloTilt() {
-    // Use the phone's orientation at the moment the detail opens as the
-    // neutral position. This keeps the card centered instead of starting at
-    // maximum tilt when the phone is already held at an angle.
-    holoTiltBase = {
-        beta: holoLastOrientation.known ? holoLastOrientation.beta : null,
-        gamma: holoLastOrientation.known ? holoLastOrientation.gamma : null
-    };
+    ensureHoloOrientationListener();
+    if (holoTiltFrame) {
+        cancelAnimationFrame(holoTiltFrame);
+        holoTiltFrame = null;
+    }
+    // Recalibrate on the first orientation event of this opening instead of
+    // reusing an old pose from a previous detail view.
+    holoCalibrating = true;
+    holoTiltBase = { beta: null, gamma: null };
     applyHoloTilt(0, 0, 50, 50);
 }
 
 function resetHoloTilt() {
+    holoCalibrating = false;
     applyHoloTilt(0, 0, 50, 50);
 }
 
 function attachHoloTilt() {
-    if (!holoTiltBound) {
-        holoTiltBound = true;
-        window.addEventListener('deviceorientation', event => {
-            const beta = Number(event.beta) || 0;
-            const gamma = Number(event.gamma) || 0;
-            holoLastOrientation = { beta, gamma, known: true };
-
-            if (!state.settings.holoEffect) return;
-            const modal = document.getElementById('card-modal');
-            if (!modal || !modal.classList.contains('active')) return;
-
-            if (holoTiltBase.beta === null || holoTiltBase.gamma === null) {
-                holoTiltBase = { beta, gamma };
-            }
-
-            const relativeBeta = beta - holoTiltBase.beta;
-            const relativeGamma = gamma - holoTiltBase.gamma;
-            // The card follows the phone in the opposite direction to the
-            // previous version. The highlight keeps its original response.
-            const rotateX = Math.max(-26, Math.min(26, relativeBeta / 3.1));
-            const rotateY = Math.max(-30, Math.min(30, -relativeGamma / 2.9));
-            const shineX = Math.max(0, Math.min(100, 50 + relativeGamma * 2.8));
-            const shineY = Math.max(0, Math.min(100, 50 + relativeBeta * 2.4));
-            if (holoTiltFrame) cancelAnimationFrame(holoTiltFrame);
-            holoTiltFrame = requestAnimationFrame(() => applyHoloTilt(rotateX, rotateY, shineX, shineY));
-        }, true);
-    }
+    ensureHoloOrientationListener();
 
     const card = document.querySelector('#card-detail-content .holo-card');
     if (!card) return;
@@ -5311,6 +5579,7 @@ function showCardDetails(cardId, preserveScroll = false, entryKey = '') {
     if (!card && !entryKey) card = binder.cards.find(c => c.id === cardId);
     if (!card) card = binder.cards.find(c => c.id === cardId);
     if (!card) return;
+    preloadCardDetailImage(card);
     const cardKeyValue = cardEntryKey(card);
 
     const modal = document.getElementById('card-modal');
@@ -5775,7 +6044,7 @@ function handleSearchResults(results, usedQuery, requestId) {
             : `<span style="font-size:0.7rem;color:var(--text-muted);">detail →</span>`;
 
         div.innerHTML = `
-            <img loading="lazy" src="${thumbnailImageSource(card.imageUri)}" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">
+            <img loading="lazy" src="${thumbnailImageSource(card.imageUri)}" data-detail-src="${imageSource(card.imageUri)}" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">
             <div class="search-result-info">
                 <h4>${escapeHtml(card.name)} <span class="search-result-flag" title="${escapeHtml(languageLabel(card.language))}">${languageFlag(card.language)}</span></h4>
                 <p>${escapeHtml(subtitle)}</p>
@@ -5858,6 +6127,7 @@ function showSearchPreview(cardId) {
     const card = state.searchResults.find(c => c.id === cardId);
     if (!card) return;
 
+    preloadCardDetailImage(card);
     previewCardId = cardId;
     previewCardKey = cardEntryKey(card);
     cardModalReturnTo = 'search';
@@ -6199,6 +6469,27 @@ function handleScanResult(result) {
 }
 
 // --- Price Verification ---
+function flushPriceRefreshUI() {
+    if (priceRefreshSafetyTimer) {
+        clearTimeout(priceRefreshSafetyTimer);
+        priceRefreshSafetyTimer = null;
+    }
+    priceRefreshInFlight = false;
+    priceRefreshPendingUI = false;
+    updateBinderTotal();
+    if (document.getElementById('binder-modal').classList.contains('active')) {
+        renderBinderPicker();
+    }
+    const overviewModal = document.getElementById('overview-modal');
+    if (overviewModal && overviewModal.classList.contains('active')) {
+        renderOverview();
+    }
+    const binder = getCurrentBinder();
+    if (libraryView !== 'decks' && binder && (binder.sortMode === 'price_desc' || binder.sortMode === 'price_asc')) {
+        renderBinder(true);
+    }
+}
+
 function refreshAllPrices({ silent = false, force = false } = {}) {
     if (!window.flutterBridge) return false;
     requestExchangeRate();
@@ -6239,6 +6530,14 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
 
     if (!silent) showToast('Aktualizujem ceny...');
     priceRefreshSilent = silent;
+    priceRefreshInFlight = true;
+    priceRefreshPendingUI = false;
+    if (priceRefreshSafetyTimer) clearTimeout(priceRefreshSafetyTimer);
+    priceRefreshSafetyTimer = setTimeout(() => {
+        // If the native side never sends the finish event, show the final
+        // values eventually instead of leaving the picker stale.
+        if (priceRefreshInFlight) flushPriceRefreshUI();
+    }, 60000);
 
     uniqueCards.forEach(card => {
         window.flutterBridge.postMessage('fetchPrice:' + JSON.stringify({
@@ -6325,17 +6624,6 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
             node.classList.toggle('glow', state.settings.glowEffect && isHighValue(updatedCard));
         });
     });
-    updateBinderTotal();
-
-    if (document.getElementById('binder-modal').classList.contains('active')) {
-        renderBinderPicker();
-    }
-
-    // Keep an open overview in sync as prices arrive.
-    const overviewModal = document.getElementById('overview-modal');
-    if (overviewModal && overviewModal.classList.contains('active')) {
-        renderOverview();
-    }
 
     // Keep an open detail modal in sync without restarting its animation.
     const cardModal = document.getElementById('card-modal');
@@ -6344,8 +6632,6 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
         if (priceElement) {
             priceElement.innerText = formatCardPrice(updatedCard, price);
         }
-
-        let chartCard = updatedCard;
         if (cardModalReturnTo === 'search') {
             const index = state.searchResults.findIndex(c => c.id === cardId);
             if (index >= 0) {
@@ -6355,15 +6641,28 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
                 if (updatedCard && Array.isArray(updatedCard.priceHistory)) {
                     state.searchResults[index].priceHistory = updatedCard.priceHistory;
                 }
-                chartCard = state.searchResults[index];
                 updateSearchResultPrice(cardId, price);
             }
         }
+    }
 
-        const chartContainer = document.getElementById('price-history-container');
-        if (chartContainer && chartCard) {
-            chartContainer.innerHTML = renderPriceHistory(chartCard);
-        }
+    if (priceRefreshInFlight) {
+        // Prices are arriving card by card. Do not rerender the binder picker,
+        // totals or overview here: wait for onPriceRefreshFinished so the
+        // whole binder value changes once and the cards do not blink.
+        priceRefreshPendingUI = true;
+        return;
+    }
+
+    updateBinderTotal();
+
+    if (document.getElementById('binder-modal').classList.contains('active')) {
+        renderBinderPicker();
+    }
+
+    const overviewModal = document.getElementById('overview-modal');
+    if (overviewModal && overviewModal.classList.contains('active')) {
+        renderOverview();
     }
 }
 
@@ -6382,9 +6681,8 @@ function onPriceRefreshFinished(success = 0, failed = 0, failedCards = []) {
     if (button) button.classList.remove('spinning');
     clearTimeout(priceSpinTimer);
 
-    const binder = getCurrentBinder();
-    if (binder && (binder.sortMode === 'price_desc' || binder.sortMode === 'price_asc')) {
-        renderBinder(true);
+    if (priceRefreshInFlight || priceRefreshPendingUI) {
+        flushPriceRefreshUI();
     }
 
     const wasSilent = priceRefreshSilent;
@@ -7295,6 +7593,367 @@ function arrangeHeader() {
     metaRow.appendChild(total);
 }
 
+// --- Demo binder (sample cards for onboarding / Help) ---
+function buildDemoBinderCards() {
+    const now = new Date().toISOString();
+    const pokemon = (card) => normalizeCard({
+        game: 'pokemon',
+        language: 'en',
+        source: 'tcgdex',
+        priceSource: 'cardmarket',
+        priceCurrency: 'EUR',
+        detailsLoaded: true,
+        addedAt: now,
+        lastUpdated: now,
+        variants: [],
+        variantId: '',
+        variantLabel: '',
+        keywords: [],
+        ...card,
+        pokemonRules: {
+            category: 'Pokémon',
+            rulesLoaded: true,
+            rules: [],
+            abilities: [],
+            attacks: [],
+            weaknesses: [],
+            resistances: [],
+            ...(card.pokemonRules || {})
+        }
+    });
+    const mtg = (card) => normalizeCard({
+        game: 'mtg',
+        language: 'en',
+        source: 'scryfall',
+        priceSource: 'scryfall',
+        priceCurrency: 'EUR',
+        detailsLoaded: true,
+        rulesLoaded: true,
+        addedAt: now,
+        lastUpdated: now,
+        variants: [],
+        variantId: '',
+        variantLabel: '',
+        finishes: ['normal'],
+        finish: 'normal',
+        foil: false,
+        keywords: [],
+        legalities: { commander: 'legal' },
+        ...card
+    });
+    return [
+        pokemon({
+            id: 'sv03.5-006',
+            name: 'Charizard ex',
+            set: '151',
+            setId: 'sv03.5',
+            number: '006/165',
+            rarity: 'Double rare',
+            finish: 'holo',
+            finishes: ['holo', 'normal'],
+            foil: true,
+            variantId: 'holo',
+            variantLabel: 'Holo',
+            imageUri: 'https://assets.tcgdex.net/en/sv/sv03.5/006/high.webp',
+            currentPrice: 42.5,
+            quantity: 1,
+            cardType: 'pokemon',
+            pokemonRules: {
+                category: 'Pokémon',
+                stage: 'Stage 2',
+                hp: '330',
+                types: ['Fire'],
+                evolveFrom: 'Charmeleon',
+                attacks: [{
+                    name: 'Brave Wing',
+                    cost: ['Fire'],
+                    damage: '60+',
+                    effect: 'If this Pokémon has any damage counters on it, this attack does 100 more damage.'
+                }],
+                retreat: '2',
+                regulationMark: 'G'
+            }
+        }),
+        pokemon({
+            id: 'sv03.5-025',
+            name: 'Pikachu',
+            set: '151',
+            setId: 'sv03.5',
+            number: '025/165',
+            rarity: 'Common',
+            finish: 'normal',
+            finishes: ['normal'],
+            imageUri: 'https://assets.tcgdex.net/en/sv/sv03.5/025/high.webp',
+            currentPrice: 0.45,
+            quantity: 2,
+            cardType: 'pokemon',
+            pokemonRules: {
+                category: 'Pokémon',
+                stage: 'Basic',
+                hp: '60',
+                types: ['Lightning'],
+                attacks: [
+                    {
+                        name: 'Charge',
+                        cost: ['Lightning'],
+                        damage: '',
+                        effect: 'Search your deck for a Basic {L} Energy card and attach it to this Pokémon. Then, shuffle your deck.'
+                    },
+                    {
+                        name: 'Thunder Jolt',
+                        cost: ['Lightning', 'Colorless'],
+                        damage: '30',
+                        effect: ''
+                    }
+                ],
+                retreat: '1',
+                regulationMark: 'G'
+            }
+        }),
+        pokemon({
+            id: 'sv03.5-001',
+            name: 'Bulbasaur',
+            set: '151',
+            setId: 'sv03.5',
+            number: '001/165',
+            rarity: 'Common',
+            finish: 'reverse',
+            finishes: ['reverse', 'normal'],
+            foil: true,
+            variantId: 'reverse',
+            variantLabel: 'Reverse Holo',
+            imageUri: 'https://assets.tcgdex.net/en/sv/sv03.5/001/high.webp',
+            currentPrice: 0.8,
+            quantity: 1,
+            cardType: 'pokemon',
+            pokemonRules: {
+                category: 'Pokémon',
+                stage: 'Basic',
+                hp: '70',
+                types: ['Grass'],
+                attacks: [{
+                    name: 'Leech Seed',
+                    cost: ['Grass', 'Colorless'],
+                    damage: '20',
+                    effect: 'Heal 20 damage from this Pokémon.'
+                }],
+                retreat: '1',
+                regulationMark: 'G'
+            }
+        }),
+        pokemon({
+            id: 'sv03.5-004',
+            name: 'Charmander',
+            set: '151',
+            setId: 'sv03.5',
+            number: '004/165',
+            rarity: 'Common',
+            finish: 'normal',
+            finishes: ['normal'],
+            imageUri: 'https://assets.tcgdex.net/en/sv/sv03.5/004/high.webp',
+            currentPrice: 0.55,
+            quantity: 1,
+            cardType: 'pokemon',
+            pokemonRules: {
+                category: 'Pokémon',
+                stage: 'Basic',
+                hp: '70',
+                types: ['Fire'],
+                attacks: [{
+                    name: 'Blazing Destruction',
+                    cost: ['Fire'],
+                    damage: '',
+                    effect: 'Discard a Stadium in play.'
+                }],
+                retreat: '1',
+                regulationMark: 'G'
+            }
+        }),
+        pokemon({
+            id: 'sv02-185',
+            name: 'Iono',
+            set: 'Paldea Evolved',
+            setId: 'sv02',
+            number: '185/193',
+            rarity: 'Uncommon',
+            finish: 'normal',
+            finishes: ['normal'],
+            imageUri: 'https://assets.tcgdex.net/en/sv/sv02/185/high.webp',
+            currentPrice: 3.2,
+            quantity: 1,
+            cardType: 'trainer',
+            pokemonRules: {
+                category: 'Trainer',
+                trainerType: 'Supporter',
+                effect: 'Each player shuffles their hand and puts it on the bottom of their deck. If either player put any cards on the bottom of their deck in this way, each player draws a card for each of their remaining Prize cards.',
+                regulationMark: 'G'
+            }
+        }),
+        mtg({
+            id: 'demo-mtg-sol-ring',
+            name: 'Sol Ring',
+            set: 'Reality Fracture Commander',
+            setId: 'frc',
+            number: '21',
+            rarity: 'Uncommon',
+            imageUri: 'https://cards.scryfall.io/normal/front/8/e/8ee443cc-e17a-493b-9c93-1f9e141a30e4.jpg?1789644446',
+            currentPrice: 1.2,
+            quantity: 1,
+            manaValue: 1,
+            manaCost: '{1}',
+            typeLine: 'Artifact',
+            oracleText: '{T}: Add {C}{C}.',
+            colors: [],
+            colorIdentity: [],
+            oracleId: 'demo-sol-ring',
+            legalities: { commander: 'legal' }
+        }),
+        mtg({
+            id: 'demo-mtg-lightning-bolt',
+            name: 'Lightning Bolt',
+            set: 'Marvel Super Heroes Commander',
+            setId: 'msc',
+            number: '806',
+            rarity: 'Uncommon',
+            imageUri: 'https://cards.scryfall.io/normal/front/7/6/7673784e-db4b-43a1-8d55-1bb9fc1e284f.jpg?1783903008',
+            currentPrice: 2.1,
+            quantity: 1,
+            manaValue: 1,
+            manaCost: '{R}',
+            typeLine: 'Instant',
+            oracleText: 'Lightning Bolt deals 3 damage to any target.',
+            colors: ['R'],
+            colorIdentity: ['R'],
+            oracleId: 'demo-lightning-bolt'
+        }),
+        mtg({
+            id: 'demo-mtg-counterspell',
+            name: 'Counterspell',
+            set: 'Duskmourn: House of Horror Commander',
+            setId: 'dsc',
+            number: '114',
+            rarity: 'Uncommon',
+            imageUri: 'https://cards.scryfall.io/normal/front/4/f/4f616706-ec97-4923-bb1e-11a69fbaa1f8.jpg?1783909630',
+            currentPrice: 0.8,
+            quantity: 1,
+            manaValue: 2,
+            manaCost: '{U}{U}',
+            typeLine: 'Instant',
+            oracleText: 'Counter target spell.',
+            colors: ['U'],
+            colorIdentity: ['U'],
+            oracleId: 'demo-counterspell'
+        }),
+        mtg({
+            id: 'demo-mtg-llanowar-elves',
+            name: 'Llanowar Elves',
+            set: 'Foundations',
+            setId: 'fdn',
+            number: '227',
+            rarity: 'Common',
+            imageUri: 'https://cards.scryfall.io/normal/front/6/a/6a0b230b-d391-4998-a3f7-7b158a0ec2cd.jpg?1783909057',
+            currentPrice: 0.25,
+            quantity: 1,
+            manaValue: 1,
+            manaCost: '{G}',
+            typeLine: 'Creature — Elf Druid',
+            oracleText: '{T}: Add {G}.',
+            colors: ['G'],
+            colorIdentity: ['G'],
+            keywords: [],
+            power: '1',
+            toughness: '1',
+            oracleId: 'demo-llanowar-elves'
+        }),
+        mtg({
+            id: 'demo-mtg-serra-angel',
+            name: 'Serra Angel',
+            set: 'Foundations',
+            setId: 'fdn',
+            number: '740',
+            rarity: 'Uncommon',
+            imageUri: 'https://cards.scryfall.io/normal/front/b/8/b8c5e74c-96e7-4a1f-93b7-14d776fe4b2d.jpg?1787563091',
+            currentPrice: 0.35,
+            quantity: 1,
+            manaValue: 5,
+            manaCost: '{3}{W}{W}',
+            typeLine: 'Creature — Angel',
+            oracleText: 'Flying, vigilance',
+            colors: ['W'],
+            colorIdentity: ['W'],
+            keywords: ['Flying', 'Vigilance'],
+            power: '4',
+            toughness: '4',
+            oracleId: 'demo-serra-angel'
+        }),
+        mtg({
+            id: 'demo-mtg-shivan-dragon',
+            name: 'Shivan Dragon',
+            set: 'Foundations',
+            setId: 'fdn',
+            number: '763',
+            rarity: 'Uncommon',
+            finish: 'foil',
+            finishes: ['foil', 'normal'],
+            foil: true,
+            variantId: 'foil',
+            variantLabel: 'Foil',
+            imageUri: 'https://cards.scryfall.io/normal/front/7/0/702c4781-670b-49ae-b511-90ed119841b0.jpg?1787562519',
+            currentPrice: 0.5,
+            quantity: 1,
+            manaValue: 6,
+            manaCost: '{4}{R}{R}',
+            typeLine: 'Creature — Dragon',
+            oracleText: 'Flying\n{R}: Shivan Dragon gets +1/+0 until end of turn.',
+            colors: ['R'],
+            colorIdentity: ['R'],
+            keywords: ['Flying'],
+            power: '5',
+            toughness: '5',
+            oracleId: 'demo-shivan-dragon'
+        })
+    ];
+}
+
+function createDemoBinderObject() {
+    const names = new Set((state.binders || []).map(binder => String(binder.name || '').toLowerCase()));
+    let name = 'Demo balík';
+    let counter = 2;
+    while (names.has(name.toLowerCase())) {
+        name = `Demo balík (${counter})`;
+        counter += 1;
+    }
+    return {
+        id: 'binder_' + Date.now() + '_demo',
+        name,
+        cards: buildDemoBinderCards(),
+        priceHistory: [],
+        sortMode: 'custom'
+    };
+}
+
+function addDemoBinder({ activate = true } = {}) {
+    if (!Array.isArray(state.binders)) state.binders = [];
+    const binder = createDemoBinderObject();
+    state.binders.push(binder);
+    if (activate) state.currentBinderId = binder.id;
+    saveState();
+    return binder;
+}
+
+function addDemoBinderFromSettings() {
+    if (!stateHydrated) return;
+    const binder = addDemoBinder({ activate: true });
+    closeDataModal();
+    libraryView = 'collection';
+    if (typeof updateCollectionViewTabs === 'function') updateCollectionViewTabs();
+    renderBinderSelector();
+    renderBinder();
+    updateNav('nav-binder');
+    try { window.scrollTo(0, 0); } catch (_) {}
+    showToast(`Demo balík pridaný (${binderCardCount(binder)} kariet).`);
+}
+
 // --- First-run onboarding ---
 const ONBOARDING_COUNTRY_CODES = [
     'SK', 'CZ', 'PL', 'HU', 'AT', 'DE', 'UA', 'HR', 'SI', 'RO',
@@ -7355,6 +8014,17 @@ function onboardingDetectedCountry() {
     return 'SK';
 }
 
+function onboardingGuideIcon(name) {
+    const icons = {
+        scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M7 12h10"/>',
+        binder: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z"/><path d="M8 4v16"/><path d="M12 9h4M12 13h4"/>',
+        decks: '<rect x="5" y="4" width="11" height="16" rx="2"/><path d="M9 8h3M9 12h3"/><path d="M19 7v11a2 2 0 0 1-2 2"/>',
+        social: '<path d="M12 20s-7-4.35-7-9.5A4 4 0 0 1 12 7.5 4 4 0 0 1 19 10.5C19 15.65 12 20 12 20Z"/><path d="M8.5 12.5h7"/>',
+        send: '<path d="m21 3-7.2 18-3.6-7.2L3 10.2 21 3Z"/><path d="m10.2 13.8 4.3-4.3"/>'
+    };
+    return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.binder}</svg>`;
+}
+
 function startOnboarding(force = false) {
     const overlay = document.getElementById('onboarding-overlay');
     if (!overlay) return;
@@ -7370,15 +8040,36 @@ function startOnboarding(force = false) {
     onboardingCountry = onboardingDetectedCountry();
     onboardingDiscoverable = true;
     onboardingProfile = null;
+    onboardingAddDemo = false;
     document.body.classList.add('onboarding-open');
     overlay.classList.remove('hidden');
     renderOnboarding();
 }
 
+function onboardingToggleGameEffects(checked) {
+    state.settings.gameEffects = checked === true;
+    applySettings();
+    saveStateDebounced();
+    renderOnboarding();
+}
+
+function onboardingBackupInfoHtml() {
+    return `
+        <div class="onboarding-info-card">
+            <strong>Denná záloha je ${state.settings.autoBackup ? 'zapnutá' : 'vypnutá'}</strong>
+            <small>Bez hesla. Zálohu vie otvoriť iba Raritio, aj na inom zariadení.</small>
+        </div>
+        <div class="onboarding-info-card">
+            <strong>Aktualizácie</strong>
+            <small>Raritio skontroluje novú verziu pri štarte, maximálne raz za 24 hodín.</small>
+        </div>
+    `;
+}
+
 function renderOnboarding() {
     const overlay = document.getElementById('onboarding-overlay');
     if (!overlay || !onboardingActive) return;
-    const dots = [1, 2, 3, 4].map(step =>
+    const dots = [1, 2, 3, 4, 5].map(step =>
         `<span class="onboarding-dot ${step <= onboardingStep ? 'on' : ''}"></span>`
     ).join('');
     let body = '';
@@ -7437,8 +8128,46 @@ function renderOnboarding() {
                 <p>Predvolená je Glass. Neskôr ju môžeš zmeniť v Nastaveniach.</p>
             </div>
             <div class="onboarding-theme-grid">${themeCards}</div>
+            <div class="onboarding-toggle-row onboarding-game-fx-row">
+                <div>
+                    <strong>Efekty hier</strong>
+                    <small>Jemné odlíšenie Pokémona a MTG v balíkoch, deckoch a skeneri.</small>
+                </div>
+                <input type="checkbox" class="onboarding-switch" ${state.settings.gameEffects !== false ? 'checked' : ''}
+                       onchange="onboardingToggleGameEffects(this.checked)">
+            </div>
+            <div class="onboarding-game-fx-preview">
+                ${gameBadgeHtml('pokemon')}${gameBadgeHtml('mtg')}
+            </div>
             <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(4)">Pokračovať</button>
             <button class="onboarding-back" onclick="onboardingGo(2)">Späť</button>
+        `;
+    } else if (onboardingStep === 4) {
+        const guides = [
+            ['scan', 'Skenovanie kariet', 'Namier kartu do rámika. Pri rámiku vidíš cieľ „→ Balík: …“ a karta sa uloží do aktuálneho balíka v Zbierke.'],
+            ['binder', 'Balíky a ceny', 'Karty triediš do balíkov. Hodnota balíka sa prepočíta až po dokončení aktualizácie cien.'],
+            ['decks', 'Decky na hranie', 'MTG Casual / Commander a Pokémon Casual 60 z tvojej zbierky, s limitom ceny karty.'],
+            ['social', 'Zdieľanie, lajky a ponuky', 'Zdieľaj balíky a karty s kamošmi, lajkuj ich karty a posielaj či prijímaj ponuky.'],
+            ['send', 'Poslať balík', 'V Spravovať balík → Poslať balík pošleš kamošovi kópiu. Dostane upozornenie alebo naskenuje QR a balík si pridá ako vlastný.']
+        ];
+        body = `
+            <div class="onboarding-heading">
+                <h1>Ako to funguje</h1>
+                <p>Najdôležitejšie funkcie v skratke.</p>
+            </div>
+            <div class="onboarding-guide-list">
+                ${guides.map(([icon, title, text]) => `
+                    <div class="onboarding-guide-card">
+                        <span class="onboarding-guide-icon">${onboardingGuideIcon(icon)}</span>
+                        <div>
+                            <strong>${escapeHtml(title)}</strong>
+                            <small>${escapeHtml(text)}</small>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+            <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(5)">Pokračovať</button>
+            <button class="onboarding-back" onclick="onboardingGo(3)">Späť</button>
         `;
     } else {
         const theme = THEMES.find(item => item.id === (state.settings.theme || 'glass')) || THEMES[4];
@@ -7460,14 +8189,15 @@ function renderOnboarding() {
                 <div><span>Téma</span><strong>${escapeHtml(theme.label)}</strong></div>
                 <div><span>Friend kód</span><strong>${escapeHtml(code)}</strong></div>
             </div>
-            <div class="onboarding-info-card">
-                <strong>Denná záloha je ${state.settings.autoBackup ? 'zapnutá' : 'vypnutá'}</strong>
-                <small>Bez hesla. Zálohu vie otvoriť iba Raritio, aj na inom zariadení.</small>
-            </div>
-            <div class="onboarding-info-card">
-                <strong>Aktualizácie</strong>
-                <small>Raritio skontroluje novú verziu pri štarte, maximálne raz za 24 hodín.</small>
-            </div>
+            ${onboardingBackupInfoHtml()}
+            <label class="onboarding-toggle-row onboarding-demo-row">
+                <div>
+                    <strong>Pridať demo balík</strong>
+                    <small>Naplní nový balík ukážkovými Pokémon a MTG kartami na vyskúšanie. Kedykoľvek ho môžeš zmazať.</small>
+                </div>
+                <input type="checkbox" class="onboarding-switch" ${onboardingAddDemo ? 'checked' : ''}
+                       onchange="onboardingAddDemo=this.checked">
+            </label>
             <button class="btn-primary onboarding-main-btn" onclick="onboardingFinish(true)">Vytvoriť prvý balík</button>
             <button class="btn-secondary onboarding-main-btn" onclick="onboardingFinish(false)">Prejsť do zbierky</button>
         `;
@@ -7485,7 +8215,7 @@ function renderOnboarding() {
 }
 
 function onboardingGo(step) {
-    if (step < 1 || step > 4) return;
+    if (step < 1 || step > 5) return;
     onboardingError = '';
     onboardingStep = step;
     renderOnboarding();
@@ -7555,6 +8285,7 @@ function onboardingRestoreBackup() {
 
 function onboardingSkip() {
     onboardingActive = false;
+    onboardingAddDemo = false;
     document.body.classList.remove('onboarding-open');
     const overlay = document.getElementById('onboarding-overlay');
     if (overlay) overlay.classList.add('hidden');
@@ -7564,16 +8295,26 @@ function onboardingSkip() {
 }
 
 function onboardingFinish(createBinder) {
+    const addDemo = onboardingAddDemo;
+    onboardingAddDemo = false;
     onboardingActive = false;
     document.body.classList.remove('onboarding-open');
     const overlay = document.getElementById('onboarding-overlay');
     if (overlay) overlay.classList.add('hidden');
     state.settings.onboardingCompleted = true;
+    let demoBinder = null;
+    if (addDemo) {
+        demoBinder = createDemoBinderObject();
+        state.binders.push(demoBinder);
+        if (!createBinder) state.currentBinderId = demoBinder.id;
+    }
     saveState();
     if (createBinder) {
         setTimeout(openFirstBinderFromOnboarding, 120);
     } else {
+        renderBinderSelector();
         showBinder();
+        if (demoBinder) showToast(`Demo balík pridaný (${binderCardCount(demoBinder)} kariet).`);
     }
 }
 
@@ -7587,6 +8328,17 @@ function openFirstBinderFromOnboarding() {
 
 // --- Initialization ---
 function init() {
+    ensureHoloOrientationListener();
+    // Start fetching the high-resolution detail image as soon as a tile is
+    // pressed, so the card modal opens on an already cached image.
+    const prefetchFromTarget = event => {
+        const target = event.target && event.target.closest ? event.target.closest('.card-item, .search-result-item') : null;
+        if (!target) return;
+        const image = target.querySelector && target.querySelector('img[data-detail-src]');
+        if (image && image.dataset.detailSrc) preloadDetailImageSrc(image.dataset.detailSrc);
+    };
+    document.addEventListener('pointerdown', prefetchFromTarget, { passive: true, capture: true });
+    document.addEventListener('mouseover', prefetchFromTarget, { passive: true, capture: true });
     document.addEventListener('click', event => {
         const link = event.target.closest && event.target.closest('a[href]');
         if (!link) return;

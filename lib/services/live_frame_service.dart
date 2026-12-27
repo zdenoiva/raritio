@@ -92,7 +92,10 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
     final height = args['height'] as int;
     final rotation = ((args['rotation'] as int) % 360 + 360) % 360;
 
-    final color = _nv21ToRgb(nv21, width, height);
+    // Stream frames are only used for live hints. Converting the full
+    // 720x1280 buffer to RGB, rotating and detecting on it every frame was the
+    // main reason live scanning felt slow. Work on a compact copy instead.
+    final color = _nv21ToRgbScaled(nv21, width, height, maxSide: 720);
     final upright = rotation == 0
         ? color
         : img.copyRotate(color, angle: rotation.toDouble());
@@ -127,7 +130,7 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
       card = _cropNormalized(upright, left, top, right, bottom);
     }
     var frameImage = card;
-    final frameTarget = 700;
+    final frameTarget = 600;
     if (frameImage.width < frameTarget) {
       frameImage = img.copyResize(
         frameImage,
@@ -135,13 +138,13 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
         interpolation: img.Interpolation.cubic,
       );
     }
-    final frameJpeg = img.encodeJpg(frameImage, quality: 88);
+    final frameJpeg = img.encodeJpg(frameImage, quality: 82);
 
-    // Title sits in the top third of the card. Read only that band, upscaled
-    // generously so ML Kit gets large, clean letters (no table background).
+    // Title sits in the top third of the card. 1100 px is still ~2x the
+    // compact card crop and plenty for ML Kit, without huge JPEGs per frame.
     final nameBand = _cropNormalized(frameImage, 0.02, 0.03, 0.98, 0.32);
     var nameImage = nameBand;
-    final nameTarget = 1400;
+    final nameTarget = 1100;
     if (nameImage.width < nameTarget) {
       nameImage = img.copyResize(
         nameImage,
@@ -150,15 +153,12 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
       );
     }
     nameImage = _stretchContrast(nameImage);
-    final nameJpeg = img.encodeJpg(nameImage, quality: 92);
+    final nameJpeg = img.encodeJpg(nameImage, quality: 86);
 
     // Collector number, set code and illustrator live in the bottom edge.
-    // Read only the bottom ~15 %: the old 24 % band included rules/flavour
-    // text, which made ML Kit much slower and added noise around the tiny
-    // collector line. 1400 px wide is still >2x upscale from the card crop.
     final stripBand = _cropNormalized(frameImage, 0.02, 0.86, 0.98, 0.995);
     var stripImage = stripBand;
-    final stripTarget = 1600;
+    final stripTarget = 1200;
     if (stripImage.width < stripTarget) {
       stripImage = img.copyResize(
         stripImage,
@@ -169,7 +169,7 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
     stripImage = img.grayscale(
       img.adjustColor(stripImage, contrast: 1.4, brightness: 1.05),
     );
-    final stripJpeg = img.encodeJpg(stripImage, quality: 92);
+    final stripJpeg = img.encodeJpg(stripImage, quality: 84);
 
     return <String, dynamic>{
       'frame': frameJpeg,
@@ -186,18 +186,36 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
   }
 }
 
-/// Converts an NV21 buffer (Y plane + interleaved VU chroma) to RGB.
-img.Image _nv21ToRgb(Uint8List nv21, int width, int height) {
-  final image = img.Image(width: width, height: height, numChannels: 3);
+/// Converts an NV21 buffer (Y plane + interleaved VU chroma) to RGB while
+/// downscaling the longer side to [maxSide] pixels. Nearest-neighbour sampling
+/// is intentional: it is many times cheaper than converting the full frame and
+/// still keeps more than enough detail for the title and collector line.
+img.Image _nv21ToRgbScaled(
+  Uint8List nv21,
+  int width,
+  int height, {
+  int maxSide = 720,
+}) {
+  final scale = width > height
+      ? (width > maxSide ? maxSide / width : 1.0)
+      : (height > maxSide ? maxSide / height : 1.0);
+  final outWidth = (width * scale).round().clamp(1, width);
+  final outHeight = (height * scale).round().clamp(1, height);
+  final image = img.Image(width: outWidth, height: outHeight, numChannels: 3);
   final out = image.getBytes();
   final wh = width * height;
   if (nv21.length < wh + (wh >> 1)) {
     // Only luminance was supplied: build a grayscale RGB image.
-    for (var i = 0; i < wh; i++) {
-      final y = nv21[i];
-      out[i * 3] = y;
-      out[i * 3 + 1] = y;
-      out[i * 3 + 2] = y;
+    for (var y = 0; y < outHeight; y++) {
+      final srcY = (y / scale).floor().clamp(0, height - 1);
+      for (var x = 0; x < outWidth; x++) {
+        final srcX = (x / scale).floor().clamp(0, width - 1);
+        final value = nv21[srcY * width + srcX];
+        final o = (y * outWidth + x) * 3;
+        out[o] = value;
+        out[o + 1] = value;
+        out[o + 2] = value;
+      }
     }
     return image;
   }
@@ -212,12 +230,16 @@ img.Image _nv21ToRgb(Uint8List nv21, int width, int height) {
     gAddV[i] = (731 * d) >> 10;
     bAdd[i] = (1815 * d) >> 10;
   }
-  for (var y = 0; y < height; y++) {
-    final row = y * width;
-    final uvRow = wh + (y >> 1) * width;
-    for (var x = 0; x < width; x++) {
-      final yv = nv21[row + x];
-      final uvIdx = uvRow + (x & ~1);
+  final invScale = 1.0 / scale;
+  for (var y = 0; y < outHeight; y++) {
+    final srcY = (y * invScale).floor().clamp(0, height - 1);
+    final row = srcY * width;
+    final uvRow = wh + (srcY >> 1) * width;
+    final outRow = y * outWidth;
+    for (var x = 0; x < outWidth; x++) {
+      final srcX = (x * invScale).floor().clamp(0, width - 1);
+      final yv = nv21[row + srcX];
+      final uvIdx = uvRow + (srcX & ~1);
       final v = nv21[uvIdx];
       final u = nv21[uvIdx + 1];
       var r = yv + rAdd[v];
@@ -229,7 +251,7 @@ img.Image _nv21ToRgb(Uint8List nv21, int width, int height) {
       if (g > 255) g = 255;
       if (b < 0) b = 0;
       if (b > 255) b = 255;
-      final o = (row + x) * 3;
+      final o = (outRow + x) * 3;
       out[o] = r;
       out[o + 1] = g;
       out[o + 2] = b;

@@ -2258,10 +2258,12 @@ function syncLibraryPickerLayout() {
     const deckList = document.getElementById('deck-picker-content');
     const binderCreate = document.getElementById('binder-create-btn');
     const deckCreate = document.getElementById('deck-create-btn');
+    const receiveBinder = document.getElementById('receive-binder-btn');
     if (binderList) binderList.classList.toggle('hidden', isDecks);
     if (deckList) deckList.classList.toggle('hidden', !isDecks);
     if (binderCreate) binderCreate.classList.toggle('hidden', isDecks);
     if (deckCreate) deckCreate.classList.toggle('hidden', !isDecks);
+    if (receiveBinder) receiveBinder.classList.toggle('hidden', isDecks);
     if (isDecks) {
         const shared = document.getElementById('shared-binder-picker');
         if (shared) shared.classList.add('hidden');
@@ -2569,12 +2571,12 @@ function renderDeckPicker() {
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDeck(${jsString(deck.id)});}">
                 <div class="binder-card-top">
                     <div class="binder-card-name" title="${escapeHtml(deck.name || 'Deck')}">${escapeHtml(deck.name || 'Deck')}</div>
-                    <span class="binder-card-game">${gameIdentityTagHtml(game)}</span>
                     <button class="binder-edit-btn" onclick="event.stopPropagation();openRenameDeck(${jsString(deck.id)})" title="Premenovať deck" aria-label="Premenovať deck">✎</button>
                 </div>
                 <div class="binder-card-meta">
-                    <span>${stats.count}/${isPokemon ? POKEMON_DECK_FORMAT.deckSize : stats.format.deckSize} kariet</span>
+                    <span class="binder-card-count">${stats.count}/${isPokemon ? POKEMON_DECK_FORMAT.deckSize : stats.format.deckSize} kariet</span>
                     ${isCurrent ? '<span class="binder-current-badge">Aktuálny</span>' : ''}
+                    <span class="binder-card-game">${gameIdentityTagHtml(game)}</span>
                 </div>
                 <div class="deck-picker-tags">
                     ${tags}

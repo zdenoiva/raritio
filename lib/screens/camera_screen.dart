@@ -50,6 +50,7 @@ class CameraScreen extends StatefulWidget {
     this.captureOnly = false,
     this.theme = 'classic',
     this.gameEffects = true,
+    this.scanTarget = '',
     this.onGameChanged,
     this.onRecognize,
     this.onResolveDetails,
@@ -59,6 +60,7 @@ class CameraScreen extends StatefulWidget {
   final String initialGame;
   final String theme;
   final bool gameEffects;
+  final String scanTarget;
 
   /// Called whenever the user switches the scanned game (Pokémon / MTG), so
   /// the choice can be remembered for the next time the scanner opens.
@@ -126,6 +128,7 @@ class _CameraScreenState extends State<CameraScreen>
   final CardTextParser _liveParser = CardTextParser();
   bool _liveStreaming = false;
   bool _liveBusy = false;
+  int _lastPrefocusAt = 0;
   String? _liveHint;
   int _liveCardStreak = 0;
   final List<({String name, String number, String setCode, String language, DateTime at})>
@@ -344,6 +347,63 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (_) {}
   }
 
+  String _liveNormalizeName(String value) {
+    return value.toLowerCase().replaceAll(
+      RegExp(r'[^0-9a-z\u00c0-\u024f\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]'),
+      '',
+    );
+  }
+
+  bool _liveNamesMatch(String a, String b) {
+    final na = _liveNormalizeName(a);
+    final nb = _liveNormalizeName(b);
+    if (na.isEmpty || nb.isEmpty) return false;
+    if (na == nb) return true;
+    if (na.length >= 3 && nb.length >= 3 &&
+        (na.contains(nb) || nb.contains(na))) {
+      return true;
+    }
+    if (na.length < 5 || nb.length < 5) return false;
+    if ((na.length - nb.length).abs() > 1) return false;
+    var i = 0;
+    var j = 0;
+    var edits = 0;
+    while (i < na.length && j < nb.length) {
+      if (na.codeUnitAt(i) == nb.codeUnitAt(j)) {
+        i++;
+        j++;
+        continue;
+      }
+      edits++;
+      if (edits > 1) return false;
+      if (na.length > nb.length) {
+        i++;
+      } else if (nb.length > na.length) {
+        j++;
+      } else {
+        i++;
+        j++;
+      }
+    }
+    if (i < na.length || j < nb.length) edits++;
+    return edits <= 1;
+  }
+
+  void _prefocusLive(CameraController controller) {
+    if (!controller.value.isInitialized) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _lastPrefocusAt < 2500) return;
+    _lastPrefocusAt = now;
+    unawaited(() async {
+      try {
+        await controller.setFocusPoint(const Offset(0.5, 0.5));
+        await controller.setFocusMode(FocusMode.auto);
+      } catch (_) {
+        // Focus point is best-effort while the image stream is running.
+      }
+    }());
+  }
+
   void _onLiveImage(CameraImage image) {
     if (!_liveStreaming ||
         _liveBusy ||
@@ -451,6 +511,7 @@ class _CameraScreenState extends State<CameraScreen>
           ? _liveCardStreak + 1
           : 0;
 
+      if (prepared.cardDetected) _prefocusLive(controller);
       var dir = _liveTempDir;
       if (dir == null) {
         dir = await getTemporaryDirectory();
@@ -460,18 +521,22 @@ class _CameraScreenState extends State<CameraScreen>
       }
       final nameFile = _liveNameFile!;
       final stripFile = _liveStripFile!;
-      // Write both bands, then read the title and the bottom collector line
-      // concurrently with separate recognizers. Previously the strip OCR ran
-      // only after the title OCR finished, which made the number feel slow.
-      await nameFile.writeAsBytes(prepared.nameJpeg, flush: true);
-      await stripFile.writeAsBytes(prepared.stripJpeg, flush: true);
+      // Write files concurrently and without fsync (flush: true made every
+      // live frame wait for slow storage I/O). The strip OCR is skipped when
+      // no card is detected yet, saving half of the OCR work on empty frames.
+      final readStrip = prepared.cardDetected || _liveCardStreak > 0;
+      final writes = <Future<File>>[nameFile.writeAsBytes(prepared.nameJpeg)];
+      if (readStrip) writes.add(stripFile.writeAsBytes(prepared.stripJpeg));
+      await Future.wait(writes);
 
       final nameFuture = _liveOcr.scanName(
         nameFile,
         imageWidth: prepared.nameWidth.toDouble(),
         imageHeight: prepared.nameHeight.toDouble(),
       );
-      final stripFuture = _liveStripOcr.scanText(stripFile);
+      final stripFuture = readStrip
+          ? _liveStripOcr.scanText(stripFile)
+          : Future<String>.value('');
       final nameResult = await nameFuture;
       final name = (nameResult?.name ?? '').trim();
       if (name.isEmpty) {
@@ -480,7 +545,7 @@ class _CameraScreenState extends State<CameraScreen>
         // The card is physically in frame but live OCR only saw artwork /
         // noise. Capture a still and let the full-resolution pipeline read
         // the title and number instead of waiting forever.
-        if (_liveCardStreak >= 4 &&
+        if (_liveCardStreak >= 3 &&
             _liveStreaming &&
             !_processing &&
             !_resultVisible) {
@@ -514,7 +579,9 @@ class _CameraScreenState extends State<CameraScreen>
           standalone?.setCode ??
           mtgInfo?.setCode ??
           '';
-      final hint = number.isNotEmpty ? '$name • $number' : name;
+      final hint = number.isNotEmpty
+          ? 'Overujem… $name • $number'
+          : 'Overujem… $name';
       if (hint != _liveHint) setState(() => _liveHint = hint);
 
       // OCR on stream frames flickers between a clean title and noise (for
@@ -537,14 +604,18 @@ class _CameraScreenState extends State<CameraScreen>
       ));
       if (_liveReadings.length > 6) _liveReadings.removeAt(0);
 
-      String bestKey = '';
+      String bestName = '';
       var bestCount = 0;
       var bestHasNumber = false;
       var bestAt = DateTime.fromMillisecondsSinceEpoch(0);
+      final seenKeys = <String>{};
       for (final reading in _liveReadings) {
-        final key = reading.name.toLowerCase();
+        final key = _liveNormalizeName(reading.name);
+        if (key.isEmpty || !seenKeys.add(key)) continue;
         final group = _liveReadings
-            .where((item) => item.name.toLowerCase() == key)
+            .where((item) =>
+                _liveNormalizeName(item.name) == key ||
+                _liveNamesMatch(item.name, reading.name))
             .toList();
         final count = group.length;
         final hasNumber = group.any((item) => item.number.isNotEmpty);
@@ -557,19 +628,24 @@ class _CameraScreenState extends State<CameraScreen>
                 ((hasNumber && !bestHasNumber) ||
                     (hasNumber == bestHasNumber && latestAt.isAfter(bestAt))));
         if (better) {
-          bestKey = key;
+          bestName = reading.name;
           bestCount = count;
           bestHasNumber = hasNumber;
           bestAt = latestAt;
         }
       }
 
-      if (bestCount >= 2 &&
+      final strongSingle = bestCount == 1 &&
+          bestHasNumber &&
+          _liveNormalizeName(bestName).length >= 3;
+      if ((bestCount >= 2 || strongSingle) &&
           _liveStreaming &&
           !_processing &&
           !_resultVisible) {
         final group = _liveReadings
-            .where((item) => item.name.toLowerCase() == bestKey)
+            .where((item) =>
+                _liveNormalizeName(item.name) == _liveNormalizeName(bestName) ||
+                _liveNamesMatch(item.name, bestName))
             .toList();
         final chosen = group.lastWhere(
           (item) => item.number.isNotEmpty,
@@ -582,7 +658,7 @@ class _CameraScreenState extends State<CameraScreen>
           setCode: chosen.setCode,
           language: chosen.language,
         );
-      } else if (_liveCardStreak >= 4 &&
+      } else if (_liveCardStreak >= 3 &&
           _liveStreaming &&
           !_processing &&
           !_resultVisible) {
@@ -618,10 +694,9 @@ class _CameraScreenState extends State<CameraScreen>
     }
     _liveReadings.clear();
     _liveCardStreak = 0;
-    await _stopLiveStream();
-    if (!mounted) return;
 
-    // Freeze immediately so the user sees that recognition started.
+    // Freeze the UI immediately so the user sees that recognition started
+    // before the camera stream is stopped and the still photo is taken.
     setState(() {
       _processing = true;
       _resultVisible = true;
@@ -637,6 +712,8 @@ class _CameraScreenState extends State<CameraScreen>
     });
     // Short haptic confirmation that the card was caught.
     unawaited(HapticFeedback.mediumImpact());
+    await _stopLiveStream();
+    if (!mounted) return;
 
     // A hardware still frame goes through autofocus/exposure and has the
     // same quality as pressing the shutter manually — stream frames alone
@@ -1113,7 +1190,7 @@ class _CameraScreenState extends State<CameraScreen>
           ),
         ),
         Positioned(
-          top: frameRect.top - 62,
+          top: frameRect.top - 98,
           left: 20,
           right: 20,
           child: Column(
@@ -1127,6 +1204,44 @@ class _CameraScreenState extends State<CameraScreen>
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   shadows: [Shadow(color: Colors.black87, blurRadius: 10)],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xCC000000),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: _neon.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.inventory_2_outlined,
+                      color: _neon,
+                      size: 13,
+                    ),
+                    const SizedBox(width: 5),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 250),
+                      child: Text(
+                        '→ Balík: ${widget.scanTarget.trim().isEmpty ? 'aktuálny balík' : widget.scanTarget.trim()}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (_lastAddedLabel != null) ...[

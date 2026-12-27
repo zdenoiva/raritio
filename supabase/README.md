@@ -49,6 +49,16 @@ krajiny doplní `country_code = 'SK'` (Slovensko). Kto nechce byť viditeľný,
 vypne si to v profile (Zdieľané → Upraviť profil). Tento blok je určený na
 jedno spustenie.
 
+## Migrácia 0.9.4 – Poslať balík
+
+Pre odosielanie kópie balíka kamošom (QR / kód / upozornenie v appke) spusti v SQL Editore:
+
+```text
+supabase/2026-12-27_binder_transfer.sql
+```
+
+Migrácia pridá tabuľku `binder_transfers`, RPC funkcie na vytvorenie, náhľad, prevzatie a odoslanie balíka kamošom a rozšíri `notifications` o typ `binder_transfer` a stĺpec `transfer_token`. Bez tejto migrácie sa „Poslať balík“ nepodarí (ostatné funkcie fungujú ďalej).
+
 ## 5. Migracia 0.6.0
 
 Pre onboarding, vyhľadávanie hráčov, odporúčania a friend requesty spusti v SQL Editore:

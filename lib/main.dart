@@ -38,6 +38,8 @@ import 'package:raritio/services/visual_match_service.dart';
 import 'package:raritio/utils/notification_text.dart';
 import 'package:raritio/utils/card_match.dart';
 import 'package:raritio/utils/url_guard.dart';
+import 'package:raritio/screens/receive_binder_screen.dart';
+import 'package:raritio/widgets/send_binder_sheet.dart';
 import 'package:raritio/widgets/share_binder_sheet.dart';
 
 Future<void> main() async {
@@ -116,7 +118,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
   String _lastScanGame = 'pokemon';
   bool _scanGameLoaded = false;
   String _appTheme = 'classic';
-bool _gameEffects = true;
+  String _scanTargetName = '';
+  bool _gameEffects = true;
   StreamSubscription<Uri>? _linkSubscription;
   String _lastHandledLink = '';
 
@@ -224,6 +227,10 @@ bool _gameEffects = true;
       unawaited(_handleSharedLikes(message));
     } else if (message.startsWith('shareBinder:')) {
       unawaited(_handleShareBinder(message));
+    } else if (message.startsWith('sendBinder:')) {
+      unawaited(_handleSendBinder(message));
+    } else if (message.startsWith('openReceiveBinder:')) {
+      unawaited(_handleOpenReceiveBinder(message));
     } else if (message.startsWith('sharedSync:')) {
       unawaited(_handleSharedSync(message));
     } else if (message.startsWith('stopShared:')) {
@@ -232,6 +239,13 @@ bool _gameEffects = true;
       unawaited(_sendExchangeRate());
     } else if (message.startsWith('fetchPublicStats:')) {
       unawaited(_handlePublicStats());
+    } else if (message.startsWith('setScanTarget:')) {
+      try {
+        final data = jsonDecode(message.substring('setScanTarget:'.length));
+        if (data is Map) {
+          _scanTargetName = (data['name'] ?? '').toString().trim();
+        }
+      } catch (_) {}
     } else if (message.startsWith('setGameEffects:')) {
       try {
         final data = jsonDecode(message.substring('setGameEffects:'.length));
@@ -323,12 +337,16 @@ bool _gameEffects = true;
       );
       if (!notify || !isNew || _sharedScreenOpen) return;
       final latest = await _sharedBinderService.getNotifications(limit: 1);
-      final text = latest.isEmpty
+      final latestItem = latest.isEmpty ? null : latest.first;
+      final text = latestItem == null
           ? 'Máš nové upozornenie v Zdieľaných.'
-          : notificationText(latest.first);
+          : notificationText(latestItem);
+      final transferToken = latestItem != null && latestItem.isBinderTransfer
+          ? latestItem.transferToken
+          : '';
       if (!mounted) return;
       await _controller.runJavaScript(
-        'handleIncomingNotification(${jsonEncode(text)})',
+        'handleIncomingNotification(${jsonEncode(text)}, ${jsonEncode(transferToken)})',
       );
     } catch (_) {
       // Polling is best effort and must never disturb the app.
@@ -708,6 +726,7 @@ bool _gameEffects = true;
             initialGame: _lastScanGame,
             theme: _appTheme,
             gameEffects: _gameEffects,
+            scanTarget: _scanTargetName,
             onGameChanged: (game) => unawaited(_rememberScanGame(game)),
             onRecognize: _recognizeScanCandidates,
             onResolveDetails: _resolveScanDetails,
@@ -1958,6 +1977,7 @@ bool _gameEffects = true;
                 captureOnly: true,
                 theme: _appTheme,
                 gameEffects: _gameEffects,
+                scanTarget: _scanTargetName,
               ),
         ),
       );
@@ -2094,6 +2114,7 @@ bool _gameEffects = true;
             game: game,
             theme: _appTheme,
             gameEffects: _gameEffects,
+            scanTarget: _scanTargetName,
           ),
         ),
       );
@@ -2208,6 +2229,7 @@ bool _gameEffects = true;
             service: _sharedBinderService,
             theme: _appTheme,
             onChanged: () => unawaited(_pollNotifications(notify: false)),
+            onImportTransfer: _importTransferredBinder,
           ),
         ),
       );
@@ -2266,6 +2288,85 @@ bool _gameEffects = true;
       if (mounted) {
         _controller.runJavaScript('handleSharedError(${jsonEncode(message)})');
       }
+    }
+  }
+
+  Future<void> _handleSendBinder(String message) async {
+    try {
+      final payload = jsonDecode(message.substring('sendBinder:'.length));
+      if (payload is! Map) return;
+      final name = (payload['name'] ?? 'Balík').toString();
+      final snapshot = payload['snapshot'] is Map
+          ? Map<String, dynamic>.from(payload['snapshot'] as Map)
+          : <String, dynamic>{};
+      final cardCount = int.tryParse(payload['cardCount']?.toString() ?? '') ?? 0;
+      final totalValue =
+          double.tryParse(payload['totalValue']?.toString() ?? '') ?? 0.0;
+      if (!mounted) return;
+      await showSendBinderSheet(
+        context,
+        name: name,
+        snapshot: snapshot,
+        cardCount: cardCount,
+        totalValue: totalValue,
+        service: _sharedBinderService,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _handleOpenReceiveBinder(String message) async {
+    var token = '';
+    try {
+      final payload = message.substring('openReceiveBinder:'.length).trim();
+      if (payload.isNotEmpty) {
+        final decoded = jsonDecode(payload);
+        if (decoded is Map) token = (decoded['token'] ?? '').toString();
+      }
+    } catch (_) {}
+    await _openReceiveBinderScreen(token: token);
+  }
+
+  Future<void> _openReceiveBinderScreen({String token = ''}) async {
+    if (!mounted) return;
+    try {
+      final result = await Navigator.push<BinderTransferPreview>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ReceiveBinderScreen(
+            service: _sharedBinderService,
+            theme: _appTheme,
+            token: token,
+            onImported: _importTransferredBinder,
+          ),
+        ),
+      );
+      if (result != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Balík ${result.name} pridaný medzi tvoje balíky.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _importTransferredBinder(BinderTransferPreview preview) async {
+    try {
+      await _controller.runJavaScript(
+        'receiveTransferredBinder(${jsonEncode({'name': preview.name, 'snapshot': preview.snapshot})})',
+      );
+    } catch (e) {
+      debugPrint('Receive binder import error: $e');
     }
   }
 
@@ -2387,6 +2488,13 @@ bool _gameEffects = true;
             ),
           ),
         );
+        return;
+      }
+
+      if (uri.host == 'receive') {
+        final token = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
+        if (token.isEmpty) return;
+        await _openReceiveBinderScreen(token: token);
         return;
       }
 

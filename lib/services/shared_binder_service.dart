@@ -210,6 +210,26 @@ class SharedBinderData {
   final Map<String, dynamic> snapshot;
 }
 
+/// Preview of a private binder transfer ("Poslať balík"). It has no sender
+/// information on purpose.
+class BinderTransferPreview {
+  const BinderTransferPreview({
+    required this.token,
+    required this.name,
+    required this.snapshot,
+    required this.cardCount,
+    required this.totalValue,
+    this.expiresAt,
+  });
+
+  final String token;
+  final String name;
+  final Map<String, dynamic> snapshot;
+  final int cardCount;
+  final double totalValue;
+  final DateTime? expiresAt;
+}
+
 class CardLike {
   const CardLike({required this.count, required this.likedByMe});
 
@@ -358,6 +378,7 @@ class RaritioNotification {
   const RaritioNotification({
     required this.id,
     required this.type,
+    this.transferToken = '',
     required this.actorId,
     required this.actorNickname,
     required this.binderId,
@@ -380,6 +401,7 @@ class RaritioNotification {
   final String cardName;
   final String interestId;
   final String body;
+  final String transferToken;
   final DateTime? createdAt;
   final DateTime? readAt;
 
@@ -390,6 +412,7 @@ class RaritioNotification {
   bool get isAnswer => type == 'interest_answer';
   bool get isFriendRequest => type == 'friend_request';
   bool get isFriendAccepted => type == 'friend_accepted';
+  bool get isBinderTransfer => type == 'binder_transfer';
 
   factory RaritioNotification.fromRow(Map<String, dynamic> row) {
     return RaritioNotification(
@@ -403,6 +426,7 @@ class RaritioNotification {
       cardName: row['card_name']?.toString() ?? '',
       interestId: row['interest_id']?.toString() ?? '',
       body: row['body']?.toString() ?? '',
+      transferToken: row['transfer_token']?.toString() ?? '',
       createdAt: DateTime.tryParse(row['created_at']?.toString() ?? ''),
       readAt: DateTime.tryParse(row['read_at']?.toString() ?? ''),
     );
@@ -1157,6 +1181,173 @@ class SharedBinderService {
     return getSharedBinder(id);
   }
 
+  static String normalizeTransferToken(String raw) {
+    return raw.replaceAll(RegExp(r'[^0-9A-Za-z]'), '').toUpperCase();
+  }
+
+  /// Accepts raw code, raritio://receive/CODE or the web ?receive=CODE link.
+  static String extractTransferToken(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty) return '';
+    final uri = Uri.tryParse(value);
+    if (uri != null && uri.hasScheme) {
+      final queryToken = uri.queryParameters['receive'] ?? '';
+      if (queryToken.trim().isNotEmpty) {
+        return normalizeTransferToken(queryToken);
+      }
+      if (uri.scheme == 'raritio' && uri.host == 'receive') {
+        if (uri.pathSegments.isNotEmpty) {
+          return normalizeTransferToken(uri.pathSegments.first);
+        }
+      }
+      if (uri.scheme == 'raritio' &&
+          uri.pathSegments.length >= 2 &&
+          uri.pathSegments.first == 'receive') {
+        return normalizeTransferToken(uri.pathSegments[1]);
+      }
+      if (uri.scheme == 'http' || uri.scheme == 'https') return '';
+    }
+    return normalizeTransferToken(value);
+  }
+
+  String _transferErrorMessage(Object error, String fallback) {
+    final text = error.toString();
+    if (text.contains('PGRST202') ||
+        text.contains('Could not find the function') ||
+        text.contains('does not exist')) {
+      return 'Posielanie balíkov ešte nie je aktivované. Spusti SQL migráciu 2026-12-27_binder_transfer.sql.';
+    }
+    if (text.contains('SNAPSHOT_TOO_LARGE')) {
+      return 'Balík je príliš veľký na poslanie (skús ho rozdeliť).';
+    }
+    if (text.contains('AUTH_REQUIRED')) {
+      return 'Chýba prihlásenie. Skontroluj pripojenie k internetu.';
+    }
+    return fallback;
+  }
+
+  BinderTransferPreview _parseTransferRow(
+    dynamic data, {
+    required String token,
+  }) {
+    Map<String, dynamic>? row;
+    if (data is List && data.isNotEmpty && data.first is Map) {
+      row = Map<String, dynamic>.from(data.first as Map);
+    } else if (data is Map) {
+      row = Map<String, dynamic>.from(data);
+    }
+    if (row == null) {
+      throw Exception('Balík sa nenašiel alebo už bol prevzatý.');
+    }
+    final snapshot = row['snapshot'] is Map
+        ? Map<String, dynamic>.from(row['snapshot'] as Map)
+        : <String, dynamic>{};
+    return BinderTransferPreview(
+      token: token,
+      name: (row['name'] ?? 'Balík').toString(),
+      snapshot: snapshot,
+      cardCount: int.tryParse(row['card_count']?.toString() ?? '') ?? 0,
+      totalValue: double.tryParse(row['total_value']?.toString() ?? '') ?? 0,
+      expiresAt: DateTime.tryParse(row['expires_at']?.toString() ?? ''),
+    );
+  }
+
+  Future<String> createBinderTransfer({
+    required String name,
+    required Map<String, dynamic> snapshot,
+    required int cardCount,
+    required double totalValue,
+  }) async {
+    await _ensureAuth();
+    try {
+      final data = await _client.rpc(
+        'create_binder_transfer',
+        params: {
+          'p_name': name.trim().isEmpty ? 'Balík' : name.trim(),
+          'p_snapshot': snapshot,
+          'p_card_count': cardCount,
+          'p_total_value': totalValue,
+        },
+      );
+      final token = normalizeTransferToken(data?.toString() ?? '');
+      if (token.isEmpty) {
+        throw Exception('Nepodarilo sa vytvoriť kód balíka.');
+      }
+      return token;
+    } catch (e) {
+      throw Exception(
+        _transferErrorMessage(e, 'Nepodarilo sa pripraviť balík na poslanie.'),
+      );
+    }
+  }
+
+  Future<BinderTransferPreview> getBinderTransfer(String token) async {
+    await _ensureAuth();
+    final clean = normalizeTransferToken(token);
+    if (clean.isEmpty) throw Exception('Chýba kód balíka.');
+    try {
+      final data = await _client.rpc(
+        'get_binder_transfer',
+        params: {'p_token': clean},
+      );
+      return _parseTransferRow(data, token: clean);
+    } catch (e) {
+      if (e.toString().contains('nenašiel') ||
+          e.toString().contains('prevzatý')) {
+        rethrow;
+      }
+      throw Exception(_transferErrorMessage(e, 'Balík sa nepodarilo načítať.'));
+    }
+  }
+
+  Future<BinderTransferPreview> claimBinderTransfer(String token) async {
+    await _ensureAuth();
+    final clean = normalizeTransferToken(token);
+    if (clean.isEmpty) throw Exception('Chýba kód balíka.');
+    try {
+      final data = await _client.rpc(
+        'claim_binder_transfer',
+        params: {'p_token': clean},
+      );
+      return _parseTransferRow(data, token: clean);
+    } catch (e) {
+      if (e.toString().contains('nenašiel') ||
+          e.toString().contains('prevzatý')) {
+        rethrow;
+      }
+      throw Exception(_transferErrorMessage(e, 'Balík sa nepodarilo prevziať.'));
+    }
+  }
+
+  Future<int> sendBinderTransferToFriends({
+    required String name,
+    required Map<String, dynamic> snapshot,
+    required int cardCount,
+    required double totalValue,
+    required List<String> friendIds,
+  }) async {
+    await _ensureAuth();
+    final ids = friendIds.where((id) => id.trim().isNotEmpty).toList();
+    if (ids.isEmpty) return 0;
+    try {
+      final data = await _client.rpc(
+        'send_binder_transfer_to_friends',
+        params: {
+          'p_name': name.trim().isEmpty ? 'Balík' : name.trim(),
+          'p_snapshot': snapshot,
+          'p_card_count': cardCount,
+          'p_total_value': totalValue,
+          'p_friend_ids': ids,
+        },
+      );
+      return int.tryParse(data?.toString() ?? '') ?? 0;
+    } catch (e) {
+      throw Exception(
+        _transferErrorMessage(e, 'Balík sa nepodarilo poslať kamošom.'),
+      );
+    }
+  }
+
   static const String webBase = 'https://zdenoiva.github.io/raritio/';
 
   String shareLink(String token) =>
@@ -1166,6 +1357,11 @@ class SharedBinderService {
       '$webBase?friend=${Uri.encodeQueryComponent(code)}';
 
   String appShareLink(String token) => 'raritio://share/$token';
+
+  String receiveLink(String token) =>
+      '$webBase?receive=${Uri.encodeQueryComponent(token)}';
+
+  String appReceiveLink(String token) => 'raritio://receive/$token';
 
   String appFriendLink(String code) => 'raritio://friend/$code';
 

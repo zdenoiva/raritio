@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:raritio/screens/interest_thread_screen.dart';
+import 'package:raritio/screens/receive_binder_screen.dart';
 import 'package:raritio/screens/shared_binder_detail_screen.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/theme/app_theme_palette.dart';
@@ -14,11 +15,13 @@ class NotificationsScreen extends StatefulWidget {
     required this.service,
     this.theme = 'classic',
     this.onChanged,
+    this.onImportTransfer,
   });
 
   final SharedBinderService service;
   final String theme;
   final VoidCallback? onChanged;
+  final ImportTransferCallback? onImportTransfer;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -83,6 +86,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _openEntry(NotificationEntry entry) async {
     final item = entry.primary;
+    if (item.isBinderTransfer) {
+      if (item.transferToken.isEmpty) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ReceiveBinderScreen(
+            service: widget.service,
+            theme: widget.theme,
+            token: item.transferToken,
+            onImported: widget.onImportTransfer,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      widget.onChanged?.call();
+      await _load();
+      return;
+    }
     if (item.isFriendRequest || item.isFriendAccepted) {
       Navigator.pop(context, 'friends');
       return;
@@ -141,6 +162,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (item.isMessage) return Icons.chat_bubble_outline_rounded;
     if (item.isAnswer) return Icons.reply_rounded;
     if (item.isFriendRequest) return Icons.person_add_alt_1_rounded;
+    if (item.isBinderTransfer) return Icons.inventory_2_outlined;
     return Icons.how_to_reg_rounded;
   }
 
@@ -245,7 +267,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
       child: Text(
-        'Lajky, záujmy o karty a správy od kamošov. Raritio neposiela push notifikácie, preto sa všetko načíta po otvorení appky.',
+        'Lajky, záujmy o karty, správy a prijaté balíky od kamošov. Raritio neposiela push notifikácie, preto sa všetko načíta po otvorení appky.',
         style: TextStyle(color: palette.muted, fontSize: 11.5, height: 1.4),
       ),
     );
