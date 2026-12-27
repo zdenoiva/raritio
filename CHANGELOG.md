@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.9] - 2026-12-27
+
+- **Automatický sken používa auto-shutter v plnom rozlíšení:** live stream už slúži len na detekciu karty v zábere; keď ju zachytí, automaticky spraví ostrú fotku rovnako ako tlačidlo odfotenia a na rozpoznanie použije rovnaký plný pipeline. Odpadá pomalé a nepresné OCR zo 600 px live framu, ktoré spôsobovalo 3–4 s fázu `Rozpoznávam kartu…` a chyby typu Power Spray.
+- **Stabilnejší trigger:** auto-shutter počká na druhé zhodné čítanie alebo na kartu detegovanú vo viacerých framoch s platným názvom, aby fotil ustálený a zaostrený záber. Live frame ostáva len ako núdzový fallback, keď `takePicture()` zlyhá.
+- Testy: 122 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.8] - 2026-12-27
 
 - **Trainer karty a veľký nápis TRAINER:** OCR často prečíta dekoratívny nadpis `TRAINER` ako `TRANER` / `TRAINFR`, ktorý parser bral ako názov karty. Teraz sa takéto varianty štítkov (TRAINER, BASIC, STAGE, ENERGY, SUPPORTER…) rozpoznajú ako výbava karty a preskočia; vyberie sa skutočný názov pod nimi (napr. `Power Spray`) vrátane zlepeného tvaru `TRANER Power Spray`.

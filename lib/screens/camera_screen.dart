@@ -655,9 +655,13 @@ class _CameraScreenState extends State<CameraScreen>
       }
 
       final bestNameLength = _liveNormalizeName(bestName).length;
+      // Wait for a second matching reading (or a detected card for two frames
+      // plus a valid name) so the auto-shutter fires on a settled, focused
+      // frame rather than on the first noisy frame when the card enters.
       final strongSingle =
           bestCount == 1 &&
-          ((bestHasNumber && bestNameLength >= 3) || bestNameLength >= 4);
+          ((bestHasNumber && bestNameLength >= 3) ||
+              (bestNameLength >= 4 && _liveCardStreak >= 2));
       if ((bestCount >= 2 || strongSingle) &&
           _liveStreaming &&
           !_processing &&
@@ -701,22 +705,6 @@ class _CameraScreenState extends State<CameraScreen>
     }
   }
 
-  bool _looksLikeStrongLiveHint(String hint) {
-    final text = hint.trim();
-    if (text.length < 4) return false;
-    final letters = text.replaceAll(
-      RegExp(r'[^A-Za-z\u00c0-\u024f\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]'),
-      '',
-    );
-    if (RegExp(r'\d').hasMatch(text)) return letters.length >= 3;
-    // Name-only hint (the tiny collector number was not read). It is still
-    // worth an immediate lookup: one-printing cards such as Trainer Power
-    // Spray resolve from the name alone; ambiguous names fall through to the
-    // full OCR path.
-    if (letters.length < 4) return false;
-    return RegExp(r"^[A-Za-zÀ-ž0-9 .'\-]+$").hasMatch(text);
-  }
-
   Future<String?> _saveLiveFrameTemporary(Uint8List frame) async {
     try {
       final dir = await getTemporaryDirectory();
@@ -728,29 +716,6 @@ class _CameraScreenState extends State<CameraScreen>
       );
       await file.writeAsBytes(frame);
       return file.path;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<ScanRecognition?> _tryQuickLive(
-    String path, {
-    required String hintText,
-    required String setCode,
-    required String language,
-  }) async {
-    final recognize = widget.onRecognize;
-    if (recognize == null) return null;
-    try {
-      return await recognize(
-        path,
-        _game,
-        tightCard: true,
-        quickOnly: true,
-        liveQuery: hintText,
-        liveSetCode: setCode,
-        liveLanguage: language,
-      );
     } catch (_) {
       return null;
     }
@@ -785,10 +750,8 @@ class _CameraScreenState extends State<CameraScreen>
     required String setCode,
     required String language,
   }) async {
-    final frame = _lastLiveFrameJpeg;
     final controller = _controller;
-    if (frame == null ||
-        controller == null ||
+    if (controller == null ||
         !controller.value.isInitialized ||
         _processing ||
         _resultVisible) {
@@ -796,15 +759,15 @@ class _CameraScreenState extends State<CameraScreen>
     }
     _liveReadings.clear();
     _liveCardStreak = 0;
-    final strongHint = _looksLikeStrongLiveHint(hintText);
 
-    // Freeze the UI immediately so the user sees that recognition started.
+    // Auto-shutter: the live stream is only used to detect that a card is in
+    // frame. Recognition itself uses the same high-resolution still photo
+    // path as the manual shutter button, which is both faster and much more
+    // accurate than running OCR on a 600 px live frame.
     setState(() {
       _processing = true;
       _resultVisible = true;
-      _processingLabel = strongHint
-          ? 'Hľadám v katalógu…'
-          : 'Rozpoznávam kartu…';
+      _processingLabel = 'Rozpoznávam kartu…';
       _adding = false;
       _addQuantity = 1;
       _resolvingDetails = false;
@@ -818,67 +781,6 @@ class _CameraScreenState extends State<CameraScreen>
     // Short haptic confirmation that the card was caught.
     unawaited(HapticFeedback.mediumImpact());
 
-    final framePath = await _saveLiveFrameTemporary(frame);
-    if (!mounted) return;
-    if (framePath != null) {
-      if (strongHint) {
-        // Fast path: live OCR already has a name + collector number, so look
-        // the card up immediately without waiting for the stream to stop or
-        // for a slow hardware still photo.
-        unawaited(_stopLiveStream());
-        final quick = await _tryQuickLive(
-          framePath,
-          hintText: hintText,
-          setCode: setCode,
-          language: language,
-        );
-        if (!mounted) return;
-        if (quick != null && quick.candidates.isNotEmpty) {
-          _applyRecognitionResult(quick, framePath, temporary: true);
-          return;
-        }
-        if (mounted) {
-          setState(() => _processingLabel = 'Rozpoznávam kartu…');
-        }
-      }
-      // The already cropped live frame (600 px wide) is enough for the full
-      // OCR pass: title, collector number, HP and attack names are readable
-      // without a separate still capture. This keeps scanning continuous and
-      // fast like a live card scanner.
-      await _recognizePath(framePath, temporary: true, tightCard: true);
-      if (!mounted) return;
-      // If motion blur / tiny text made the live frame unreadable, fall back
-      // once to a full-resolution still before showing the failure state.
-      if (_resultVisible &&
-          _selectedCandidate == null &&
-          _recognition != null) {
-        try {
-          setState(() {
-            _processing = true;
-            _resultVisible = true;
-            _processingLabel = 'Rozpoznávam kartu…';
-            _recognition = null;
-            _selectedCandidate = null;
-            _addError = null;
-          });
-          try {
-            final liveFile = File(framePath);
-            if (await liveFile.exists()) await liveFile.delete();
-          } catch (_) {}
-          final file = await controller.takePicture().timeout(
-            const Duration(seconds: 12),
-          );
-          if (!mounted) return;
-          await _recognizePath(file.path, temporary: true);
-        } catch (_) {
-          // Keep the failure sheet from the live-frame attempt.
-          if (mounted) setState(() => _processing = false);
-        }
-      }
-      return;
-    }
-
-    // Saving the live frame failed: use a hardware still frame as fallback.
     await _stopLiveStream();
     if (!mounted) return;
     try {
@@ -887,14 +789,26 @@ class _CameraScreenState extends State<CameraScreen>
       );
       if (!mounted) return;
       await _recognizePath(file.path, temporary: true);
+      return;
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _processing = false;
-        _resultVisible = false;
-      });
-      unawaited(_startLiveStream());
+      // Camera busy or capture failed: fall back to the tight live frame.
     }
+    if (!mounted) return;
+    final frame = _lastLiveFrameJpeg;
+    if (frame != null) {
+      final path = await _saveLiveFrameTemporary(frame);
+      if (!mounted) return;
+      if (path != null) {
+        await _recognizePath(path, temporary: true, tightCard: true);
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _processing = false;
+      _resultVisible = false;
+    });
+    unawaited(_startLiveStream());
   }
 
   Future<void> _recognizePath(

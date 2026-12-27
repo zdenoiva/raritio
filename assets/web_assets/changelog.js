@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.9",
+    "date": "2026-12-27",
+    "changes": [
+      "Automatický sken používa auto-shutter v plnom rozlíšení: live stream už slúži len na detekciu karty v zábere; keď ju zachytí, automaticky spraví ostrú fotku rovnako ako tlačidlo odfotenia a na rozpoznanie použije rovnaký plný pipeline. Odpadá pomalé a nepresné OCR zo 600 px live framu, ktoré spôsobovalo 3–4 s fázu Rozpoznávam kartu… a chyby typu Power Spray.",
+      "Stabilnejší trigger: auto-shutter počká na druhé zhodné čítanie alebo na kartu detegovanú vo viacerých framoch s platným názvom, aby fotil ustálený a zaostrený záber. Live frame ostáva len ako núdzový fallback, keď takePicture() zlyhá.",
+      "Testy: 122 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.8",
     "date": "2026-12-27",
     "changes": [
