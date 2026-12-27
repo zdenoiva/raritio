@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.10",
+    "date": "2026-12-27",
+    "changes": [
+      "Filter podľa počtu kariet (/203, /163, …): katalógové hľadanie teraz využíva aj celkový počet kariet v sete. Pri čísle 129/203 tak ostane iba karta zo setu s oficiálne 203 kartami (Slakoth – Evolving Skies), namiesto všetkých kariet s číslom 129 z najnovších setov; pri 113/163 sa nájde Lickitung – Battle Styles aj vtedy, keď OCR prečíta chybné číslo alebo vynechá názov. Prednosť má oficiálny počet, total je záložný.",
+      "Zhoda podľa celkového počtu je braná ako silná: ak po filtrovaní ostane jediný kandidát, ktorý sedí na meno/číslo aj počet kariet, appka ho zobrazí ako presný výsledok bez zbytočného štítku „Približná zhoda“.",
+      "Lepšie párovanie približných zhôd: equivalentPrintingScore berie do úvahy aj ilustrátora a regulation mark (E, F, …), a na porovnanie sa použije až 30 kariet rovnakého mena (predtým 16), takže sa nestratí správny printing ako Lickitung – Battle Styles.",
+      "Migrácia cache setov: existujúca staršia cache dostane počty kariet jedným /sets requestom bez zbytočného načítavania všetkých setov.",
+      "Testy: 123 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.9",
     "date": "2026-12-27",
     "changes": [

@@ -310,6 +310,36 @@ class CardService {
 
     final fromDisk = await _readSetInfoCache(language);
     if (fromDisk != null) {
+      // Migrate caches written before set card-counts were stored. One /sets
+      // request fills the counts for every set while preserving the cached
+      // release dates and abbreviations.
+      final needsCounts = fromDisk.values.any(
+        (entry) =>
+            (entry['officialCount'] ?? '').isEmpty &&
+            (entry['totalCount'] ?? '').isEmpty,
+      );
+      if (needsCounts) {
+        try {
+          final r = await _getWithRetry(
+            Uri.parse('${_apiBase(language)}/sets'),
+          );
+          if (r.statusCode == 200) {
+            final sets = jsonDecode(r.body);
+            if (sets is List) {
+              for (final set in sets) {
+                if (set is! Map) continue;
+                final id = set['id']?.toString() ?? '';
+                final entry = fromDisk[id];
+                final counts = set['cardCount'];
+                if (entry == null || counts is! Map) continue;
+                entry['officialCount'] = (counts['official'] ?? '').toString();
+                entry['totalCount'] = (counts['total'] ?? '').toString();
+              }
+            }
+          }
+        } catch (_) {}
+        unawaited(_writeSetInfoCache(language, fromDisk));
+      }
       _setInfoCaches[language] = fromDisk;
       return fromDisk;
     }
@@ -327,10 +357,17 @@ class CardService {
           final id = set['id']?.toString() ?? '';
           if (id.isEmpty) continue;
           ids.add(id);
+          final counts = set['cardCount'];
           info[id] = {
             'name': set['name']?.toString() ?? '',
             'releaseDate': '',
             'abbreviation': '',
+            'officialCount': counts is Map
+                ? (counts['official'] ?? '').toString()
+                : '',
+            'totalCount': counts is Map
+                ? (counts['total'] ?? '').toString()
+                : '',
           };
         }
         for (var i = 0; i < ids.length; i += 20) {
@@ -349,6 +386,17 @@ class CardService {
                 if (detail is! Map) return;
                 info[id]!['releaseDate'] =
                     detail['releaseDate']?.toString() ?? '';
+                final detailCounts = detail['cardCount'];
+                if (detailCounts is Map) {
+                  final official = (detailCounts['official'] ?? '').toString();
+                  final total = (detailCounts['total'] ?? '').toString();
+                  if (official.isNotEmpty) {
+                    info[id]!['officialCount'] = official;
+                  }
+                  if (total.isNotEmpty) {
+                    info[id]!['totalCount'] = total;
+                  }
+                }
                 final abbr = detail['abbreviation'];
                 if (abbr is Map) {
                   info[id]!['abbreviation'] = (abbr['official'] ?? '')
@@ -441,7 +489,11 @@ class CardService {
       final file = await _setInfoCacheFile(language);
       if (file == null) return;
       await file.writeAsString(
-        jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'sets': info}),
+        jsonEncode({
+          'v': 2,
+          'at': DateTime.now().millisecondsSinceEpoch,
+          'sets': info,
+        }),
       );
     } catch (_) {}
   }
@@ -459,6 +511,7 @@ class CardService {
     String language = 'en',
     String? setCode,
     String collectorNumber = '',
+    int? printedTotal,
   }) async {
     try {
       if (_isBackedOff(Uri.parse(_apiBase(language)))) return [];
@@ -664,6 +717,36 @@ class CardService {
 
       if (summaries.isEmpty) return [];
 
+      final setInfo = await _getSetInfo(language);
+
+      // The printed denominator (e.g. 129/203) identifies the set size. When
+      // the card title was unreadable, or the numerator was misread, prefer
+      // candidates whose set really has that many cards instead of returning
+      // every card with the same local number from the newest sets.
+      if (printedTotal != null && printedTotal > 0 && summaries.isNotEmpty) {
+        bool matchesCount(dynamic item, String field) {
+          if (item is! Map) return false;
+          final id = item['id']?.toString() ?? '';
+          final info = setInfo[_setIdFromCardId(id)];
+          if (info == null) return false;
+          return int.tryParse(info[field] ?? '') == printedTotal;
+        }
+
+        // The printed denominator is the official set size ("129/203" on
+        // Slakoth, Evolving Skies). Prefer official matches first; only if
+        // none exist fall back to the broader total count (which includes
+        // secret rares and can coincidentally match another set).
+        var matching = summaries
+            .where((item) => matchesCount(item, 'officialCount'))
+            .toList();
+        if (matching.isEmpty) {
+          matching = summaries
+              .where((item) => matchesCount(item, 'totalCount'))
+              .toList();
+        }
+        if (matching.isNotEmpty) summaries = matching;
+      }
+
       // A number-only search can return hundreds of printings. Keep the list
       // manageable and put the most recent sets first.
       if (name.isEmpty) {
@@ -679,7 +762,6 @@ class CardService {
 
       // Return every summary (no detail requests here). Full details are fetched
       // lazily when the user taps a result, so all printings are findable.
-      final setInfo = await _getSetInfo(language);
       final mapped = summaries.whereType<Map>().map((s) {
         final image = s['image'] as String?;
         final id = s['id'] as String? ?? '';
@@ -693,6 +775,8 @@ class CardService {
           'set': info?['name'] ?? setId,
           'setId': setId,
           'setRelease': info?['releaseDate'] ?? '',
+          'setOfficialCount': info?['officialCount'] ?? '',
+          'setTotalCount': info?['totalCount'] ?? '',
           'imageUri': image != null ? '$image/low.webp' : '',
           'price': 0.0,
           'rarity': '',
@@ -858,6 +942,9 @@ class CardService {
         'language': language,
         'set': card['set']?['name'] ?? '',
         'setId': card['set']?['id'] ?? '',
+        'setOfficialCount': (card['set']?['cardCount']?['official'] ?? '')
+            .toString(),
+        'setTotalCount': (card['set']?['cardCount']?['total'] ?? '').toString(),
         'imageUri': primaryImage.isNotEmpty ? primaryImage : imageUri,
         'price': price,
         'priceSource': priceSource,

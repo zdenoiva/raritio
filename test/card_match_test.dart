@@ -108,4 +108,44 @@ void main() {
     expect(scores.first, greaterThan(scores[2]));
     expect(scores.first, greaterThan(scores[3]));
   });
+
+  test('equivalentPrintingScore uses illustrator and regulation mark', () {
+    Map<String, dynamic> card(
+      String id,
+      String illustrator,
+      String mark,
+      List<String> attacks,
+    ) {
+      return <String, dynamic>{
+        'id': id,
+        'name': 'Lickitung',
+        'illustrator': illustrator,
+        'pokemonRules': <String, dynamic>{
+          'hp': '80',
+          'stage': 'Basic',
+          'regulateMark': mark,
+          'regulationMark': mark,
+          'attacks': [
+            for (final attack in attacks) {'name': attack, 'damage': ''},
+          ],
+        },
+      };
+    }
+
+    final raw =
+        'Lickitung HP 80 Illus. HYOGONOSUKE E 113/163 '
+        'Tongue Slap Hammer In';
+    final swsh5 = card('swsh5-113', 'HYOGONOSUKE', 'E', [
+      'Tongue Slap',
+      'Hammer In',
+    ]);
+    final sm10 = card('sm10-152', 'Yukiko Baba', '', ['Lick']);
+    final scoreNew = equivalentPrintingScore(
+      swsh5,
+      raw,
+      queryName: 'Lickitung',
+    );
+    final scoreOld = equivalentPrintingScore(sm10, raw, queryName: 'Lickitung');
+    expect(scoreNew, greaterThan(scoreOld));
+  });
 }

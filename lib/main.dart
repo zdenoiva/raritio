@@ -942,6 +942,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       var candidates = outcome.results;
       final queryName = _queryName(text);
       final queryNumber = _queryNumber(text);
+      final queryTotal = _queryTotal(text);
       final topName = candidates.isEmpty || queryName.isEmpty
           ? 0.0
           : _cardNameScore(
@@ -969,13 +970,19 @@ class _RaritioTCGState extends State<RaritioTCG> {
           queryName.isNotEmpty &&
           candidates.length == 1 &&
           topName >= 0.85;
+      final totalExact =
+          candidates.length == 1 &&
+          _cardMatchesPrintedTotal(candidates.first, queryTotal) &&
+          ((queryName.isNotEmpty && topName >= 0.85) ||
+              (queryName.isEmpty && queryNumber.isNotEmpty && numberMatched));
       final strongOcr =
           (candidates.isNotEmpty &&
               queryNumber.isNotEmpty &&
               numberMatched &&
               topName >= 0.85) ||
           exactSetNumber ||
-          strongUniqueName;
+          strongUniqueName ||
+          totalExact;
 
       // The printed collector number may not exist in the English catalogue
       // at all (for example a Japanese S2 043/096 proxy with English text).
@@ -1227,6 +1234,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       final queryName = _queryName(query);
       final queryNumber = _queryNumber(query);
+      final queryTotal = _queryTotal(query);
       final topName = queryName.isEmpty
           ? 0.0
           : _cardNameScore(
@@ -1244,6 +1252,11 @@ class _RaritioTCGState extends State<RaritioTCG> {
           queryName.isNotEmpty &&
           candidates.length == 1 &&
           topName >= 0.85;
+      final totalExact =
+          candidates.length == 1 &&
+          _cardMatchesPrintedTotal(candidates.first, queryTotal) &&
+          ((queryName.isNotEmpty && topName >= 0.85) ||
+              (queryName.isEmpty && queryNumber.isNotEmpty && numberMatched));
       final strongOcr =
           (queryNumber.isNotEmpty && numberMatched && topName >= 0.85) ||
           (game != 'mtg' &&
@@ -1251,7 +1264,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
               numberMatched &&
               setCode.isNotEmpty &&
               topName >= 0.30) ||
-          strongUniqueName;
+          strongUniqueName ||
+          totalExact;
 
       // MTG has no visual fallback; a weak live hint (for example a title
       // without a matching collector number) must go through the full still
@@ -1334,7 +1348,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
               _cardNameScore(queryName, (card['name'] ?? '').toString()) >=
               0.95,
         )
-        .take(16)
+        .take(30)
         .toList();
     if (sameName.isEmpty) return null;
     final details = await Future.wait(
@@ -1689,6 +1703,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
     var bestScore = -1.0;
     final queryName = _queryName(query);
     final queryNumber = _queryNumber(query);
+    final queryTotal = _queryTotal(query);
 
     // English cards are searched in TCGdex and Scryfall in parallel. For
     // Japanese/Chinese text, MTG is skipped and the other CJK language is
@@ -1711,6 +1726,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
               variant,
               setCode: setCode,
               collectorNumber: collectorNumber,
+              printedTotal: queryTotal,
             ),
           );
         }
@@ -1740,6 +1756,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
               language: searchLanguage,
               setCode: setCode,
               collectorNumber: collectorNumber,
+              printedTotal: queryTotal,
             ),
           );
           if (found.isNotEmpty) break;
@@ -1827,6 +1844,26 @@ class _RaritioTCGState extends State<RaritioTCG> {
       r'^\s*#?([A-Za-z]{0,4}\d{1,4})(?:\s*/\s*[A-Za-z0-9-]+)?\s+',
     ).firstMatch(query);
     return leading == null ? '' : _numberKey(leading.group(1)!);
+  }
+
+  /// Printed denominator of the collector number, e.g. 203 from "129/203".
+  int? _queryTotal(String query) {
+    final matches = RegExp(r'/\s*([0-9OoIl]{1,4})').allMatches(query).toList();
+    if (matches.isEmpty) return null;
+    final raw = matches.last
+        .group(1)!
+        .replaceAll('O', '0')
+        .replaceAll('o', '0');
+    final value = int.tryParse(raw);
+    if (value == null || value < 10 || value > 999) return null;
+    return value;
+  }
+
+  bool _cardMatchesPrintedTotal(Map<String, dynamic> card, int? total) {
+    if (total == null) return false;
+    final official = int.tryParse((card['setOfficialCount'] ?? '').toString());
+    final all = int.tryParse((card['setTotalCount'] ?? '').toString());
+    return official == total || all == total;
   }
 
   String _numberKey(String value) => cardNumberKey(value);

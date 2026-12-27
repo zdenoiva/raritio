@@ -177,6 +177,21 @@ double equivalentPrintingScore(
     if (key.length >= 3 && compact.contains(key)) score += 2;
   }
 
+  final illustrator = (card['illustrator'] ?? '').toString();
+  if (illustrator.isNotEmpty) {
+    final key = illustrator.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    if (key.length >= 4 && compact.contains(key)) score += 3;
+  }
+
+  final mark = (rules['regulationMark'] ?? '').toString().trim();
+  if (RegExp(r'^[A-Za-z]$').hasMatch(mark)) {
+    final markPattern = RegExp(
+      '(?:^|[^A-Za-z])${RegExp.escape(mark)}'
+      r'\s*\d{1,4}\s*/\s*\d{1,4}',
+    );
+    if (markPattern.hasMatch(rawText)) score += 1.5;
+  }
+
   final attacks = rules['attacks'];
   if (attacks is List) {
     for (final raw in attacks) {
