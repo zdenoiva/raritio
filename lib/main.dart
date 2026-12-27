@@ -961,12 +961,21 @@ class _RaritioTCGState extends State<RaritioTCG> {
           numberMatched &&
           setCode.isNotEmpty &&
           topName >= 0.30;
+      // A card name with only one catalogue printing (e.g. Trainer Power
+      // Spray) is unambiguous even when the tiny collector number was not
+      // read at all, so it is a strong match without a number.
+      final strongUniqueName =
+          queryNumber.isEmpty &&
+          queryName.isNotEmpty &&
+          candidates.length == 1 &&
+          topName >= 0.85;
       final strongOcr =
           (candidates.isNotEmpty &&
               queryNumber.isNotEmpty &&
               numberMatched &&
               topName >= 0.85) ||
-          exactSetNumber;
+          exactSetNumber ||
+          strongUniqueName;
 
       // The printed collector number may not exist in the English catalogue
       // at all (for example a Japanese S2 043/096 proxy with English text).
@@ -1007,11 +1016,18 @@ class _RaritioTCGState extends State<RaritioTCG> {
           !originalHasCjk &&
           RegExp(r'[A-Za-z]{3,}').hasMatch(queryName) &&
           topName >= 0.85;
+      // A real photographed English card has many Latin words in its OCR
+      // text (title, attacks, rules). That is never a Chinese/Korean card
+      // misread by the Latin model, so the slow CJK rescue passes are pure
+      // latency there.
+      final richLatinText =
+          RegExp(r'[A-Za-z]{3,}').allMatches(rawText).length >= 4;
       if (!strongOcr &&
           !approximateMatch &&
           game != 'mtg' &&
           !originalHasCjk &&
-          !looksLikeLatinCard) {
+          !looksLikeLatinCard &&
+          !richLatinText) {
         final korean = await _rescueKoreanCard(
           cropPath ?? path,
           cropToFrame: cropPath == null,
@@ -1029,8 +1045,15 @@ class _RaritioTCGState extends State<RaritioTCG> {
       }
 
       // Visual fallback: confirms the exact printing when OCR lacks the name
-      // or the number, and takes over when OCR found nothing useful.
-      if (!strongOcr && !approximateMatch && game != 'mtg') {
+      // or the number, and takes over when OCR found nothing useful. Never
+      // use it to fabricate a random card when Latin OCR clearly read a real
+      // English card body; DINOv2 nearest neighbours are not reliable enough
+      // for that (they returned unrelated Black Bolt cards for Power Spray).
+      if (!strongOcr &&
+          !approximateMatch &&
+          !looksLikeLatinCard &&
+          !richLatinText &&
+          game != 'mtg') {
         final visual = await _visualMatches(
           cropPath ?? path,
           fullCard: cropTight,
@@ -1216,13 +1239,19 @@ class _RaritioTCGState extends State<RaritioTCG> {
             (card) =>
                 _numberKey((card['number'] ?? '').toString()) == queryNumber,
           );
+      final strongUniqueName =
+          queryNumber.isEmpty &&
+          queryName.isNotEmpty &&
+          candidates.length == 1 &&
+          topName >= 0.85;
       final strongOcr =
           (queryNumber.isNotEmpty && numberMatched && topName >= 0.85) ||
           (game != 'mtg' &&
               queryNumber.isNotEmpty &&
               numberMatched &&
               setCode.isNotEmpty &&
-              topName >= 0.30);
+              topName >= 0.30) ||
+          strongUniqueName;
 
       // MTG has no visual fallback; a weak live hint (for example a title
       // without a matching collector number) must go through the full still

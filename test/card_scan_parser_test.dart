@@ -300,4 +300,32 @@ void main() {
       'Gourgeist 077/203',
     );
   });
+
+  test('ignores OCR-mangled TRAINER header and picks the card name below', () {
+    final lines = [
+      line('TRANER', 80, 20, 800, 70),
+      line('Trainer', 760, 45, 190, 24),
+      line('Power Spray', 550, 90, 380, 46),
+      line("TEAM GALACTIC'S INVENTION G-103", 180, 96, 400, 22),
+      line('You may play this card during your', 150, 600, 600, 26),
+      line('117/127◆', 760, 1180, 140, 18),
+    ];
+    expect(
+      parser.parseLines(lines, imageWidth: 1080, imageHeight: 1600),
+      'Power Spray 117/127',
+    );
+    expect(
+      parser.parseLines(
+        lines.sublist(0, 5),
+        imageWidth: 1080,
+        imageHeight: 1600,
+      ),
+      'Power Spray',
+    );
+    expect(
+      parser.parsePlainText('TRANER\nTrainer\nPower Spray'),
+      'Power Spray',
+    );
+    expect(parser.parsePlainText('TRAINFR\nPower Spray'), 'Power Spray');
+  });
 }

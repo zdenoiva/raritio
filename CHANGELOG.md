@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.8] - 2026-12-27
+
+- **Trainer karty a veľký nápis TRAINER:** OCR často prečíta dekoratívny nadpis `TRAINER` ako `TRANER` / `TRAINFR`, ktorý parser bral ako názov karty. Teraz sa takéto varianty štítkov (TRAINER, BASIC, STAGE, ENERGY, SUPPORTER…) rozpoznajú ako výbava karty a preskočia; vyberie sa skutočný názov pod nimi (napr. `Power Spray`) vrátane zlepeného tvaru `TRANER Power Spray`.
+- **Okamžitý lookup aj bez čísla karty:** ak live OCR prečíta iba názov a katalóg preň má jediný printing (Power Spray → Platinum 117/127), appka ho vyhľadá hneď z prvého čítania bez čakania na číslo alebo plný fallback. Pri viacerých printingoch pokračuje výberom kandidátov.
+- **Žiadne falošné výsledky z vizuálneho fallbacku:** pri latinskej karte s reálnym OCR textom sa už nespúšťa kórejské/čínske OCR ani DINOv2 fallback – ten pri Power Spray vrátil nesúvisiace karty (Servine/Victini z Black Bolt). Appka teraz buď nájde správnu kartu podľa názvu, alebo ukáže neúspech namiesto nesprávnej karty; fallback ostáva len pre CJK alebo prázdne/nečitateľné OCR.
+- Testy: 122 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.7] - 2026-12-27
 
 - **Oprava čísla karty z OCR:** lomítko prečítané ako „1“ sa obnoví (Gourgeist `0771203★` → `077/203`, Skrelp `631122` → `63/122`), raritná bodka ako koncová nula sa oreže (`63/1220` → `63/122`), rovnako sa čistia zlepené štítky `STAGE1Gourgeist` / `BASICSkrelp`.

@@ -654,10 +654,10 @@ class _CameraScreenState extends State<CameraScreen>
         }
       }
 
+      final bestNameLength = _liveNormalizeName(bestName).length;
       final strongSingle =
           bestCount == 1 &&
-          bestHasNumber &&
-          _liveNormalizeName(bestName).length >= 3;
+          ((bestHasNumber && bestNameLength >= 3) || bestNameLength >= 4);
       if ((bestCount >= 2 || strongSingle) &&
           _liveStreaming &&
           !_processing &&
@@ -704,12 +704,17 @@ class _CameraScreenState extends State<CameraScreen>
   bool _looksLikeStrongLiveHint(String hint) {
     final text = hint.trim();
     if (text.length < 4) return false;
-    if (!RegExp(r'\d').hasMatch(text)) return false;
     final letters = text.replaceAll(
       RegExp(r'[^A-Za-z\u00c0-\u024f\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]'),
       '',
     );
-    return letters.length >= 3;
+    if (RegExp(r'\d').hasMatch(text)) return letters.length >= 3;
+    // Name-only hint (the tiny collector number was not read). It is still
+    // worth an immediate lookup: one-printing cards such as Trainer Power
+    // Spray resolve from the name alone; ambiguous names fall through to the
+    // full OCR path.
+    if (letters.length < 4) return false;
+    return RegExp(r"^[A-Za-zÀ-ž0-9 .'\-]+$").hasMatch(text);
   }
 
   Future<String?> _saveLiveFrameTemporary(Uint8List frame) async {

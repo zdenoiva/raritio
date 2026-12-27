@@ -701,6 +701,7 @@ class CardTextParser {
     if (RegExp(r'^EVOLVES\s+FROM\b', caseSensitive: false).hasMatch(text)) {
       return true;
     }
+    if (_looksLikeFurnitureLabel(text)) return true;
 
     // Japanese and Chinese card type / stage labels.
     if (_cjkLabel.hasMatch(text)) return true;
@@ -756,6 +757,56 @@ class CardTextParser {
     return false;
   }
 
+  static const Set<String> _furnitureLabels = {
+    'TRAINER',
+    'BASIC',
+    'STAGE',
+    'POKEMON',
+    'SUPPORTER',
+    'ITEM',
+    'STADIUM',
+    'TOOL',
+    'ENERGY',
+  };
+
+  /// OCR often reads the large decorative TRAINER header as "TRANER",
+  /// "TRAINFR", etc. Treat one-edit variants of known card furniture labels
+  /// as junk too, so the real card name below it is selected.
+  bool _looksLikeFurnitureLabel(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return false;
+    if (!RegExp(r'^[A-Za-z ]+$').hasMatch(trimmed)) return false;
+    final letters = trimmed.toUpperCase().replaceAll(' ', '');
+    if (letters.length < 4 || letters.length > 10) return false;
+    for (final label in _furnitureLabels) {
+      if (letters == label) return true;
+      if ((letters.length - label.length).abs() <= 1 &&
+          _labelDistance(letters, label) <= 1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  int _labelDistance(String a, String b) {
+    var previous = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final current = List<int>.filled(b.length + 1, 0);
+      current[0] = i;
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
+        var best = previous[j] + 1;
+        final ins = current[j - 1] + 1;
+        final sub = previous[j - 1] + cost;
+        if (ins < best) best = ins;
+        if (sub < best) best = sub;
+        current[j] = best;
+      }
+      previous = current;
+    }
+    return previous[b.length];
+  }
+
   String _cleanName(String raw) {
     var name = raw;
 
@@ -793,6 +844,13 @@ class CardTextParser {
       RegExp(r'^\s*(?:BASIC|STAGE\s*\d|STAGE)\s*', caseSensitive: false),
       '',
     );
+    // OCR can glue the big TRAINER header to the card name on one line.
+    final leadingFurniture = RegExp(r'^([A-Za-z]{4,10})\s+(.+)$')
+        .firstMatch(name);
+    if (leadingFurniture != null &&
+        _looksLikeFurnitureLabel(leadingFurniture.group(1)!)) {
+      name = leadingFurniture.group(2)!;
+    }
 
     // Remove leading/trailing symbols, keep letters, digits, apostrophes, dots,
     // dashes and CJK characters.
