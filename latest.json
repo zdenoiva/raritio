@@ -1,13 +1,15 @@
 {
-  "version": "0.9.9",
-  "versionCode": 909,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.9/raritio-0.9.9.apk",
-  "sha256": "30450ca43dd27d8e623eb8f1f8e1293e8ab6ca35052f9fdd61c2fbab919f16b8",
-  "size": 171528441,
-  "publishedAt": "2026-12-27T18:29:57Z",
+  "version": "0.9.10",
+  "versionCode": 910,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.10/raritio-0.9.10.apk",
+  "sha256": "d5fe8dce5f6b7665dbb78d8d4cca7070bbc779991960880348eadc6fb8a430d6",
+  "size": 171659925,
+  "publishedAt": "2026-12-27T19:07:55Z",
   "changelog": [
-    "**Automatický sken používa auto-shutter v plnom rozlíšení:** live stream už slúži len na detekciu karty v zábere; keď ju zachytí, automaticky spraví ostrú fotku rovnako ako tlačidlo odfotenia a na rozpoznanie použije rovnaký plný pipeline. Odpadá pomalé a nepresné OCR zo 600 px live framu, ktoré spôsobovalo 3–4 s fázu `Rozpoznávam kartu…` a chyby typu Power Spray.",
-    "**Stabilnejší trigger:** auto-shutter počká na druhé zhodné čítanie alebo na kartu detegovanú vo viacerých framoch s platným názvom, aby fotil ustálený a zaostrený záber. Live frame ostáva len ako núdzový fallback, keď `takePicture()` zlyhá.",
-    "Testy: 122 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Filter podľa počtu kariet (`/203`, `/163`, …):** katalógové hľadanie teraz využíva aj celkový počet kariet v sete. Pri čísle `129/203` tak ostane iba karta zo setu s oficiálne 203 kartami (Slakoth – Evolving Skies), namiesto všetkých kariet s číslom 129 z najnovších setov; pri `113/163` sa nájde Lickitung – Battle Styles aj vtedy, keď OCR prečíta chybné číslo alebo vynechá názov. Prednosť má oficiálny počet, `total` je záložný.",
+    "**Zhoda podľa celkového počtu je braná ako silná:** ak po filtrovaní ostane jediný kandidát, ktorý sedí na meno/číslo aj počet kariet, appka ho zobrazí ako presný výsledok bez zbytočného štítku „Približná zhoda“.",
+    "**Lepšie párovanie približných zhôd:** `equivalentPrintingScore` berie do úvahy aj ilustrátora a regulation mark (`E`, `F`, …), a na porovnanie sa použije až 30 kariet rovnakého mena (predtým 16), takže sa nestratí správny printing ako Lickitung – Battle Styles.",
+    "**Migrácia cache setov:** existujúca staršia cache dostane počty kariet jedným `/sets` requestom bez zbytočného načítavania všetkých setov.",
+    "Testy: 123 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
