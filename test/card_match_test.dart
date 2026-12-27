@@ -10,7 +10,10 @@ void main() {
     // unreadable number used to fall back to the old plain Jolteon.
     expect(cardNameScore('Jolteon', 'Jolteon ex'), 0.98);
     expect(cardNameScore('Jolteon ex', 'Jolteon'), 0.98);
-    expect(cardNameScore('Jolteon ex', 'Jolteon ex'), greaterThan(cardNameScore('Jolteon ex', 'Jolteon')));
+    expect(
+      cardNameScore('Jolteon ex', 'Jolteon ex'),
+      greaterThan(cardNameScore('Jolteon ex', 'Jolteon')),
+    );
   });
 
   test('partial names score lower than exact ones', () {
@@ -36,5 +39,73 @@ void main() {
     expect(normalizeLocalId('30'), '30');
     expect(normalizeLocalId('tg04'), 'TG04');
     expect(normalizeLocalId('130'), '130');
+  });
+
+  test('fuzzy-matches one-letter OCR mistakes in card names', () {
+    expect(cardNameScore('Skelp', 'Skrelp'), greaterThanOrEqualTo(0.85));
+    expect(cardNameScore('Skreip', 'Skrelp'), greaterThanOrEqualTo(0.85));
+    expect(cardNameScore('Gourge1st', 'Gourgeist'), greaterThanOrEqualTo(0.85));
+    expect(cardNameScore('Gourgelst', 'Gourgeist'), greaterThanOrEqualTo(0.85));
+    expect(cardNameScore('Palosand', 'Palossand'), greaterThanOrEqualTo(0.85));
+    // Unrelated names must stay at zero.
+    expect(cardNameScore('Skrelp', 'Skarmory'), 0);
+    expect(cardNameScore('Gourgeist', 'Gyarados'), 0);
+  });
+
+  test('closestCatalogNames picks the repaired spelling only', () {
+    expect(closestCatalogNames('Skelp', ['Skrelp', 'Skarmory', 'Skitty']), [
+      'Skrelp',
+    ]);
+    expect(
+      closestCatalogNames('Palosand', ['Palossand', 'Palossand ex', 'Pikachu']),
+      ['Palossand'],
+    );
+    expect(closestCatalogNames('Pikachu', ['Charizard']), isEmpty);
+  });
+
+  test('equivalentPrintingScore picks the official English Palossand', () {
+    Map<String, dynamic> card(
+      String id,
+      String hp,
+      String stage,
+      String evolvesFrom,
+      List<Map<String, dynamic>> attacks,
+    ) {
+      return <String, dynamic>{
+        'id': id,
+        'name': 'Palossand',
+        'pokemonRules': <String, dynamic>{
+          'hp': hp,
+          'stage': stage,
+          'evolveFrom': evolvesFrom,
+          'attacks': attacks,
+        },
+      };
+    }
+
+    final rawOcr =
+        'Stage1 Palossand 140 HP Evolves from Sandygast Sand Burial '
+        'Super Absorption 90 043/096 U';
+    final swsh2 = card('swsh2-82', '140', 'Stage1', 'Sandygast', [
+      {'name': 'Sand Sink', 'damage': ''},
+      {'name': 'Super Absorption', 'damage': '90'},
+    ]);
+    final sm12 = card('sm12-127', '140', 'Stage1', 'Sandygast', [
+      {'name': 'Guard Press', 'damage': '80'},
+      {'name': 'Earthquake', 'damage': '150'},
+    ]);
+    final b1 = card('B1-144', '140', 'Stage1', '', [
+      {'name': 'Life Sucker', 'damage': '70'},
+    ]);
+    final swsh8 = card('swsh8-126', '140', 'Stage1', 'Sandygast', [
+      {'name': 'Spooky Sand', 'damage': '120'},
+      {'name': 'Oppressing Sandstorm', 'damage': ''},
+    ]);
+    final scores = [swsh2, sm12, b1, swsh8]
+        .map((c) => equivalentPrintingScore(c, rawOcr, queryName: 'Palossand'))
+        .toList();
+    expect(scores.first, greaterThan(scores[1]));
+    expect(scores.first, greaterThan(scores[2]));
+    expect(scores.first, greaterThan(scores[3]));
   });
 }

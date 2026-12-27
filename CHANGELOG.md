@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.7] - 2026-12-27
+
+- **Oprava čísla karty z OCR:** lomítko prečítané ako „1“ sa obnoví (Gourgeist `0771203★` → `077/203`, Skrelp `631122` → `63/122`), raritná bodka ako koncová nula sa oreže (`63/1220` → `63/122`), rovnako sa čistia zlepené štítky `STAGE1Gourgeist` / `BASICSkrelp`.
+- **Hľadanie už nezahadzuje meno karty:** pri neúspešnom `meno + číslo` sa už nespustí number-only hľadanie cez všetky sety (ktoré pri Palossandovi vracalo 144 cudzích kariet), ale vrátia sa printingy podľa mena; fuzzy oprava OCR názvov (Skelp/Skreip → Skrelp, Gourge1st → Gourgeist) sa spustí len po neúspešnom presnom hľadaní.
+- **Karty mimo anglického katalógu (Palossand S2 043/096):** keď presné číslo neexistuje, ale meno sedí, appka porovná HP, stupeň, evolúciu a útoky z OCR s kandidátmi a vyberie najbližší oficiálny anglický ekvivalent (Palossand → Rebel Clash 082/192) s označením „Približná zhoda – anglický ekvivalent“.
+- **Rýchlejší live fallback bez ostrej fotky:** plné OCR po zlyhaní quick lookupu použije už orezaný live frame (600 px) namiesto `takePicture`; ostrá fotka sa spraví iba vtedy, keď je live frame nečitateľný. Pre rozpoznaný latinský názov sa už nespúšťa pomalé kórejské/čínske OCR (to ostáva pre CJK alebo nečitateľný text).
+- **Stavový rám skenera (pri zapnutých Efektoch hier):** červený = hľadá kartu, oranžový = číta kartu, zelený = potvrdený výsledok; herný lúč ostáva vo farbe hry.
+- Testy: 121 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.6] - 2026-12-27
 
 - **Rýchle rozpoznanie hneď po vibrácii:** keď live OCR prečíta meno + číslo karty, skener už nerobí ostrú fotku ani nečaká na zastavenie streamu. Okamžite spustí katalógové hľadanie (`Hľadám v katalógu…`) a posledný live frame si nechá len ako záložný obrázok. Ostrá fotka + plné OCR sa spustia iba vtedy, keď rýchle hľadanie zlyhá (chýba číslo, krátky/neistý názov alebo CJK znaky).

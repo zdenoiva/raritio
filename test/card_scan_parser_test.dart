@@ -101,10 +101,7 @@ void main() {
   });
 
   test('reads the collector number from the bottom strip text', () {
-    expect(
-      parser.parseNumberFromText('PRE EN 030/131\nH 030/131'),
-      '030/131',
-    );
+    expect(parser.parseNumberFromText('PRE EN 030/131\nH 030/131'), '030/131');
     expect(parser.parseNumberFromText('PRE EN O3O/13I'), '030/131');
     expect(parser.parseNumberFromText('SVP 001'), isNull);
     expect(parser.parseNumberFromText(''), isNull);
@@ -183,18 +180,21 @@ void main() {
     expect(parser.parsePlainText('Ancient!'), isNull);
   });
 
-  test('ignores a 6/6 rules-text fraction when finding the collector number', () {
-    final lines = [
-      line('The Misty Mountains Cold', 70, 66, 520, 48),
-      line('Create a Treasure', 120, 418, 270, 32),
-      line('a 6/6 red Dragon', 120, 626, 260, 35),
-      line('Enchantment — Saga', 70, 1002, 350, 46),
-    ];
-    expect(
-      parser.parseLines(lines, imageWidth: 840, imageHeight: 1176),
-      'The Misty Mountains Cold',
-    );
-  });
+  test(
+    'ignores a 6/6 rules-text fraction when finding the collector number',
+    () {
+      final lines = [
+        line('The Misty Mountains Cold', 70, 66, 520, 48),
+        line('Create a Treasure', 120, 418, 270, 32),
+        line('a 6/6 red Dragon', 120, 626, 260, 35),
+        line('Enchantment — Saga', 70, 1002, 350, 46),
+      ];
+      expect(
+        parser.parseLines(lines, imageWidth: 840, imageHeight: 1176),
+        'The Misty Mountains Cold',
+      );
+    },
+  );
 
   test('keeps five-word and exclamation card titles', () {
     final lines = [
@@ -246,9 +246,7 @@ void main() {
     expect(plains?.setCode, 'HOB');
     expect(plains?.number, '0314');
 
-    final token = parser.parseMtgCollectorInfo(
-      'H 0014\nHOB · EN KIM DINGWALL',
-    );
+    final token = parser.parseMtgCollectorInfo('H 0014\nHOB · EN KIM DINGWALL');
     expect(token?.setCode, 'HOB');
     expect(token?.number, '0014');
 
@@ -272,5 +270,34 @@ void main() {
     );
     expect(forest?.setCode, 'HOB');
     expect(forest?.number, '0193');
+  });
+
+  test('recovers a collector number whose slash was read as 1', () {
+    // Real photo OCR: Gourgeist 077/203 with a rarity star -> "0771203★".
+    expect(parser.parseNumberFromText('0771203★'), '077/203');
+    expect(parser.parseNumberFromText('631122'), '63/122');
+    // Rarity dot read as a trailing zero, optionally together with the slash.
+    expect(parser.parseNumberFromText('6311220'), '63/122');
+    expect(parser.parseNumberFromText('63/1220'), '63/122');
+    expect(
+      parser.parseNumberCandidatesFromText('0411098U'),
+      contains('041/098'),
+    );
+    // Copyright years and other 4-digit tokens must never become numbers.
+    expect(parser.parseNumberFromText('©2021 Pokémon'), isNull);
+    expect(parser.parseNumberFromText('1234 5678'), isNull);
+  });
+
+  test('cleans stage labels glued to the card name', () {
+    expect(parser.parsePlainText('STAGE1Gourgeist'), 'Gourgeist');
+    expect(parser.parsePlainText('BASICSkrelp'), 'Skrelp');
+    final lines = [
+      line('STAGE1Gourgeist', 90, 45, 420, 44),
+      line('077/203★', 70, 1080, 130, 18),
+    ];
+    expect(
+      parser.parseLines(lines, imageWidth: 720, imageHeight: 1280),
+      'Gourgeist 077/203',
+    );
   });
 }

@@ -96,7 +96,16 @@ class CardTextParser {
 
   String _formatNumberMatch(RegExpMatch match) {
     final left = _normalizeNumberToken(match.group(1)!);
-    final right = _normalizeNumberToken(match.group(2)!);
+    var right = _normalizeNumberToken(match.group(2)!);
+    // The tiny rarity symbol right after the total is sometimes read as a
+    // trailing zero ("63/122●" -> "63/1220"). Real sets never have a 4-digit
+    // total, so drop that trailing zero when the remaining total is a normal
+    // 3-digit set size.
+    if (RegExp(r'^\d{4}0?$').hasMatch(right) &&
+        right.length == 4 &&
+        right.endsWith('0')) {
+      right = right.substring(0, 3);
+    }
     return '$left/$right';
   }
 
@@ -108,10 +117,7 @@ class CardTextParser {
     text = text.replaceAllMapped(RegExp(r'(?<=\d)[Oo]$'), (_) => '0');
     text = text.replaceAllMapped(RegExp(r'(?<=\d)[Oo](?=\d)'), (_) => '0');
     text = text.replaceAllMapped(RegExp(r'^[Il|](?=\d)'), (_) => '1');
-    text = text.replaceAllMapped(
-      RegExp(r'(?<=\d)[Il|](?=\d|$)'),
-      (_) => '1',
-    );
+    text = text.replaceAllMapped(RegExp(r'(?<=\d)[Il|](?=\d|$)'), (_) => '1');
     return text;
   }
 
@@ -154,7 +160,86 @@ class CardTextParser {
     // OCR often glues the tiny set code straight to the collector number
     // ("SV6a003/064C", "5y6a003/064c"), which the word-boundary pattern above
     // rejects because the number is preceded by a letter.
-    return _gluedNumber(text);
+    final glued = _gluedNumber(text);
+    if (glued != null) return glued;
+    // A thin "/" between the collector number and the total is frequently
+    // read as "1" ("077/203★" -> "0771203★", "63/122" -> "631122"). Recover
+    // those splits from the bare digit run in the bottom strip.
+    final recovered = _recoverSlashlessNumbers(text);
+    return recovered.isEmpty ? null : recovered.first;
+  }
+
+  /// All plausible collector-number readings from raw OCR text (best first).
+  /// Includes repaired slash-less runs such as "0771203★" -> "077/203".
+  List<String> parseNumberCandidatesFromText(String text) {
+    final result = <String>[];
+    void add(String? value) {
+      if (value != null && value.isNotEmpty && !result.contains(value)) {
+        result.add(value);
+      }
+    }
+
+    final matches = _numberPattern
+        .allMatches(text)
+        .where((match) => _isPlausibleSlashMatch(match, text))
+        .toList();
+    if (matches.isNotEmpty) add(_formatNumberMatch(matches.last));
+    add(_gluedNumber(text));
+    for (final value in _recoverSlashlessNumbers(text)) {
+      add(value);
+    }
+    return result;
+  }
+
+  /// Repairs a collector number whose slash was OCR'ed as "1"/"l"/"I".
+  ///
+  /// A 5-7 digit run can be split around an interior slash-like digit into
+  /// "left/total". Only plausible splits are returned (left <= right, both
+  /// within normal set sizes), and a trailing rarity zero ("6311220") is
+  /// trimmed before splitting so "63/122" is still recovered.
+  List<String> _recoverSlashlessNumbers(String text) {
+    final candidates = <({String value, int score})>[];
+    for (final match in RegExp(
+      r'(?<![A-Za-z0-9])([0-9OoIl|]{5,8})(?:(?![A-Za-z0-9])|(?:[A-Za-z](?![A-Za-z0-9])))',
+    ).allMatches(text)) {
+      final digits = _normalizeNumberToken(match.group(1)!);
+      if (!RegExp(r'^\d{5,8}$').hasMatch(digits)) continue;
+      for (var i = 1; i < digits.length - 1; i++) {
+        if (digits[i] != '1') continue;
+        final left = digits.substring(0, i);
+        final fullRight = digits.substring(i + 1);
+        if (left.isEmpty || left.length > 4) continue;
+        if (fullRight.isEmpty || fullRight.length > 4) continue;
+        final leftValue = int.tryParse(left);
+        if (leftValue == null || leftValue <= 0 || leftValue > 500) continue;
+        final rights = <String>[fullRight];
+        if (fullRight.length == 4 && fullRight.endsWith('0')) {
+          rights.add(fullRight.substring(0, 3));
+        }
+        for (final right in rights) {
+          if (right.isEmpty ||
+              right.length > 3 && right.length != fullRight.length) {
+            continue;
+          }
+          final rightValue = int.tryParse(right);
+          if (rightValue == null || rightValue < 10 || rightValue > 500) {
+            continue;
+          }
+          if (leftValue > rightValue) continue;
+          var score = 0;
+          if (right.length == 3) score += 2;
+          if (left.length == 3 && left.startsWith('0')) score += 1;
+          if (rightValue >= 30) score += 1;
+          candidates.add((value: '$left/$right', score: score));
+        }
+      }
+    }
+    candidates.sort((a, b) => b.score.compareTo(a.score));
+    final result = <String>[];
+    for (final candidate in candidates) {
+      if (!result.contains(candidate.value)) result.add(candidate.value);
+    }
+    return result;
   }
 
   /// Repairs a collector number glued to the set code, e.g.
@@ -292,7 +377,9 @@ class CardTextParser {
   /// slash pattern above never sees it. Missing that number makes cards whose
   /// printed title differs from the catalogue name (e.g. "Basic Energy" vs
   /// "Basic Fighting Energy") unfindable.
-  ({String? setCode, String? number})? parseSetAndStandaloneNumber(String text) {
+  ({String? setCode, String? number})? parseSetAndStandaloneNumber(
+    String text,
+  ) {
     final normalized = _normalizeCodeText(text);
     if (normalized.isEmpty) return null;
     ({String? setCode, String? number})? fallback;
@@ -327,9 +414,7 @@ class CardTextParser {
       }
 
       // "SVE014" or "SVE O10" (set code and number glued by OCR).
-      final glued = RegExp(
-        r'(?:^|\s)([A-Z]{2,5})([0-9OoIl|]{1,4})(?=\s|$)',
-      );
+      final glued = RegExp(r'(?:^|\s)([A-Z]{2,5})([0-9OoIl|]{1,4})(?=\s|$)');
       for (final match in glued.allMatches(source)) {
         consider(match.group(1)!, match.group(2)!);
       }
@@ -390,9 +475,8 @@ class CardTextParser {
       }
     }
     String? number;
-    final prefixed = RegExp(
-      r'(?:^|\s)([CLURMPHS1])\s*(\d{2,4})(?=\s|$)',
-    ).allMatches(normalized);
+    final prefixed = RegExp(r'(?:^|\s)([CLURMPHS1])\s*(\d{2,4})(?=\s|$)')
+        .allMatches(normalized);
     for (final match in prefixed) {
       final digits = match.group(2)!;
       final value = int.tryParse(digits);
@@ -401,9 +485,8 @@ class CardTextParser {
       break;
     }
     if (number == null) {
-      final padded = RegExp(r'(?:^|\s)(0\d{2,3})(?=\s|$)').firstMatch(
-        normalized,
-      );
+      final padded = RegExp(r'(?:^|\s)(0\d{2,3})(?=\s|$)')
+          .firstMatch(normalized);
       if (padded != null) {
         final value = int.tryParse(padded.group(1)!);
         if (value != null && value > 0 && value <= 999) {
@@ -457,7 +540,11 @@ class CardTextParser {
         .where((line) => line.isNotEmpty);
 
     for (final line in lines) {
-      if (!_isJunk(line)) return line;
+      if (_isJunk(line)) continue;
+      final cleaned = _cleanName(line);
+      if (cleaned.isEmpty) continue;
+      if (_looksLikeRulesText(cleaned)) continue;
+      return cleaned;
     }
     // If every line is card furniture (for example only the "Ancient" /
     // "Future" badge in the artwork), there is no usable name. Returning the
@@ -484,6 +571,7 @@ class CardTextParser {
         }
       }
       matchText ??= _gluedNumber(line.text);
+      matchText ??= _recoverSlashlessNumbers(line.text).firstOrNull;
       if (matchText == null) continue;
       // Prefer the match closest to the bottom of the image.
       final score = line.boundingBox.top / maxY;
@@ -699,9 +787,10 @@ class CardTextParser {
       '',
     );
 
-    // Remove leading stage labels.
+    // Remove leading stage labels, even when OCR glues them to the name
+    // ("STAGE1Gourgeist", "BASICSkrelp").
     name = name.replaceAll(
-      RegExp(r'^\s*(BASIC|STAGE\s*\d|STAGE)\s+', caseSensitive: false),
+      RegExp(r'^\s*(?:BASIC|STAGE\s*\d|STAGE)\s*', caseSensitive: false),
       '',
     );
 

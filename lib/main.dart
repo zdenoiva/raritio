@@ -333,9 +333,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final isNew = unread > _lastUnreadNotifications;
       _lastUnreadNotifications = unread;
       if (!mounted) return;
-      unawaited(
-        _controller.runJavaScript('setUnreadNotifications($unread)'),
-      );
+      unawaited(_controller.runJavaScript('setUnreadNotifications($unread)'));
       if (!notify || !isNew || _sharedScreenOpen) return;
       final latest = await _sharedBinderService.getNotifications(limit: 1);
       final latestItem = latest.isEmpty ? null : latest.first;
@@ -861,11 +859,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
           fullCard: cropTight,
         );
         if (visual.isNotEmpty) {
-          return ScanRecognition(
-            query: '',
-            language: 'en',
-            candidates: visual,
-          );
+          return ScanRecognition(query: '', language: 'en', candidates: visual);
         }
         return const ScanRecognition(
           query: '',
@@ -908,11 +902,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
           fullCard: cropTight,
         );
         if (visual.isNotEmpty) {
-          return ScanRecognition(
-            query: '',
-            language: 'en',
-            candidates: visual,
-          );
+          return ScanRecognition(query: '', language: 'en', candidates: visual);
         }
         return const ScanRecognition(
           query: '',
@@ -978,16 +968,50 @@ class _RaritioTCGState extends State<RaritioTCG> {
               topName >= 0.85) ||
           exactSetNumber;
 
-      // Latin OCR sometimes reads a Chinese/Korean card title as random Latin
-      // noise ("Fes", "AEA", ...), then the catalogue/visual fallback returns
-      // an English printing. Before using visual matching, retry the title
-      // with the Chinese/Korean OCR model and look it up in the matching
-      // Korean or Simplified Chinese catalogue.
+      // The printed collector number may not exist in the English catalogue
+      // at all (for example a Japanese S2 043/096 proxy with English text).
+      // In that case keep the strong name match, compare the printed card
+      // text with the candidate printings and pick the closest official
+      // English equivalent (Palossand S2 043/096 -> Rebel Clash 082/192).
+      var approximateMatch = false;
+      if (!strongOcr &&
+          game != 'mtg' &&
+          candidates.isNotEmpty &&
+          queryName.isNotEmpty &&
+          queryNumber.isNotEmpty &&
+          topName >= 0.85) {
+        final equivalent = await _pickEquivalentPrinting(
+          candidates,
+          queryName: queryName,
+          queryNumber: queryNumber,
+          rawText: rawText,
+        );
+        if (equivalent != null) {
+          candidates = <Map<String, dynamic>>[
+            equivalent,
+            ...candidates.where((card) => card['id'] != equivalent['id']),
+          ];
+          approximateMatch = true;
+        }
+      }
+
       final originalHasCjk = RegExp(
         r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff'
         r'\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
       ).hasMatch(text);
-      if (!strongOcr && game != 'mtg' && !originalHasCjk) {
+      // Latin OCR sometimes reads a Chinese/Korean card title as random Latin
+      // noise ("Fes", "AEA", ...). Skip the slow Korean/Chinese OCR passes
+      // when the Latin title already matched a real catalogue name; they only
+      // waste seconds on English cards with a misread collector number.
+      final looksLikeLatinCard =
+          !originalHasCjk &&
+          RegExp(r'[A-Za-z]{3,}').hasMatch(queryName) &&
+          topName >= 0.85;
+      if (!strongOcr &&
+          !approximateMatch &&
+          game != 'mtg' &&
+          !originalHasCjk &&
+          !looksLikeLatinCard) {
         final korean = await _rescueKoreanCard(
           cropPath ?? path,
           cropToFrame: cropPath == null,
@@ -1006,7 +1030,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       // Visual fallback: confirms the exact printing when OCR lacks the name
       // or the number, and takes over when OCR found nothing useful.
-      if (!strongOcr && game != 'mtg') {
+      if (!strongOcr && !approximateMatch && game != 'mtg') {
         final visual = await _visualMatches(
           cropPath ?? path,
           fullCard: cropTight,
@@ -1063,9 +1087,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       );
       final cnText = (cnOcr?['text'] ?? '').toString().trim();
       if (cnText.isEmpty) return null;
-      if (!RegExp(
-        r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]',
-      ).hasMatch(cnText)) {
+      if (!RegExp(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]')
+          .hasMatch(cnText)) {
         return null;
       }
       // Kana means the card is Japanese, not Simplified Chinese.
@@ -1108,9 +1131,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       );
       final krText = (krOcr?['text'] ?? '').toString().trim();
       if (krText.isEmpty) return null;
-      if (!RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]').hasMatch(
-        krText,
-      )) {
+      if (!RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]')
+          .hasMatch(krText)) {
         return null;
       }
       // Kana means Japanese, not Korean.
@@ -1239,9 +1261,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
           return null;
         }
         // A Hangul query must never go through the English visual fallback.
-        if (RegExp(
-          r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
-        ).hasMatch(query)) {
+        if (RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]')
+            .hasMatch(query)) {
           return null;
         }
         final visual = await _visualMatches(path, fullCard: true);
@@ -1268,6 +1289,56 @@ class _RaritioTCGState extends State<RaritioTCG> {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Chooses the official English printing that best matches the card text
+  /// read from a card whose printed collector number is not in the catalogue.
+  Future<Map<String, dynamic>?> _pickEquivalentPrinting(
+    List<Map<String, dynamic>> candidates, {
+    required String queryName,
+    required String queryNumber,
+    required String rawText,
+  }) async {
+    final sameName = candidates
+        .where(
+          (card) =>
+              _cardNameScore(queryName, (card['name'] ?? '').toString()) >=
+              0.95,
+        )
+        .take(16)
+        .toList();
+    if (sameName.isEmpty) return null;
+    final details = await Future.wait(
+      sameName.map((card) async {
+        try {
+          return await _cardService.getPokemonDetails(
+            (card['id'] ?? '').toString(),
+            language: (card['language'] ?? 'en').toString(),
+          );
+        } catch (_) {
+          return null;
+        }
+      }),
+    );
+    Map<String, dynamic>? best;
+    var bestScore = 0.0;
+    for (final detail in details) {
+      if (detail == null) continue;
+      final score = equivalentPrintingScore(
+        detail,
+        rawText,
+        queryName: queryName,
+      );
+      if (score > bestScore) {
+        bestScore = score;
+        best = detail;
+      }
+    }
+    if (best == null || bestScore <= 0) return null;
+    best['approxMatch'] = true;
+    best['approxNote'] = 'Približná zhoda – anglický ekvivalent';
+    best['approxOriginalNumber'] = queryNumber;
+    return best;
   }
 
   List<Map<String, dynamic>> _finalizeScanCandidates(
@@ -1815,16 +1886,12 @@ class _RaritioTCGState extends State<RaritioTCG> {
       if (rules != null) {
         _controller.runJavaScript('handleCardRules(${jsonEncode(rules)})');
       } else {
-        _controller.runJavaScript(
-          'handleCardRulesError(${jsonEncode(id)})',
-        );
+        _controller.runJavaScript('handleCardRulesError(${jsonEncode(id)})');
       }
     } catch (e) {
       print('Card rules error: $e');
       if (id.isNotEmpty) {
-        _controller.runJavaScript(
-          'handleCardRulesError(${jsonEncode(id)})',
-        );
+        _controller.runJavaScript('handleCardRulesError(${jsonEncode(id)})');
       }
     }
   }
@@ -1879,7 +1946,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
                     'language': (item['language'] ?? 'en').toString(),
                   },
                 )
-                .where((item) => item['key']!.isNotEmpty && item['id']!.isNotEmpty)
+                .where(
+                  (item) => item['key']!.isNotEmpty && item['id']!.isNotEmpty,
+                )
                 .toList()
           : const <Map<String, String>>[];
       final info = items.isEmpty
@@ -2023,13 +2092,12 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final CameraResult? cameraResult = await Navigator.push<CameraResult>(
         context,
         MaterialPageRoute(
-          builder: (context) =>
-              CameraScreen(
-                captureOnly: true,
-                theme: _appTheme,
-                gameEffects: _gameEffects,
-                scanTarget: _scanTargetName,
-              ),
+          builder: (context) => CameraScreen(
+            captureOnly: true,
+            theme: _appTheme,
+            gameEffects: _gameEffects,
+            scanTarget: _scanTargetName,
+          ),
         ),
       );
 
@@ -2350,7 +2418,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final snapshot = payload['snapshot'] is Map
           ? Map<String, dynamic>.from(payload['snapshot'] as Map)
           : <String, dynamic>{};
-      final cardCount = int.tryParse(payload['cardCount']?.toString() ?? '') ?? 0;
+      final cardCount =
+          int.tryParse(payload['cardCount']?.toString() ?? '') ?? 0;
       final totalValue =
           double.tryParse(payload['totalValue']?.toString() ?? '') ?? 0.0;
       if (!mounted) return;
@@ -2522,7 +2591,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
         // adding a shared binder to the user's list.
         final confirmed = await _confirmDeepLink(
           title: 'Otvoriť zdieľaný balík?',
-          message: 'Odkaz chce pridať zdieľaný balík do tvojho zoznamu. Pokračovať?',
+          message:
+              'Odkaz chce pridať zdieľaný balík do tvojho zoznamu. Pokračovať?',
           confirmLabel: 'Otvoriť',
         );
         if (!confirmed || !mounted) return;

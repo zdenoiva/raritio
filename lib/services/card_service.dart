@@ -59,15 +59,20 @@ double _tcgplayerCardPrice(dynamic tcgplayer, String finish, String foil) {
     }
     final key = entry.key.toString().toLowerCase();
     var rank = 1;
-    if (foilKey.isNotEmpty && _isSpecialFoilPattern(foilKey) && key.contains(foilKey)) {
+    if (foilKey.isNotEmpty &&
+        _isSpecialFoilPattern(foilKey) &&
+        key.contains(foilKey)) {
       rank = 5;
     } else if (normalized == 'normal' && key == 'normal') {
       rank = 4;
     } else if (normalized == 'reverse' && key.contains('reverse')) {
       rank = 4;
-    } else if (normalized == 'holo' && key.contains('holo') && !key.contains('reverse')) {
+    } else if (normalized == 'holo' &&
+        key.contains('holo') &&
+        !key.contains('reverse')) {
       rank = 4;
-    } else if ((normalized == 'firstedition' || normalized == 'first edition') &&
+    } else if ((normalized == 'firstedition' ||
+            normalized == 'first edition') &&
         (key.contains('1st') || key.contains('first'))) {
       rank = 4;
     } else if (normalized == 'foil' && key.contains('foil')) {
@@ -247,8 +252,7 @@ class CardService {
   }) async {
     final cacheKey = uri.toString();
     final cached = _getCache[cacheKey];
-    if (cached != null &&
-        DateTime.now().difference(cached.at) < _getCacheTtl) {
+    if (cached != null && DateTime.now().difference(cached.at) < _getCacheTtl) {
       return http.Response(
         cached.body,
         cached.status,
@@ -409,7 +413,8 @@ class CardService {
       final data = jsonDecode(await file.readAsString());
       if (data is! Map) return null;
       final at = int.tryParse(data['at']?.toString() ?? '') ?? 0;
-      if (DateTime.now().millisecondsSinceEpoch - at > _setInfoTtl.inMilliseconds) {
+      if (DateTime.now().millisecondsSinceEpoch - at >
+          _setInfoTtl.inMilliseconds) {
         return null;
       }
       final sets = data['sets'];
@@ -436,10 +441,7 @@ class CardService {
       final file = await _setInfoCacheFile(language);
       if (file == null) return;
       await file.writeAsString(
-        jsonEncode({
-          'at': DateTime.now().millisecondsSinceEpoch,
-          'sets': info,
-        }),
+        jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'sets': info}),
       );
     } catch (_) {}
   }
@@ -493,13 +495,18 @@ class CardService {
       // collector number even when a query variant dropped the number
       // ("BasicEnergy" / "Basic Energy").
       final explicitNumber = collectorNumber.trim().split('/').first.trim();
-      final numberFromStrip = explicitNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+      final numberFromStrip = explicitNumber.replaceAll(
+        RegExp(r'[^A-Za-z0-9]'),
+        '',
+      );
       if (numberFromStrip.isNotEmpty &&
           RegExp(r'\d').hasMatch(numberFromStrip)) {
         number = numberFromStrip;
       }
+      number = number?.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+      final hasNumber = number != null && number.isNotEmpty;
 
-      if (name.isEmpty && number == null) return [];
+      if (name.isEmpty && !hasNumber) return [];
 
       final base = _apiBase(language);
       String cardsUrl({String? cardName, String? localId, String? setId}) {
@@ -520,80 +527,149 @@ class CardService {
           ? await resolveSetId(setCode, language: language) ?? ''
           : '';
 
-      var summaries = await _fetchCards(
-        cardsUrl(cardName: name, localId: number, setId: resolvedSetId),
-      );
-      // The printed title often differs from the catalogue name ("Basic
-      // Energy" vs "Fighting Energy", or an OCR-garbled title). The printed
-      // set code + collector number identify the exact printing, so try that
-      // combination before dropping the set hint.
-      if (summaries.isEmpty &&
-          number != null &&
-          number.isNotEmpty &&
-          resolvedSetId.isNotEmpty) {
-        summaries = await _fetchCards(
-          cardsUrl(localId: number, setId: resolvedSetId),
+      var summaries = <dynamic>[];
+
+      // Fetches one combination and keeps only exact collector-number hits
+      // when a number was requested (TCGdex localId is a substring match:
+      // "030" also returns "130").
+      Future<bool> tryFetch({
+        String? cardName,
+        String? localId,
+        String? setId,
+      }) async {
+        final cleanName = (cardName ?? '').trim();
+        final cleanLocal = (localId ?? '').trim();
+        final cleanSet = (setId ?? '').trim();
+        if (cleanName.isEmpty && cleanLocal.isEmpty) return false;
+        var found = await _fetchCards(
+          cardsUrl(
+            cardName: cleanName.isEmpty ? null : cleanName,
+            localId: cleanLocal.isEmpty ? null : cleanLocal,
+            setId: cleanSet.isEmpty ? null : cleanSet,
+          ),
         );
-      }
-      // The printed set code may be misread; fall back to a plain name+number
-      // search before trying a number-only lookup.
-      if (summaries.isEmpty && resolvedSetId.isNotEmpty) {
-        summaries = await _fetchCards(
-          cardsUrl(cardName: name, localId: number),
-        );
-      }
-      if (summaries.isEmpty && number != null && number.isNotEmpty) {
-        summaries = await _fetchCards(cardsUrl(localId: number));
+        if (found.isEmpty) return false;
+        if (cleanLocal.isNotEmpty) {
+          final wanted = _normalizeLocalId(cleanLocal);
+          final exact = found
+              .where(
+                (item) =>
+                    item is Map &&
+                    _normalizeLocalId((item['localId'] ?? '').toString()) ==
+                        wanted,
+              )
+              .toList();
+          if (exact.isEmpty) return false;
+          found = exact;
+        }
+        summaries = found;
+        return true;
       }
 
-      // If an exact number was requested but nothing matched (e.g. "49" vs "049"),
-      // retry with zero-padded / zero-stripped variants.
-      if (summaries.isEmpty && number != null) {
-        final variants = <String>{};
-        if (RegExp(r'^\d+$').hasMatch(number)) {
-          variants.add(number.padLeft(3, '0'));
-          variants.add(number.replaceFirst(RegExp(r'^0+'), ''));
+      if (hasNumber) {
+        // 1. Exact printed name + collector number (+ set hint).
+        if (name.isNotEmpty) {
+          await tryFetch(
+            cardName: name,
+            localId: number,
+            setId: resolvedSetId.isNotEmpty ? resolvedSetId : null,
+          );
+        } else {
+          await tryFetch(
+            localId: number,
+            setId: resolvedSetId.isNotEmpty ? resolvedSetId : null,
+          );
         }
-        variants.remove(number);
-        for (final variant in variants) {
-          if (variant.isEmpty) continue;
-          var found = <dynamic>[];
-          if (resolvedSetId.isNotEmpty) {
-            found = await _fetchCards(
-              cardsUrl(localId: variant, setId: resolvedSetId),
-            );
+        // 2. The printed title often differs from the catalogue name ("Basic
+        // Energy" vs "Fighting Energy"), while the printed set code + number
+        // identify the exact printing. This is safe because set+number is
+        // unique; never drop the name for a number-only search across sets.
+        if (summaries.isEmpty && resolvedSetId.isNotEmpty) {
+          await tryFetch(localId: number, setId: resolvedSetId);
+        }
+        // 3. Set code may be misread; retry just name + number.
+        if (summaries.isEmpty && name.isNotEmpty) {
+          await tryFetch(cardName: name, localId: number);
+        }
+        // 4. Zero-padded / stripped number variants, always keeping the name.
+        if (summaries.isEmpty && RegExp(r'^\d+$').hasMatch(number)) {
+          final variants = <String>{
+            number.padLeft(3, '0'),
+            number.replaceFirst(RegExp(r'^0+'), ''),
+            _normalizeLocalId(number),
+          };
+          variants.remove(number);
+          variants.remove('');
+          for (final variant in variants) {
+            if (name.isNotEmpty) {
+              if (resolvedSetId.isNotEmpty &&
+                  await tryFetch(
+                    cardName: name,
+                    localId: variant,
+                    setId: resolvedSetId,
+                  )) {
+                break;
+              }
+              if (await tryFetch(cardName: name, localId: variant)) break;
+            } else {
+              if (resolvedSetId.isNotEmpty &&
+                  await tryFetch(localId: variant, setId: resolvedSetId)) {
+                break;
+              }
+              if (await tryFetch(localId: variant)) break;
+            }
           }
-          if (found.isEmpty) {
-            found = await _fetchCards(cardsUrl(localId: variant));
+        }
+      } else if (name.isNotEmpty) {
+        await tryFetch(cardName: name);
+      }
+
+      // 5. The card exists but the collector number was misread, missing, or
+      // belongs to a non-English printing (e.g. Palossand S2 043/096). Return
+      // all printings of the scanned name instead of unrelated localId hits;
+      // the caller ranks them and can pick the closest equivalent printing.
+      if (summaries.isEmpty && name.isNotEmpty) {
+        await tryFetch(cardName: name);
+      }
+
+      // 6. OCR-garbled name ("Skelp"/"Skreip"): look up catalogue names via a
+      // short prefix search and retry with the closest repaired spelling.
+      if (summaries.isEmpty && name.isNotEmpty) {
+        final repairedNames = await _closestPokemonNames(name, language);
+        for (final repaired in repairedNames) {
+          if (hasNumber) {
+            if (resolvedSetId.isNotEmpty &&
+                await tryFetch(
+                  cardName: repaired,
+                  localId: number,
+                  setId: resolvedSetId,
+                )) {
+              break;
+            }
+            if (await tryFetch(cardName: repaired, localId: number)) break;
           }
-          if (found.isNotEmpty) {
-            summaries.addAll(found);
-            break;
-          }
+          if (await tryFetch(cardName: repaired)) break;
         }
       }
 
-      // TCGdex matches localId as a substring ("030" also returns "130"), so
-      // keep only exact collector numbers when there are any.
-      if (number != null && number.isNotEmpty) {
-        final wanted = _normalizeLocalId(number);
-        final exact = summaries
-            .where(
-              (item) =>
-                  item is Map &&
-                  _normalizeLocalId((item['localId'] ?? '').toString()) ==
-                      wanted,
-            )
-            .toList();
-        if (exact.isNotEmpty) summaries = exact;
+      // 7. Number-only lookup is the absolute last resort and only when no
+      // name was read at all. Dropping a real name used to return hundreds of
+      // unrelated cards with the same collector number.
+      if (summaries.isEmpty && hasNumber && name.isEmpty) {
+        await tryFetch(
+          localId: number,
+          setId: resolvedSetId.isNotEmpty ? resolvedSetId : null,
+        );
       }
+
+      if (summaries.isEmpty) return [];
 
       // A number-only search can return hundreds of printings. Keep the list
       // manageable and put the most recent sets first.
       if (name.isEmpty) {
         summaries.sort((a, b) {
-          final aId = a['id'] as String? ?? '';
-          final bId = b['id'] as String? ?? '';
+          final aId = a is Map ? (a['id'] as String? ?? '') : '';
+          final bId = b is Map ? (b['id'] as String? ?? '') : '';
           return bId.compareTo(aId);
         });
         if (summaries.length > 80) {
@@ -632,11 +708,10 @@ class CardService {
 
       // Without a collector number the catalogue order is arbitrary (and
       // usually starts with the oldest set). Put recent printings first.
-      if (number == null) {
+      if (!hasNumber) {
         mapped.sort(
-          (a, b) => (b['setRelease'] as String).compareTo(
-            a['setRelease'] as String,
-          ),
+          (a, b) =>
+              (b['setRelease'] as String).compareTo(a['setRelease'] as String),
         );
       }
       return mapped;
@@ -644,6 +719,49 @@ class CardService {
       print("Pokemon search error ($language): $e");
     }
     return [];
+  }
+
+  final Map<String, List<String>> _fuzzyNameCache = {};
+
+  /// Finds catalogue spellings close to an OCR-garbled Latin card name.
+  /// TCGdex name search is prefix based, so the first 4/3/2 letters are tried
+  /// and the returned catalogue names are ranked by edit distance. Runs only
+  /// after the exact name lookup returned nothing.
+  Future<List<String>> _closestPokemonNames(
+    String name,
+    String language,
+  ) async {
+    final cacheKey = '$language|${name.toLowerCase()}';
+    final cached = _fuzzyNameCache[cacheKey];
+    if (cached != null) return cached;
+    final letters = name.replaceAll(RegExp(r'[^A-Za-zÀ-ž]'), '');
+    if (letters.length < 4 ||
+        RegExp(
+          r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7a3]',
+        ).hasMatch(name)) {
+      return const <String>[];
+    }
+    final prefixes = <String>[];
+    for (final length in const [4, 3, 2]) {
+      if (letters.length >= length) {
+        final prefix = letters.substring(0, length);
+        if (!prefixes.contains(prefix)) prefixes.add(prefix);
+      }
+    }
+    final names = <String>{};
+    for (final prefix in prefixes) {
+      final items = await _fetchCards(
+        '${_apiBase(language)}/cards?name=${Uri.encodeComponent(prefix)}',
+      );
+      for (final item in items) {
+        if (item is Map && item['name'] is String) {
+          names.add((item['name'] as String).trim());
+        }
+      }
+    }
+    final result = closestCatalogNames(name, names, limit: 2);
+    _fuzzyNameCache[cacheKey] = result;
+    return result;
   }
 
   Future<List<dynamic>> _fetchCards(String url) async {
@@ -715,9 +833,7 @@ class CardService {
       // Keep the card's initial price populated instead of showing 0.00 €
       // until a manual refresh.
       if (price <= 0) {
-        final fallbackFinish = primaryFinish.isEmpty
-            ? 'normal'
-            : primaryFinish;
+        final fallbackFinish = primaryFinish.isEmpty ? 'normal' : primaryFinish;
         price = tcgdexPriceFromCardData(card, finish: fallbackFinish);
         if (price > 0) {
           priceSource = _priceSourceForCard(card);
@@ -1035,11 +1151,7 @@ class CardService {
     return _finishFromFoil(foil);
   }
 
-  String _variantLabel(
-    String finish,
-    List<String> stamps, [
-    String foil = '',
-  ]) {
+  String _variantLabel(String finish, List<String> stamps, [String foil = '']) {
     var label = switch (finish) {
       'normal' => 'Normal',
       'reverse' => 'Reverse Holo',
@@ -1115,11 +1227,7 @@ class CardService {
         .join(' ');
   }
 
-  double _variantPrice(
-    dynamic pricing,
-    String finish, {
-    String foil = '',
-  }) {
+  double _variantPrice(dynamic pricing, String finish, {String foil = ''}) {
     return tcgdexPriceFromPricing(pricing, finish, foil: foil);
   }
 
@@ -1368,8 +1476,7 @@ class CardService {
     final number = rawNumber.isEmpty ? localId : rawNumber;
     if (setId.isEmpty || number.isEmpty) return '';
     const headers = {'User-Agent': 'RaritioTCG/1.0'};
-    final direct =
-        'https://images.pokemontcg.io/$setId/${number}_hires.png';
+    final direct = 'https://images.pokemontcg.io/$setId/${number}_hires.png';
     try {
       final response = await http
           .head(Uri.parse(direct), headers: headers)
@@ -1583,10 +1690,7 @@ class CardService {
     var text = raw.trim();
     // Drop trailing OCR collector number / set marker, and rules-text stats
     // such as "6/6" that the generic parser may append to a title.
-    text = text.replaceAll(
-      RegExp(r'\s+\d{1,3}\s*/\s*\d{1,3}\s*$'),
-      '',
-    );
+    text = text.replaceAll(RegExp(r'\s+\d{1,3}\s*/\s*\d{1,3}\s*$'), '');
     text = text.replaceAll(
       RegExp(r'\s+(?:[CLURMPHS]\s*)?\d{2,4}\s*$', caseSensitive: false),
       '',
@@ -1613,9 +1717,8 @@ class CardService {
       r'(?:^|\s)([A-Z]{2,4}[0-9]?)\s+(?:[A-Z]{1,3}\s+)?EN(?=\s|$)',
     ).firstMatch(normalized);
     if (setMatch != null) setCode = setMatch.group(1);
-    final numMatch = RegExp(
-      r'(?:^|\s)(?:[CLURMPHS]\s*)?(\d{2,4})(?=\s|$)',
-    ).allMatches(normalized);
+    final numMatch = RegExp(r'(?:^|\s)(?:[CLURMPHS]\s*)?(\d{2,4})(?=\s|$)')
+        .allMatches(normalized);
     for (final match in numMatch) {
       final digits = match.group(1)!;
       final value = int.tryParse(digits);
@@ -1780,7 +1883,9 @@ class CardService {
       'loyalty': card['loyalty']?.toString() ?? '',
       'defense': card['defense']?.toString() ?? '',
       'colors': card['colors'] is List
-          ? (card['colors'] as List).map((e) => e.toString().toUpperCase()).toList()
+          ? (card['colors'] as List)
+                .map((e) => e.toString().toUpperCase())
+                .toList()
           : const <String>[],
       'colorIdentity': card['color_identity'] is List
           ? (card['color_identity'] as List)

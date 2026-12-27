@@ -99,6 +99,19 @@ class _CameraScreenState extends State<CameraScreen>
   Color get _frameAccent => _gameFx ? _gameAccent : _palette.accent;
   Color get _frameSecondary => _gameFx ? _gameSecondary : _palette.accent;
   Color get _neon => _gameFx ? _gameAccent : _palette.accent;
+  // Live scanner feedback (only with game effects on): red = looking for a
+  // card, orange = reading it, green = confirmed result.
+  Color get _scanStateColor {
+    if (_processing) return const Color(0xFFF59E0B);
+    if (_resultVisible && _selectedCandidate != null) {
+      return const Color(0xFF22C55E);
+    }
+    if (_liveHint != null && _liveHint!.isNotEmpty) {
+      return const Color(0xFFF59E0B);
+    }
+    return const Color(0xFFEF4444);
+  }
+
   late final AnimationController _beamController;
 
   CameraController? _controller;
@@ -133,7 +146,9 @@ class _CameraScreenState extends State<CameraScreen>
   int _lastPrefocusAt = 0;
   String? _liveHint;
   int _liveCardStreak = 0;
-  final List<({String name, String number, String setCode, String language, DateTime at})>
+  final List<
+    ({String name, String number, String setCode, String language, DateTime at})
+  >
   _liveReadings = [];
   Uint8List? _lastLiveFrameJpeg;
   Size? _screenSize;
@@ -187,9 +202,7 @@ class _CameraScreenState extends State<CameraScreen>
             // often returns 1280x720 (portrait 720x1280), whose short side
             // tripped the old "photo is too small" check even with the card
             // perfectly filling the frame.
-            widget.captureOnly
-                ? ResolutionPreset.max
-                : ResolutionPreset.high,
+            widget.captureOnly ? ResolutionPreset.max : ResolutionPreset.high,
             enableAudio: false,
             imageFormatGroup: ImageFormatGroup.nv21,
           );
@@ -361,7 +374,8 @@ class _CameraScreenState extends State<CameraScreen>
     final nb = _liveNormalizeName(b);
     if (na.isEmpty || nb.isEmpty) return false;
     if (na == nb) return true;
-    if (na.length >= 3 && nb.length >= 3 &&
+    if (na.length >= 3 &&
+        nb.length >= 3 &&
         (na.contains(nb) || nb.contains(na))) {
       return true;
     }
@@ -437,9 +451,7 @@ class _CameraScreenState extends State<CameraScreen>
         ? null
         : _liveCardRectNorm(screen, uprightWidth, uprightHeight);
     _liveBusy = true;
-    unawaited(
-      _processLiveFrame(nv21, width, height, controller, cardRect),
-    );
+    unawaited(_processLiveFrame(nv21, width, height, controller, cardRect));
   }
 
   /// Normalized position of the on-screen scan frame inside the upright
@@ -509,9 +521,11 @@ class _CameraScreenState extends State<CameraScreen>
       if (prepared == null || !mounted) return;
       _lastLiveFrameJpeg = prepared.frameJpeg;
       if (!_liveStreaming || _processing || _resultVisible) return;
-      _liveCardStreak = prepared.cardDetected
-          ? _liveCardStreak + 1
-          : 0;
+      final hadCard = _liveCardStreak > 0;
+      _liveCardStreak = prepared.cardDetected ? _liveCardStreak + 1 : 0;
+      if (hadCard != (_liveCardStreak > 0) && mounted) {
+        setState(() {});
+      }
 
       if (prepared.cardDetected) _prefocusLive(controller);
       var dir = _liveTempDir;
@@ -615,9 +629,11 @@ class _CameraScreenState extends State<CameraScreen>
         final key = _liveNormalizeName(reading.name);
         if (key.isEmpty || !seenKeys.add(key)) continue;
         final group = _liveReadings
-            .where((item) =>
-                _liveNormalizeName(item.name) == key ||
-                _liveNamesMatch(item.name, reading.name))
+            .where(
+              (item) =>
+                  _liveNormalizeName(item.name) == key ||
+                  _liveNamesMatch(item.name, reading.name),
+            )
             .toList();
         final count = group.length;
         final hasNumber = group.any((item) => item.number.isNotEmpty);
@@ -625,7 +641,8 @@ class _CameraScreenState extends State<CameraScreen>
         for (final item in group) {
           if (item.at.isAfter(latestAt)) latestAt = item.at;
         }
-        final better = count > bestCount ||
+        final better =
+            count > bestCount ||
             (count == bestCount &&
                 ((hasNumber && !bestHasNumber) ||
                     (hasNumber == bestHasNumber && latestAt.isAfter(bestAt))));
@@ -637,7 +654,8 @@ class _CameraScreenState extends State<CameraScreen>
         }
       }
 
-      final strongSingle = bestCount == 1 &&
+      final strongSingle =
+          bestCount == 1 &&
           bestHasNumber &&
           _liveNormalizeName(bestName).length >= 3;
       if ((bestCount >= 2 || strongSingle) &&
@@ -645,9 +663,12 @@ class _CameraScreenState extends State<CameraScreen>
           !_processing &&
           !_resultVisible) {
         final group = _liveReadings
-            .where((item) =>
-                _liveNormalizeName(item.name) == _liveNormalizeName(bestName) ||
-                _liveNamesMatch(item.name, bestName))
+            .where(
+              (item) =>
+                  _liveNormalizeName(item.name) ==
+                      _liveNormalizeName(bestName) ||
+                  _liveNamesMatch(item.name, bestName),
+            )
             .toList();
         final chosen = group.lastWhere(
           (item) => item.number.isNotEmpty,
@@ -685,9 +706,7 @@ class _CameraScreenState extends State<CameraScreen>
     if (text.length < 4) return false;
     if (!RegExp(r'\d').hasMatch(text)) return false;
     final letters = text.replaceAll(
-      RegExp(
-        r'[^A-Za-z\u00c0-\u024f\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]',
-      ),
+      RegExp(r'[^A-Za-z\u00c0-\u024f\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]'),
       '',
     );
     return letters.length >= 3;
@@ -778,7 +797,9 @@ class _CameraScreenState extends State<CameraScreen>
     setState(() {
       _processing = true;
       _resultVisible = true;
-      _processingLabel = strongHint ? 'Hľadám v katalógu…' : 'Rozpoznávam kartu…';
+      _processingLabel = strongHint
+          ? 'Hľadám v katalógu…'
+          : 'Rozpoznávam kartu…';
       _adding = false;
       _addQuantity = 1;
       _resolvingDetails = false;
@@ -792,54 +813,75 @@ class _CameraScreenState extends State<CameraScreen>
     // Short haptic confirmation that the card was caught.
     unawaited(HapticFeedback.mediumImpact());
 
-    // Fast path: when live OCR already has a name + collector number, look the
-    // card up immediately. Do not wait for the stream to stop or for a slow
-    // hardware still photo. The last live frame is kept only as a fallback.
-    if (strongHint) {
-      final quickPath = await _saveLiveFrameTemporary(frame);
-      if (!mounted) return;
-      if (quickPath != null) {
+    final framePath = await _saveLiveFrameTemporary(frame);
+    if (!mounted) return;
+    if (framePath != null) {
+      if (strongHint) {
+        // Fast path: live OCR already has a name + collector number, so look
+        // the card up immediately without waiting for the stream to stop or
+        // for a slow hardware still photo.
         unawaited(_stopLiveStream());
         final quick = await _tryQuickLive(
-          quickPath,
+          framePath,
           hintText: hintText,
           setCode: setCode,
           language: language,
         );
         if (!mounted) return;
         if (quick != null && quick.candidates.isNotEmpty) {
-          _applyRecognitionResult(quick, quickPath, temporary: true);
+          _applyRecognitionResult(quick, framePath, temporary: true);
           return;
         }
-        try {
-          final file = File(quickPath);
-          if (await file.exists()) await file.delete();
-        } catch (_) {}
         if (mounted) {
           setState(() => _processingLabel = 'Rozpoznávam kartu…');
         }
       }
+      // The already cropped live frame (600 px wide) is enough for the full
+      // OCR pass: title, collector number, HP and attack names are readable
+      // without a separate still capture. This keeps scanning continuous and
+      // fast like a live card scanner.
+      await _recognizePath(framePath, temporary: true, tightCard: true);
+      if (!mounted) return;
+      // If motion blur / tiny text made the live frame unreadable, fall back
+      // once to a full-resolution still before showing the failure state.
+      if (_resultVisible &&
+          _selectedCandidate == null &&
+          _recognition != null) {
+        try {
+          setState(() {
+            _processing = true;
+            _resultVisible = true;
+            _processingLabel = 'Rozpoznávam kartu…';
+            _recognition = null;
+            _selectedCandidate = null;
+            _addError = null;
+          });
+          try {
+            final liveFile = File(framePath);
+            if (await liveFile.exists()) await liveFile.delete();
+          } catch (_) {}
+          final file = await controller.takePicture().timeout(
+            const Duration(seconds: 12),
+          );
+          if (!mounted) return;
+          await _recognizePath(file.path, temporary: true);
+        } catch (_) {
+          // Keep the failure sheet from the live-frame attempt.
+          if (mounted) setState(() => _processing = false);
+        }
+      }
+      return;
     }
 
+    // Saving the live frame failed: use a hardware still frame as fallback.
     await _stopLiveStream();
     if (!mounted) return;
-
-    // Hardware still frame for the full OCR fallback.
     try {
       final file = await controller.takePicture().timeout(
         const Duration(seconds: 12),
       );
       if (!mounted) return;
       await _recognizePath(file.path, temporary: true);
-      return;
-    } catch (_) {
-      // Camera busy or capture failed: fall back to the tight stream frame.
-    }
-    if (!mounted) return;
-    try {
-      final path = await _saveLiveFrameTemporary(frame);
-      if (path == null) throw Exception('frame save failed');
-      await _recognizePath(path, temporary: true, tightCard: true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -1172,9 +1214,7 @@ class _CameraScreenState extends State<CameraScreen>
     _controller?.dispose();
     _liveOcr.dispose();
     _liveStripOcr.dispose();
-    unawaited(
-      SystemChrome.setPreferredOrientations(DeviceOrientation.values),
-    );
+    unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
     super.dispose();
   }
 
@@ -1222,6 +1262,7 @@ class _CameraScreenState extends State<CameraScreen>
           secondary: _frameSecondary,
           animation: _beamController,
           animated: _gameFx,
+          statusColor: _gameFx ? _scanStateColor : null,
         ),
         Positioned(
           top: 0,
@@ -1275,18 +1316,12 @@ class _CameraScreenState extends State<CameraScreen>
                 decoration: BoxDecoration(
                   color: const Color(0xCC000000),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: _neon.withValues(alpha: 0.5),
-                  ),
+                  border: Border.all(color: _neon.withValues(alpha: 0.5)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      color: _neon,
-                      size: 13,
-                    ),
+                    Icon(Icons.inventory_2_outlined, color: _neon, size: 13),
                     const SizedBox(width: 5),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 250),
@@ -1554,9 +1589,9 @@ class _CameraScreenState extends State<CameraScreen>
                             ),
                             const SizedBox(width: 12),
                             Text(
-                  _processingLabel,
-                  style: const TextStyle(color: Colors.white),
-                ),
+                              _processingLabel,
+                              style: const TextStyle(color: Colors.white),
+                            ),
                           ],
                         ),
                         if (_liveHint != null && _liveHint!.isNotEmpty) ...[
@@ -1665,6 +1700,35 @@ class _CameraScreenState extends State<CameraScreen>
                                 fontSize: 12,
                               ),
                             ),
+                            if (selected['approxMatch'] == true) ...[
+                              const SizedBox(height: 5),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF2A210F),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: const Color(0xFFF59E0B)
+                                        .withValues(alpha: 0.55),
+                                  ),
+                                ),
+                                child: Text(
+                                  (selected['approxNote'] ??
+                                          'Približná zhoda – anglický ekvivalent')
+                                      .toString(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFBBF24),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
@@ -2159,8 +2223,7 @@ class _GamePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMtg = game == 'mtg';
     final accent = isMtg ? const Color(0xFFE8C967) : const Color(0xFFFFCB05);
-    final secondary =
-        isMtg ? const Color(0xFF2DD4BF) : const Color(0xFF38BDF8);
+    final secondary = isMtg ? const Color(0xFF2DD4BF) : const Color(0xFF38BDF8);
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
@@ -2330,6 +2393,7 @@ class _FixedFrameOverlay extends StatelessWidget {
     required this.secondary,
     required this.animation,
     required this.animated,
+    this.statusColor,
   });
 
   final Rect frameRect;
@@ -2337,6 +2401,7 @@ class _FixedFrameOverlay extends StatelessWidget {
   final Color secondary;
   final Animation<double> animation;
   final bool animated;
+  final Color? statusColor;
 
   @override
   Widget build(BuildContext context) {
@@ -2348,6 +2413,7 @@ class _FixedFrameOverlay extends StatelessWidget {
           secondary,
           animation,
           animated,
+          statusColor,
         ),
         child: const SizedBox.expand(),
       ),
@@ -2362,6 +2428,7 @@ class _FixedFramePainter extends CustomPainter {
     this.secondary,
     this.animation,
     this.animated,
+    this.statusColor,
   ) : super(repaint: animation);
 
   final Rect frameRect;
@@ -2369,6 +2436,7 @@ class _FixedFramePainter extends CustomPainter {
   final Color secondary;
   final Animation<double> animation;
   final bool animated;
+  final Color? statusColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2381,10 +2449,12 @@ class _FixedFramePainter extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: 0.45),
     );
 
+    final status = statusColor;
+    final glowColor = status ?? (animated ? secondary : accent);
     final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10
-      ..color = (animated ? secondary : accent).withValues(alpha: 0.27)
+      ..color = glowColor.withValues(alpha: status != null ? 0.34 : 0.27)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
     canvas.drawRRect(
       RRect.fromRectAndRadius(frameRect, const Radius.circular(22)),
@@ -2393,7 +2463,7 @@ class _FixedFramePainter extends CustomPainter {
     final border = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
-      ..color = Colors.white;
+      ..color = status ?? Colors.white;
     canvas.drawRRect(
       RRect.fromRectAndRadius(frameRect, const Radius.circular(22)),
       border,
@@ -2401,8 +2471,10 @@ class _FixedFramePainter extends CustomPainter {
 
     if (animated) {
       // Subtle game-coloured scan beam travelling inside the frame.
-      final rrect =
-          RRect.fromRectAndRadius(frameRect, const Radius.circular(22));
+      final rrect = RRect.fromRectAndRadius(
+        frameRect,
+        const Radius.circular(22),
+      );
       canvas.save();
       canvas.clipRRect(rrect);
       final wave = 0.5 - 0.5 * math.cos(animation.value * math.pi * 2);
@@ -2449,7 +2521,7 @@ class _FixedFramePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
-      ..color = accent;
+      ..color = status ?? accent;
     const corner = 26.0;
     final corners = <List<Offset>>[
       [
@@ -2486,7 +2558,8 @@ class _FixedFramePainter extends CustomPainter {
     return oldDelegate.frameRect != frameRect ||
         oldDelegate.accent != accent ||
         oldDelegate.secondary != secondary ||
-        oldDelegate.animated != animated;
+        oldDelegate.animated != animated ||
+        oldDelegate.statusColor != statusColor;
   }
 }
 
