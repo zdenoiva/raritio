@@ -1,15 +1,13 @@
 {
-  "version": "0.9.10",
-  "versionCode": 910,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.10/raritio-0.9.10.apk",
-  "sha256": "d5fe8dce5f6b7665dbb78d8d4cca7070bbc779991960880348eadc6fb8a430d6",
-  "size": 171659925,
-  "publishedAt": "2026-12-27T19:07:55Z",
+  "version": "0.9.11",
+  "versionCode": 911,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.11/raritio-0.9.11.apk",
+  "sha256": "9663e1882255530238b2d9be9a777cc5b126a368a480e6c828b0229f070643ba",
+  "size": 171676537,
+  "publishedAt": "2026-12-27T19:27:55Z",
   "changelog": [
-    "**Filter podľa počtu kariet (`/203`, `/163`, …):** katalógové hľadanie teraz využíva aj celkový počet kariet v sete. Pri čísle `129/203` tak ostane iba karta zo setu s oficiálne 203 kartami (Slakoth – Evolving Skies), namiesto všetkých kariet s číslom 129 z najnovších setov; pri `113/163` sa nájde Lickitung – Battle Styles aj vtedy, keď OCR prečíta chybné číslo alebo vynechá názov. Prednosť má oficiálny počet, `total` je záložný.",
-    "**Zhoda podľa celkového počtu je braná ako silná:** ak po filtrovaní ostane jediný kandidát, ktorý sedí na meno/číslo aj počet kariet, appka ho zobrazí ako presný výsledok bez zbytočného štítku „Približná zhoda“.",
-    "**Lepšie párovanie približných zhôd:** `equivalentPrintingScore` berie do úvahy aj ilustrátora a regulation mark (`E`, `F`, …), a na porovnanie sa použije až 30 kariet rovnakého mena (predtým 16), takže sa nestratí správny printing ako Lickitung – Battle Styles.",
-    "**Migrácia cache setov:** existujúca staršia cache dostane počty kariet jedným `/sets` requestom bez zbytočného načítavania všetkých setov.",
-    "Testy: 123 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Reverse Holo / Holo podľa cien, keď TCGdex variants chýbajú:** appka si prevedenia doplní aj z pricing dát – ak TCGplayer obsahuje `reverse-holofoil` alebo `holofoil` a TCGdex `variants` / `variants_detailed` ich neuvádza, variant sa pridá aj s cenou. Opravuje celý Sun & Moon base set (napr. Golbat 55/149 ako Reverse Holo, Tauros GX 100/149 ako Holo).",
+    "**Výber prevedenia:** Golbat 55/149 tak už ponúkne Normal aj Reverse Holo (s cenou Cardmarket/TCGplayer), namiesto iba Normal.",
+    "Testy: 124 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
