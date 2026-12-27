@@ -125,6 +125,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
   final List<Map<String, dynamic>> _priceQueue = [];
   bool _priceWorkerRunning = false;
+  final Map<String, ScanRecognition?> _quickLiveCache = {};
   Future<void> _stateWriteChain = Future.value();
 
   @override
@@ -780,21 +781,39 @@ class _RaritioTCGState extends State<RaritioTCG> {
     String? liveQuery,
     String? liveSetCode,
     String? liveLanguage,
+    bool quickOnly = false,
   }) async {
     // Live scanning already read the title and collector number from the
     // zoomed card bands. Use that text directly for an instant result when it
     // is strong; only fall back to a full OCR pass when it is not.
     final liveHint = (liveQuery ?? '').trim();
+    final hintLanguage = (liveLanguage ?? 'en').trim().isEmpty
+        ? 'en'
+        : (liveLanguage ?? 'en').trim();
     if (liveHint.isNotEmpty) {
       final quick = await _quickLiveRecognition(
         path: path,
         game: game,
         query: liveHint,
         setCode: (liveSetCode ?? '').trim(),
-        language: (liveLanguage ?? 'en').trim(),
+        language: hintLanguage,
         tightCard: tightCard,
+        quickOnly: quickOnly,
       );
       if (quick != null) return quick;
+      if (quickOnly) {
+        return ScanRecognition(
+          query: liveHint,
+          language: hintLanguage,
+          candidates: const [],
+        );
+      }
+    } else if (quickOnly) {
+      return ScanRecognition(
+        query: '',
+        language: hintLanguage,
+        candidates: const [],
+      );
     }
     String? cropPath;
     try {
@@ -1119,6 +1138,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
   /// Fast path for a live-scanned card: the zoomed title/number bands already
   /// gave us a query, so no second OCR pass is needed. Returns null when the
   /// text does not find any card (the caller then runs the full OCR pass).
+  void _cacheQuickLiveLookup(String key, ScanRecognition? value) {
+    if (_quickLiveCache.length >= 32 && !_quickLiveCache.containsKey(key)) {
+      _quickLiveCache.remove(_quickLiveCache.keys.first);
+    }
+    _quickLiveCache[key] = value;
+  }
+
   Future<ScanRecognition?> _quickLiveRecognition({
     required String path,
     required String game,
@@ -1126,7 +1152,22 @@ class _RaritioTCGState extends State<RaritioTCG> {
     required String setCode,
     required String language,
     bool tightCard = false,
+    bool quickOnly = false,
   }) async {
+    final cacheKey =
+        '$game|$language|${query.trim().toLowerCase()}|${setCode.trim().toUpperCase()}|${tightCard ? 1 : 0}';
+    if (_quickLiveCache.containsKey(cacheKey)) {
+      final cached = _quickLiveCache[cacheKey];
+      if (cached == null) return null;
+      return ScanRecognition(
+        query: cached.query,
+        language: cached.language,
+        candidates: cached.candidates
+            .map((card) => Map<String, dynamic>.from(card))
+            .toList(),
+        error: cached.error,
+      );
+    }
     try {
       final outcome = await _findCards(
         query: query,
@@ -1134,6 +1175,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         requestedGame: game,
         fromOcr: true,
         setCode: setCode,
+        fast: true,
       );
       var candidates = outcome.results;
       if (candidates.isEmpty) return null;
@@ -1164,6 +1206,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
       // without a matching collector number) must go through the full still
       // OCR pass instead of returning unrelated cards from a broad name search.
       if (game == 'mtg' && !strongOcr) return null;
+      // Quick path never blocks on rescue OCR / DINOv2 visual matching. Those
+      // run only when the fast lookup did not match, after a still capture.
+      if (quickOnly && !strongOcr) return null;
 
       if (!strongOcr && game != 'mtg') {
         final originalHasCjk = RegExp(
@@ -1213,11 +1258,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
       final finalCandidates = _finalizeScanCandidates(candidates, query);
       if (finalCandidates.isEmpty) return null;
-      return ScanRecognition(
+      final recognition = ScanRecognition(
         query: query,
         language: language,
         candidates: finalCandidates,
       );
+      _cacheQuickLiveLookup(cacheKey, recognition);
+      return recognition;
     } catch (_) {
       return null;
     }
@@ -1497,9 +1544,13 @@ class _RaritioTCGState extends State<RaritioTCG> {
     required bool fromOcr,
     String setCode = '',
     String collectorNumber = '',
+    bool fast = false,
   }) async {
     final language = _resolveSearchLanguage(query, requestedLanguage);
-    final variants = SearchQueryExpander.expand(query, maxVariants: 6);
+    final variants = SearchQueryExpander.expand(
+      query,
+      maxVariants: fast ? 2 : 6,
+    );
 
     // Simplified Chinese cards are missing from TCGdex for most mainland
     // sets (and TCGdex uses Traditional characters for the ones it has), so

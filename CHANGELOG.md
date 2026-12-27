@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.6] - 2026-12-27
+
+- **Rýchle rozpoznanie hneď po vibrácii:** keď live OCR prečíta meno + číslo karty, skener už nerobí ostrú fotku ani nečaká na zastavenie streamu. Okamžite spustí katalógové hľadanie (`Hľadám v katalógu…`) a posledný live frame si nechá len ako záložný obrázok. Ostrá fotka + plné OCR sa spustia iba vtedy, keď rýchle hľadanie zlyhá (chýba číslo, krátky/neistý názov alebo CJK znaky).
+- **Rýchlejší quick lookup:** max. 2 varianty dotazu namiesto 6, žiadne rescue Korean/Chinese OCR ani DINOv2 vizuálne párovanie v quick ceste, plus pamäťová cache úspešných lookupov pre opakované skenovanie tej istej karty.
+- **Rýchlejší full OCR fallback:** názov a spodný pás sa čítajú paralelne (oddelený Latin recognizer), zápisy bez fsync a bottom-line retry sa robí len pri chýbajúcom čísle.
+- **UI skenera:** počas rýchleho hľadania sa zobrazuje `Hľadám v katalógu…`, pri plnom OCR fallbacku `Rozpoznávam kartu…`.
+- Testy: 116 Flutter testov, 36/36 browser testov opráv, 47/47 Pokémon deck, 53/53 E2E, 13/13 layout, 42/42 výbery, 20/20 XSS, 9/9 čínsky, 10/10 kórejský, 52/52 MTG deck builder, 13/13 grading ceny; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.5] - 2026-12-27
 
 - **Badge hry na vlastnom vycentrovanom riadku:** v pickeri balíkov a deckov je POKÉMON / MTG / MIX teraz v samostatnom riadku pod počtom kariet, vycentrovaný. Meno balíka má rezervovanú výšku na 2 riadky a meta riadok obsahuje len počet (+ Aktuálny), takže karty v pickeri sú rovnako vysoké a zarovnané aj pri rôzne dlhých názvoch a `555 kariet`.

@@ -73,6 +73,7 @@ class CameraScreen extends StatefulWidget {
     String path,
     String game, {
     bool tightCard,
+    bool quickOnly,
     String? liveQuery,
     String? liveSetCode,
     String? liveLanguage,
@@ -111,6 +112,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   bool _processing = false;
   bool _resultVisible = false;
+  String _processingLabel = 'Rozpoznávam kartu…';
   bool _adding = false;
   int _addQuantity = 1;
   bool _resolvingDetails = false;
@@ -678,6 +680,82 @@ class _CameraScreenState extends State<CameraScreen>
     }
   }
 
+  bool _looksLikeStrongLiveHint(String hint) {
+    final text = hint.trim();
+    if (text.length < 4) return false;
+    if (!RegExp(r'\d').hasMatch(text)) return false;
+    final letters = text.replaceAll(
+      RegExp(
+        r'[^A-Za-z\u00c0-\u024f\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]',
+      ),
+      '',
+    );
+    return letters.length >= 3;
+  }
+
+  Future<String?> _saveLiveFrameTemporary(Uint8List frame) async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        p.join(
+          dir.path,
+          'raritio-live-frame-${DateTime.now().microsecondsSinceEpoch}.jpg',
+        ),
+      );
+      await file.writeAsBytes(frame);
+      return file.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ScanRecognition?> _tryQuickLive(
+    String path, {
+    required String hintText,
+    required String setCode,
+    required String language,
+  }) async {
+    final recognize = widget.onRecognize;
+    if (recognize == null) return null;
+    try {
+      return await recognize(
+        path,
+        _game,
+        tightCard: true,
+        quickOnly: true,
+        liveQuery: hintText,
+        liveSetCode: setCode,
+        liveLanguage: language,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _applyRecognitionResult(
+    ScanRecognition result,
+    String path, {
+    required bool temporary,
+  }) {
+    setState(() {
+      _processing = false;
+      _recognition = result;
+      _selectedCandidate = result.candidates.isEmpty
+          ? null
+          : result.candidates.first;
+      if (result.candidates.isEmpty) {
+        _error = result.error ?? 'Kartu sa nepodarilo rozpoznať.';
+      } else {
+        _error = null;
+      }
+      _currentPath = path;
+      _currentPathIsTemporary = temporary;
+    });
+    if (_selectedCandidate != null) {
+      unawaited(_resolveSelected());
+    }
+  }
+
   Future<void> _triggerLiveRecognition({
     required String hintText,
     required String setCode,
@@ -694,12 +772,13 @@ class _CameraScreenState extends State<CameraScreen>
     }
     _liveReadings.clear();
     _liveCardStreak = 0;
+    final strongHint = _looksLikeStrongLiveHint(hintText);
 
-    // Freeze the UI immediately so the user sees that recognition started
-    // before the camera stream is stopped and the still photo is taken.
+    // Freeze the UI immediately so the user sees that recognition started.
     setState(() {
       _processing = true;
       _resultVisible = true;
+      _processingLabel = strongHint ? 'Hľadám v katalógu…' : 'Rozpoznávam kartu…';
       _adding = false;
       _addQuantity = 1;
       _resolvingDetails = false;
@@ -712,49 +791,55 @@ class _CameraScreenState extends State<CameraScreen>
     });
     // Short haptic confirmation that the card was caught.
     unawaited(HapticFeedback.mediumImpact());
+
+    // Fast path: when live OCR already has a name + collector number, look the
+    // card up immediately. Do not wait for the stream to stop or for a slow
+    // hardware still photo. The last live frame is kept only as a fallback.
+    if (strongHint) {
+      final quickPath = await _saveLiveFrameTemporary(frame);
+      if (!mounted) return;
+      if (quickPath != null) {
+        unawaited(_stopLiveStream());
+        final quick = await _tryQuickLive(
+          quickPath,
+          hintText: hintText,
+          setCode: setCode,
+          language: language,
+        );
+        if (!mounted) return;
+        if (quick != null && quick.candidates.isNotEmpty) {
+          _applyRecognitionResult(quick, quickPath, temporary: true);
+          return;
+        }
+        try {
+          final file = File(quickPath);
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+        if (mounted) {
+          setState(() => _processingLabel = 'Rozpoznávam kartu…');
+        }
+      }
+    }
+
     await _stopLiveStream();
     if (!mounted) return;
 
-    // A hardware still frame goes through autofocus/exposure and has the
-    // same quality as pressing the shutter manually — stream frames alone
-    // were misreading stylised names ("ex" as "ek") and small digits.
+    // Hardware still frame for the full OCR fallback.
     try {
       final file = await controller.takePicture().timeout(
         const Duration(seconds: 12),
       );
       if (!mounted) return;
-      // Reuse the live OCR hint for an instant match; if it is not strong
-      // enough (e.g. an MTG title without a matching collector number), the
-      // recognizer falls back to the full still-photo OCR pass.
-      await _recognizePath(
-        file.path,
-        temporary: true,
-        liveQuery: hintText,
-        liveSetCode: setCode,
-        liveLanguage: language,
-      );
+      await _recognizePath(file.path, temporary: true);
       return;
     } catch (_) {
       // Camera busy or capture failed: fall back to the tight stream frame.
     }
     if (!mounted) return;
     try {
-      final dir = await getTemporaryDirectory();
-      final file = File(
-        p.join(
-          dir.path,
-          'raritio-live-frame-${DateTime.now().microsecondsSinceEpoch}.jpg',
-        ),
-      );
-      await file.writeAsBytes(frame, flush: true);
-      await _recognizePath(
-        file.path,
-        temporary: true,
-        tightCard: true,
-        liveQuery: hintText,
-        liveSetCode: setCode,
-        liveLanguage: language,
-      );
+      final path = await _saveLiveFrameTemporary(frame);
+      if (path == null) throw Exception('frame save failed');
+      await _recognizePath(path, temporary: true, tightCard: true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -781,6 +866,7 @@ class _CameraScreenState extends State<CameraScreen>
     setState(() {
       _processing = true;
       _resultVisible = true;
+      _processingLabel = 'Rozpoznávam kartu…';
       _adding = false;
       _addQuantity = 1;
       _resolvingDetails = false;
@@ -802,22 +888,7 @@ class _CameraScreenState extends State<CameraScreen>
         liveLanguage: liveLanguage,
       );
       if (!mounted) return;
-
-      setState(() {
-        _processing = false;
-        _recognition = result;
-        _selectedCandidate = result.candidates.isEmpty
-            ? null
-            : result.candidates.first;
-        if (result.candidates.isEmpty) {
-          _error = result.error ?? 'Kartu sa nepodarilo rozpoznať.';
-        }
-        _currentPath = path;
-        _currentPathIsTemporary = temporary;
-      });
-      if (_selectedCandidate != null) {
-        unawaited(_resolveSelected());
-      }
+      _applyRecognitionResult(result, path, temporary: temporary);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1482,10 +1553,10 @@ class _CameraScreenState extends State<CameraScreen>
                               ),
                             ),
                             const SizedBox(width: 12),
-                            const Text(
-                              'Rozpoznávam kartu…',
-                              style: TextStyle(color: Colors.white),
-                            ),
+                            Text(
+                  _processingLabel,
+                  style: const TextStyle(color: Colors.white),
+                ),
                           ],
                         ),
                         if (_liveHint != null && _liveHint!.isNotEmpty) ...[

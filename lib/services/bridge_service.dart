@@ -25,6 +25,9 @@ class _ScanOutcome {
 
 class BridgeService {
   final OCRService _ocrService = OCRService();
+  // Separate Latin recognizer for the collector strip so the title and strip
+  // OCR can run in parallel without sharing one ML Kit recognizer instance.
+  final OCRService _stripOcrService = OCRService();
   final ScanImageService _scanImageService = ScanImageService();
   final CardTextParser _parser = CardTextParser();
 
@@ -162,8 +165,10 @@ class BridgeService {
     bool chineseOnly = false,
     bool koreanOnly = false,
   }) async {
-    await File(cropPath).writeAsBytes(cropBytes, flush: true);
-    await File(stripPath).writeAsBytes(stripBytes, flush: true);
+    await Future.wait([
+      File(cropPath).writeAsBytes(cropBytes),
+      File(stripPath).writeAsBytes(stripBytes),
+    ]);
 
     Future<OcrScanResult?> recognize(File file) => koreanOnly
         ? _ocrService.scanImageKorean(file)
@@ -171,9 +176,13 @@ class BridgeService {
         ? _ocrService.scanImageChinese(file)
         : _ocrService.scanImage(file);
 
+    // Run the title OCR and the collector strip OCR concurrently instead of
+    // waiting for the title pass to finish first.
+    final mainFuture = recognize(File(cropPath));
+    final stripFuture = _stripOcrService.scanText(File(stripPath));
     OcrScanResult? result;
     try {
-      result = await recognize(File(cropPath));
+      result = await mainFuture;
     } catch (e) {
       print('OCR main pass failed: $e');
     }
@@ -186,7 +195,7 @@ class BridgeService {
       if (grayBytes != null) {
         final grayFile = File(grayPath);
         try {
-          await grayFile.writeAsBytes(grayBytes, flush: true);
+          await grayFile.writeAsBytes(grayBytes);
           final grayResult = await recognize(grayFile);
           if (grayResult != null && grayResult.text.isNotEmpty) {
             result = grayResult;
@@ -204,21 +213,21 @@ class BridgeService {
     // Dedicated pass on the bottom strip: set code + collector number.
     var stripText = '';
     try {
-      stripText = await _ocrService.scanText(File(stripPath));
+      stripText = await stripFuture;
     } catch (_) {
       // The strip pass is optional; the main OCR still works.
     }
     var outcome = _buildOutcome(result, text, stripText);
-    if (outcome.number.isEmpty || outcome.setCode.isEmpty) {
+    if (outcome.number.isEmpty) {
       // Tiny collector lines on basic energies / foils are sometimes missed
       // by the normal strip pass. Try a larger, tighter bottom-line crop once
-      // before giving up on the set code / number.
+      // before giving up on the number.
       final bottomBytes = await _scanImageService.bottomLineJpeg(cropBytes);
       if (bottomBytes != null) {
         final bottomFile = File('$cropPath.bottom.jpg');
         try {
-          await bottomFile.writeAsBytes(bottomBytes, flush: true);
-          final bottomText = await _ocrService.scanText(bottomFile);
+          await bottomFile.writeAsBytes(bottomBytes);
+          final bottomText = await _stripOcrService.scanText(bottomFile);
           if (bottomText.trim().isNotEmpty) {
             final merged = _buildOutcome(
               result,
