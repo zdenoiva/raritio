@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.17",
+    "date": "2026-12-29",
+    "changes": [
+      "Časovanie zvuku skenu: prvotný jemný tón sa prehrá hneď na začiatku načítania karty, súčasne s vibráciou (po zachytení karty), nie až po rozpoznaní. Následne sa ukáže jemný efekt a pri drahších kartách príde bonusový zvuk aj výraznejší efekt.",
+      "Bez dvojitého zvuku: bežná karta už po načítaní neprehrá druhý tón; zvuk dostane iba raz pri štarte a bonusový zvuk len pri kartách nad polovicou prahu / prahom.",
+      "Nezávislé nastavenia: vypnutie „Efekt drahých kariet“ už neovplyvňuje zvukový bonus; zvuky riadi „Zvuky aplikácie“ a efekty „Efekt drahých kariet“.",
+      "Testy: 128 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.16",
     "date": "2026-12-29",
     "changes": [

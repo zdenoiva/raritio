@@ -756,11 +756,32 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   String _scanTierForCard(Map<String, dynamic> card) {
-    if (!widget.glowEffect) return 'normal';
     return scanFeedbackTier(_scanPriceEur(card), widget.glowThreshold);
   }
 
-  void _triggerScanFeedback(String tier) {
+  void _triggerScanStart() {
+    final game = _game == 'mtg' ? 'mtg' : 'pokemon';
+    if (widget.appSounds) {
+      unawaited(_scanSfx.play(game: game, tier: 'normal'));
+    }
+    unawaited(HapticFeedback.mediumImpact());
+  }
+
+  void _showScanEffect(String tier) {
+    if (!widget.glowEffect) return;
+    final game = _game == 'mtg' ? 'mtg' : 'pokemon';
+    setState(() {
+      _fxTier = tier;
+      _fxGame = game;
+      _fxVisible = true;
+    });
+    _scanFxController.duration = Duration(
+      milliseconds: tier == 'high' ? 1300 : (tier == 'medium' ? 850 : 520),
+    );
+    _scanFxController.forward(from: 0);
+  }
+
+  void _triggerScanReward(String tier) {
     final game = _game == 'mtg' ? 'mtg' : 'pokemon';
     if (widget.appSounds) {
       unawaited(_scanSfx.play(game: game, tier: tier));
@@ -770,17 +791,7 @@ class _CameraScreenState extends State<CameraScreen>
         unawaited(HapticFeedback.lightImpact());
       }
     }
-    if (widget.glowEffect) {
-      setState(() {
-        _fxTier = tier;
-        _fxGame = game;
-        _fxVisible = true;
-      });
-      _scanFxController.duration = Duration(
-        milliseconds: tier == 'high' ? 1300 : (tier == 'medium' ? 850 : 520),
-      );
-      _scanFxController.forward(from: 0);
-    }
+    _showScanEffect(tier);
   }
 
   void _applyRecognitionResult(
@@ -808,7 +819,14 @@ class _CameraScreenState extends State<CameraScreen>
     if (selected != null) {
       _feedbackCardId = (selected['id'] ?? '').toString();
       final ready = selected['detailsLoaded'] == true;
-      _triggerScanFeedback(ready ? _scanTierForCard(selected) : 'normal');
+      final tier = ready ? _scanTierForCard(selected) : 'normal';
+      if (tier != 'normal') {
+        _triggerScanReward(tier);
+      } else {
+        // The first chime already played when loading started; here we only
+        // add the visual confirmation (or a price reward once details load).
+        _showScanEffect('normal');
+      }
       unawaited(_resolveSelected());
     }
   }
@@ -846,8 +864,9 @@ class _CameraScreenState extends State<CameraScreen>
       _addError = null;
       _lastAddedLabel = null;
     });
-    // Short haptic confirmation that the card was caught.
-    unawaited(HapticFeedback.mediumImpact());
+    // Sound + haptic confirmation right when the card is caught and loading
+    // starts, not after OCR finishes.
+    _triggerScanStart();
 
     await _stopLiveStream();
     if (!mounted) return;
@@ -856,7 +875,11 @@ class _CameraScreenState extends State<CameraScreen>
         const Duration(seconds: 12),
       );
       if (!mounted) return;
-      await _recognizePath(file.path, temporary: true);
+      await _recognizePath(
+        file.path,
+        temporary: true,
+        playStartFeedback: false,
+      );
       return;
     } catch (_) {
       // Camera busy or capture failed: fall back to the tight live frame.
@@ -867,7 +890,12 @@ class _CameraScreenState extends State<CameraScreen>
       final path = await _saveLiveFrameTemporary(frame);
       if (!mounted) return;
       if (path != null) {
-        await _recognizePath(path, temporary: true, tightCard: true);
+        await _recognizePath(
+          path,
+          temporary: true,
+          tightCard: true,
+          playStartFeedback: false,
+        );
         return;
       }
     }
@@ -883,6 +911,7 @@ class _CameraScreenState extends State<CameraScreen>
     String path, {
     bool temporary = false,
     bool tightCard = false,
+    bool playStartFeedback = true,
     String? liveQuery,
     String? liveSetCode,
     String? liveLanguage,
@@ -906,6 +935,7 @@ class _CameraScreenState extends State<CameraScreen>
       _addError = null;
       _lastAddedLabel = null;
     });
+    if (playStartFeedback) _triggerScanStart();
 
     try {
       final result = await recognize(
@@ -954,7 +984,7 @@ class _CameraScreenState extends State<CameraScreen>
             final tier = _scanTierForCard(details);
             if (tier != 'normal') {
               _feedbackCardId = '';
-              _triggerScanFeedback(tier);
+              _triggerScanReward(tier);
             }
           }
         }
