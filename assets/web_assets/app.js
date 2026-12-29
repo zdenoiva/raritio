@@ -793,9 +793,66 @@ function isHighValue(card) {
     return cardEurValue(card) >= Number(state.settings.glowThreshold || 20);
 }
 
+function cardDetailEffect(card) {
+    if (!card) return '';
+    const finish = normalizeFinish(primaryFinish(card));
+    const variantId = String(card.variantId || '');
+    const variants = Array.isArray(card.variants) ? card.variants : [];
+    const activeVariant = variants.find(item => item && String(item.id || '') === variantId) || null;
+    const parts = [
+        card.variantLabel,
+        card.variantId,
+        card.treatment,
+        card.borderColor,
+        card.scryfallFrame,
+        card.type,
+        card.foil,
+        activeVariant && activeVariant.label,
+        activeVariant && activeVariant.foil,
+        activeVariant && activeVariant.type,
+        ...(Array.isArray(card.promoTypes) ? card.promoTypes : []),
+        ...(Array.isArray(card.frameEffects) ? card.frameEffects : []),
+        ...(Array.isArray(card.stamps) ? card.stamps : []),
+        ...(activeVariant && Array.isArray(activeVariant.stamp) ? activeVariant.stamp : [])
+    ];
+    const text = parts
+        .filter(value => value !== null && value !== undefined && value !== '')
+        .map(value => String(value))
+        .join(' ')
+        .toLowerCase()
+        .replace(/_+/g, ' ');
+
+    if (isMtgCard(card)) {
+        if (/gilded/.test(text)) return 'gilded';
+        if (/surge/.test(text) || finish === 'surge') return 'surge';
+        if (/borderless/.test(text) || card.borderless === true) return 'borderless';
+        if (/showcase/.test(text)) return 'showcase';
+        if (/extended[ -]?art/.test(text)) return 'extended';
+        if (/full[ -]?art/.test(text) || card.fullArt === true) return 'borderless';
+        if (/retro/.test(text) || String(card.scryfallFrame || '') === '1997') return 'retro';
+        if (finish === 'etched' || /etched/.test(text)) return 'etched';
+        if (finish === 'foil' || finish === 'holo' || finish === 'glossy' || /foil/.test(text)) {
+            return 'foil';
+        }
+        return '';
+    }
+
+    if (/master[ -]?ball/.test(text)) return 'masterball';
+    if (/pok[eé][ -]?ball/.test(text)) return 'pokeball';
+    if (/cracked[ -]?ice/.test(text)) return 'crackedice';
+    if (finish === 'cosmos' || /cosmos|galaxy|sparkl/.test(text)) return 'cosmos';
+    if (finish === 'textured' || /textured|texture/.test(text)) return 'textured';
+    if (finish === 'rainbow' || /rainbow/.test(text)) return 'rainbow';
+    if (finish === 'gold' || /gold[ -]?(card|foil)/.test(text)) return 'gold';
+    if (finish === 'etched' || /etched/.test(text)) return 'etched';
+    if (finish === 'reverse') return 'reverse';
+    if (finish === 'holo' || finish === 'foil') return 'holo';
+    if (finish && finish !== 'normal' && finish !== 'firstedition') return 'holo';
+    return '';
+}
+
 function cardHasHolo(card) {
-    const finish = primaryFinish(card);
-    return finish && finish !== 'normal' && finish !== 'firstEdition';
+    return Boolean(cardDetailEffect(card));
 }
 
 // --- Persistence ---
@@ -4154,15 +4211,15 @@ function openCardModal() {
 }
 
 function cardVisualHtml(card) {
-    const finish = primaryFinish(card);
-    const holo = state.settings.holoEffect && cardHasHolo(card);
+    const effect = cardDetailEffect(card);
+    const holo = state.settings.holoEffect && Boolean(effect);
     const glow = state.settings.glowEffect && isHighValue(card);
-    const classes = [
+    const classes = Array.from(new Set([
         'holo-card',
         holo ? 'holo' : '',
-        holo && finish ? finishClass(finish) : '',
+        holo ? `fx-${effect}` : '',
         glow ? 'glow' : ''
-    ].filter(Boolean).join(' ');
+    ])).filter(Boolean).join(' ');
 
     const detailSrc = imageSource(card.imageUri);
     const placeholderSrc = thumbnailImageSource(card.imageUri);
@@ -4183,6 +4240,9 @@ function cardVisualHtml(card) {
                          onerror="this.onerror=null;this.src=FALLBACK_IMAGE;this.classList.add('loaded');showReloadImageButton()">
                     <div class="holo-shine"></div>
                     <div class="holo-grain"></div>
+                    <div class="holo-stars"></div>
+                    <div class="holo-rim"></div>
+                    <div class="holo-star"></div>
                 </div>
             </div>
             ${glow ? '<div class="glow-caption">High value</div>' : ''}
@@ -5696,8 +5756,10 @@ function applyHoloTilt(rotateX, rotateY, shineX, shineY) {
     if (!card) return;
     card.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`);
     card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
-    card.style.setProperty('--mx', `${shineX.toFixed(1)}%`);
-    card.style.setProperty('--my', `${shineY.toFixed(1)}%`);
+    // Unitless 0..100 values: the finish effects combine them with CSS units
+    // (percentages for background positions, px/deg for parallax layers).
+    card.style.setProperty('--mx', shineX.toFixed(1));
+    card.style.setProperty('--my', shineY.toFixed(1));
 }
 
 function ensureHoloOrientationListener() {

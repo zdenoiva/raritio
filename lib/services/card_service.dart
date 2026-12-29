@@ -2017,14 +2017,22 @@ class CardService {
     final setName = card['set_name']?.toString().toLowerCase() ?? '';
     if (layout == 'token' || setName.contains('token')) return 'Token';
     final promos = card['promo_types'] is List
-        ? (card['promo_types'] as List).map((e) => e.toString()).toList()
+        ? (card['promo_types'] as List)
+              .map((e) => e.toString().toLowerCase())
+              .toList()
         : const <String>[];
     if (promos.contains('bundle')) return 'Bundle';
+    final effects = card['frame_effects'] is List
+        ? (card['frame_effects'] as List)
+              .map((e) => e.toString().toLowerCase())
+              .toList()
+        : const <String>[];
+    if (promos.contains('gilded')) return 'Gilded';
+    if (effects.contains('retro') || card['frame']?.toString() == '1997') {
+      return 'Retro Frame';
+    }
     if (card['full_art'] == true) return 'Full Art';
     if (card['border_color']?.toString() == 'borderless') return 'Borderless';
-    final effects = card['frame_effects'] is List
-        ? (card['frame_effects'] as List).map((e) => e.toString()).toList()
-        : const <String>[];
     if (effects.contains('showcase')) return 'Showcase';
     if (effects.contains('extendedart')) return 'Extended Art';
     if (layout == 'adventure') return 'Adventure';
@@ -2233,6 +2241,15 @@ class CardService {
       'treatment': treatment,
       'fullArt': card['full_art'] == true,
       'borderless': card['border_color']?.toString() == 'borderless',
+      'borderColor': card['border_color']?.toString() ?? '',
+      'promoTypes': card['promo_types'] is List
+          ? (card['promo_types'] as List).map((e) => e.toString()).toList()
+          : const <String>[],
+      'frameEffects': card['frame_effects'] is List
+          ? (card['frame_effects'] as List).map((e) => e.toString()).toList()
+          : const <String>[],
+      'scryfallFrame': card['frame']?.toString() ?? '',
+      'layout': card['layout']?.toString() ?? '',
       'cardType': 'mtg',
       'detailsLoaded': true,
     };

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.18] - 2026-12-29
+
+- **Vlastné efekty pre špeciálne verzie kariet v detaile:** namiesto jedného spoločného holografického lesku má každý typ svoj vlastný efekt v CSS vrstvách nad obrázkom karty (bez nových obrázkov a bez vplyvu na skenovanie).
+  - **Pokémon:** Holo, Reverse Holo (lesk len na ráme), Poké Ball Reverse (červený pulz + vzor), Master Ball Reverse (fialová aurória + orbitálne kruhy), Cosmos (hviezdna obloha s paralaxou), Cracked Ice (ľadové črepiny), Texture (reliéfne rebrovanie), Rainbow Rare (dúhový prism), Gold (brúsené zlato), Etched (laserová rytina). Galaxy/Sparkle mapujú na Cosmos.
+  - **MTG:** Foil (strieborno-modrý lesk so štvrocípym odleskom), Etched Foil, Surge Foil (elektrická plazma), Showcase (ornamentálny zlatý rám), Borderless (vznášajúca sa karta so svietiacim okrajom), Extended Art (aura presahujúca rám), Retro Frame (vintage papier), Gilded (zlaté zdobenie).
+- **Rozpoznanie špeciálnych verzií:** efekty sa vyberajú podľa `finish`, štítku variantu (Poké Ball / Master Ball / Cracked Ice…), MTG `treatment`, `border_color`, `frame_effects`, `promo_types` a retro rámu. MTG dáta z Scryfallu teraz obsahujú aj `promoTypes`, `frameEffects`, `scryfallFrame`, `borderColor` a `layout`.
+- **Nastavenia:** efekty rešpektujú „Holo effect“ a `prefers-reduced-motion`; vysokohodnotná žiara a „Efekt drahých kariet“ fungujú ďalej ako predtým.
+- Testy: 128 Flutter testov; browserový test overil 21 prípadov mapovania efektov vrátane skrytia cez nastavenie; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.17] - 2026-12-29
 
 - **Časovanie zvuku skenu:** prvotný jemný tón sa prehrá hneď na začiatku načítania karty, súčasne s vibráciou (po zachytení karty), nie až po rozpoznaní. Následne sa ukáže jemný efekt a pri drahších kartách príde bonusový zvuk aj výraznejší efekt.
