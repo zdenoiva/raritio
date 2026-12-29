@@ -141,33 +141,35 @@ class MainActivity : FlutterActivity() {
         val isMtg = game.equals("mtg", ignoreCase = true)
         return when (tier) {
             "high" -> if (isMtg) listOf(
-                SfxNote(196.0, 70, 0.85),
-                SfxNote(293.66, 70, 0.85),
-                SfxNote(392.0, 90, 0.9),
-                SfxNote(587.33, 115, 0.85),
-                SfxNote(783.99, 170, 0.72),
+                SfxNote(293.66, 80, 0.95),
+                SfxNote(440.0, 80, 0.95),
+                SfxNote(587.33, 90, 0.95),
+                SfxNote(739.99, 100, 0.9),
+                SfxNote(880.0, 180, 0.8),
             ) else listOf(
-                SfxNote(783.99, 60, 0.78),
-                SfxNote(1046.5, 60, 0.82),
-                SfxNote(1318.5, 70, 0.85),
-                SfxNote(1568.0, 80, 0.82),
-                SfxNote(2093.0, 165, 0.72),
+                SfxNote(783.99, 70, 0.9),
+                SfxNote(1046.5, 70, 0.92),
+                SfxNote(1318.5, 80, 0.95),
+                SfxNote(1568.0, 90, 0.92),
+                SfxNote(2093.0, 180, 0.8),
             )
             "medium" -> if (isMtg) listOf(
-                SfxNote(392.0, 55, 0.58),
-                SfxNote(493.88, 55, 0.58),
-                SfxNote(587.33, 95, 0.52),
+                SfxNote(392.0, 65, 0.78),
+                SfxNote(523.25, 65, 0.78),
+                SfxNote(659.25, 120, 0.7),
             ) else listOf(
-                SfxNote(1174.7, 55, 0.58),
-                SfxNote(1568.0, 55, 0.6),
-                SfxNote(1975.5, 90, 0.52),
+                SfxNote(880.0, 65, 0.78),
+                SfxNote(1174.66, 65, 0.78),
+                SfxNote(1568.0, 120, 0.7),
             )
             else -> if (isMtg) listOf(
-                SfxNote(659.25, 35, 0.58),
-                SfxNote(987.77, 55, 0.42),
+                SfxNote(440.0, 60, 0.85),
+                SfxNote(659.25, 60, 0.8),
+                SfxNote(880.0, 115, 0.65),
             ) else listOf(
-                SfxNote(1318.5, 30, 0.52),
-                SfxNote(1760.0, 55, 0.42),
+                SfxNote(783.99, 60, 0.85),
+                SfxNote(1046.5, 60, 0.8),
+                SfxNote(1318.5, 115, 0.65),
             )
         }
     }
@@ -189,7 +191,7 @@ class MainActivity : FlutterActivity() {
                 val env = attack * release * exp(-2.1 * t / duration)
                 val wave = sin(2.0 * PI * note.freq * t) +
                     0.22 * sin(2.0 * PI * note.freq * 2.0 * t)
-                val value = (wave * env * note.amp * 0.16 * Short.MAX_VALUE).toInt()
+                val value = (wave * env * note.amp * 0.28 * Short.MAX_VALUE).toInt()
                 pcm[offset++] = value.coerceIn(-32767, 32767).toShort()
             }
             offset += gapFrames
@@ -200,8 +202,11 @@ class MainActivity : FlutterActivity() {
             .setSampleRate(sampleRate)
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
             .build()
+        // Media stream: sonification maps to the system volume, which is
+        // muted whenever the phone is in silent/vibrate mode. Media volume is
+        // what users actually keep audible for apps.
         val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val track = AudioTrack.Builder()
@@ -211,6 +216,10 @@ class MainActivity : FlutterActivity() {
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
         track.write(pcm, 0, length)
+        try {
+            track.setVolume(1.0f)
+        } catch (_: Exception) {
+        }
         track.play()
         Thread {
             try {

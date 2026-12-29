@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.16] - 2026-12-29
+
+- **Oprava zvukov skenu:** zvuky teraz idú cez multimediálny kanál (nezmlknú pri tichom/režime vibrácií ako systémové zvuky), sú výraznejšie a dlhšie – jemný krátky tón pre Pokémon aj MTG, výraznejší pri drahších kartách. Pridaná aj jemná haptická odozva.
+- **Efekty pri každom skene:** každé úspešné naskenovanie karty teraz ukáže jemný farebný prelet a iskru v rámiku (predtým bol efekt len pri kartách nad polovicou prahu, takže bežné karty vyzerali bez efektu). Karty nad polovicou prahu majú stredný efekt, karty nad prahom výrazný efekt s lúčmi, prstencom a väčším množstvom iskier.
+- **Nastavenia:** „Zvuky aplikácie“ je teraz umiestnené nad „Efekt drahých kariet“.
+- Testy: 128 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.15] - 2026-12-29
 
 - **Oprava zlepených prefixov pri číslach a názvoch:** regulation/set písmená pred lomítkom (`D085/202`, `SSPEN013/191`) sa odstránia z čísla karty a zlepené štítky (`BASIGRellor`, `BASICKoraidon`) z názvu. Opravuje Rellor `013/191` aj Koraidon `116/191` a ďalšie karty s podobným OCR výstupom.

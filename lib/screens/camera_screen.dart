@@ -757,27 +757,27 @@ class _CameraScreenState extends State<CameraScreen>
 
   String _scanTierForCard(Map<String, dynamic> card) {
     if (!widget.glowEffect) return 'normal';
-    final threshold = widget.glowThreshold;
-    if (threshold <= 0) return 'normal';
-    final price = _scanPriceEur(card);
-    if (price >= threshold) return 'high';
-    if (price >= threshold / 2) return 'medium';
-    return 'normal';
+    return scanFeedbackTier(_scanPriceEur(card), widget.glowThreshold);
   }
 
   void _triggerScanFeedback(String tier) {
     final game = _game == 'mtg' ? 'mtg' : 'pokemon';
     if (widget.appSounds) {
       unawaited(_scanSfx.play(game: game, tier: tier));
+      if (tier == 'high') {
+        unawaited(HapticFeedback.mediumImpact());
+      } else {
+        unawaited(HapticFeedback.lightImpact());
+      }
     }
-    if (widget.glowEffect && (tier == 'high' || tier == 'medium')) {
+    if (widget.glowEffect) {
       setState(() {
         _fxTier = tier;
         _fxGame = game;
         _fxVisible = true;
       });
       _scanFxController.duration = Duration(
-        milliseconds: tier == 'high' ? 1150 : 760,
+        milliseconds: tier == 'high' ? 1300 : (tier == 'medium' ? 850 : 520),
       );
       _scanFxController.forward(from: 0);
     }
@@ -2416,87 +2416,224 @@ class _ScanFxPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (progress <= 0 || progress >= 1) return;
     final isMtg = game == 'mtg';
-    final high = tier == 'high';
+    final isHigh = tier == 'high';
+    final isMedium = tier == 'medium';
     final primary = isMtg ? const Color(0xFFE8C967) : const Color(0xFFFFCB05);
     final secondary = isMtg ? const Color(0xFF2DD4BF) : const Color(0xFF38BDF8);
+    // Fast attack, gentle fade-out so the reward is clearly visible even on
+    // short normal-scan feedback.
     final fade = math.sin(progress * math.pi).clamp(0.0, 1.0);
     final center = frameRect.center;
-    final maxRadius = frameRect.width * (high ? 0.92 : 0.72);
+    final width = frameRect.width;
 
-    final glowRect = Rect.fromCircle(center: center, radius: maxRadius);
+    if (!isHigh && !isMedium) {
+      // Normal scan: a subtle coloured wave across the frame, one halo ring
+      // and a small sparkle burst. Clearly noticeable, never distracting.
+      canvas.save();
+      canvas.clipRRect(
+        RRect.fromRectAndRadius(frameRect, const Radius.circular(22)),
+      );
+      final sweepX = frameRect.left - width * 0.35 + width * 1.7 * progress;
+      canvas.drawRect(
+        Rect.fromLTWH(sweepX, frameRect.top, width * 0.34, frameRect.height),
+        Paint()
+          ..shader =
+              LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  secondary.withValues(alpha: 0.22 * fade),
+                  primary.withValues(alpha: 0.34 * fade),
+                  Colors.transparent,
+                ],
+              ).createShader(
+                Rect.fromLTWH(
+                  sweepX,
+                  frameRect.top,
+                  width * 0.34,
+                  frameRect.height,
+                ),
+              ),
+      );
+      canvas.restore();
+      final pulse = frameRect.inflate(width * (0.015 + 0.055 * progress));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(pulse, const Radius.circular(24)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.0
+          ..color = primary.withValues(alpha: 0.7 * fade)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(pulse, const Radius.circular(24)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = Colors.white.withValues(alpha: 0.55 * fade),
+      );
+      _paintParticles(
+        canvas,
+        center: center,
+        width: width,
+        primary: primary,
+        secondary: secondary,
+        isMtg: isMtg,
+        isHigh: false,
+        fade: fade,
+        count: isMtg ? 6 : 7,
+        maxSize: 1.8,
+      );
+      return;
+    }
+
+    // Medium/high reward: coloured flash over the preview, radial glow,
+    // expanding rings, energy beams, light sweep and lots of sparkles.
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..color = secondary.withValues(alpha: (isHigh ? 0.11 : 0.055) * fade),
+    );
+    final maxRadius = width * (isHigh ? 1.08 : 0.84);
     canvas.drawCircle(
       center,
       maxRadius,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            secondary.withValues(alpha: 0.15 * fade * (high ? 1.0 : 0.55)),
-            primary.withValues(alpha: 0.07 * fade),
+            secondary.withValues(alpha: (isHigh ? 0.34 : 0.2) * fade),
+            primary.withValues(alpha: (isHigh ? 0.2 : 0.1) * fade),
             Colors.transparent,
           ],
-        ).createShader(glowRect),
+        ).createShader(Rect.fromCircle(center: center, radius: maxRadius)),
     );
 
-    // Expanding rings around the scan frame.
-    final rings = high ? 2 : 1;
+    canvas.save();
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(frameRect, const Radius.circular(22)),
+    );
+    final sweepWidth = width * (isHigh ? 0.42 : 0.32);
+    final sweepX =
+        frameRect.left - sweepWidth + (width + sweepWidth) * progress;
+    final sweepRect = Rect.fromLTWH(
+      sweepX,
+      frameRect.top,
+      sweepWidth,
+      frameRect.height,
+    );
+    canvas.drawRect(
+      sweepRect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            Colors.transparent,
+            secondary.withValues(alpha: (isHigh ? 0.38 : 0.22) * fade),
+            Colors.white.withValues(alpha: (isHigh ? 0.42 : 0.24) * fade),
+            primary.withValues(alpha: (isHigh ? 0.5 : 0.28) * fade),
+            Colors.transparent,
+          ],
+        ).createShader(sweepRect),
+    );
+    canvas.restore();
+
+    final rings = isHigh ? 3 : 2;
     for (var i = 0; i < rings; i++) {
-      final t = (progress * 1.12 - i * 0.18).clamp(0.0, 1.0);
+      final t = (progress * 1.15 - i * 0.14).clamp(0.0, 1.0);
       if (t <= 0) continue;
-      final inflate = frameRect.width * (0.015 + 0.11 * t) + i * 7.0;
+      final inflate = width * (0.015 + 0.13 * t) + i * 8.0;
       final ring = frameRect.inflate(inflate);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(ring, Radius.circular(22 + 16 * t)),
+        RRect.fromRectAndRadius(ring, Radius.circular(22 + 18 * t)),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = high ? 2.4 : 1.6
+          ..strokeWidth = isHigh ? 3.0 : 2.0
           ..color = (i == 0 ? primary : secondary).withValues(
-            alpha: (high ? 0.6 : 0.36) * fade * (1 - 0.35 * t),
+            alpha: (isHigh ? 0.74 : 0.46) * fade * (1 - 0.35 * t),
           )
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
       );
     }
 
-    if (high) {
-      // Subtle radial energy beams.
-      final beams = isMtg ? 10 : 12;
-      for (var i = 0; i < beams; i++) {
-        final angle =
-            i * (2 * math.pi / beams) + (isMtg ? progress * 0.25 : 0.3);
-        final r0 = frameRect.width * (0.36 + 0.16 * progress);
-        final r1 = r0 + frameRect.width * (isMtg ? 0.15 : 0.22) * fade;
+    // Rotating radial energy beams.
+    final beams = isHigh ? (isMtg ? 14 : 16) : (isMtg ? 8 : 9);
+    final rotation = isMtg ? progress * 0.55 - 0.35 : progress * 0.3 - 0.2;
+    for (var i = 0; i < beams; i++) {
+      final angle = i * (2 * math.pi / beams) + rotation;
+      final r0 =
+          width * (isHigh ? 0.26 + 0.2 * progress : 0.32 + 0.14 * progress);
+      final r1 = r0 + width * (isHigh ? 0.32 : 0.16) * fade;
+      canvas.drawLine(
+        center + Offset(math.cos(angle) * r0, math.sin(angle) * r0 * 0.86),
+        center + Offset(math.cos(angle) * r1, math.sin(angle) * r1 * 0.86),
+        Paint()
+          ..strokeWidth = isHigh ? 2.4 : 1.7
+          ..strokeCap = StrokeCap.round
+          ..color = (i.isEven ? primary : secondary).withValues(
+            alpha: (isHigh ? 0.55 : 0.32) * fade,
+          ),
+      );
+    }
+
+    if (isHigh) {
+      // Central star flare.
+      final flare = width * 0.28 * fade;
+      for (var i = 0; i < 4; i++) {
+        final angle = i * math.pi / 4 + (isMtg ? 0.0 : math.pi / 8);
+        final dx = math.cos(angle) * flare;
+        final dy = math.sin(angle) * flare;
         canvas.drawLine(
-          center + Offset(math.cos(angle) * r0, math.sin(angle) * r0 * 0.82),
-          center + Offset(math.cos(angle) * r1, math.sin(angle) * r1 * 0.82),
+          center - Offset(dx, dy),
+          center + Offset(dx, dy),
           Paint()
-            ..strokeWidth = 2.0
+            ..strokeWidth = i.isEven ? 2.8 : 1.8
             ..strokeCap = StrokeCap.round
-            ..color = (i.isEven ? primary : secondary).withValues(
-              alpha: 0.38 * fade,
-            ),
+            ..color = Colors.white.withValues(alpha: 0.55 * fade),
         );
       }
     }
 
-    // Light particles drifting outward from the frame.
-    final count = high ? (isMtg ? 18 : 22) : (isMtg ? 7 : 8);
+    _paintParticles(
+      canvas,
+      center: center,
+      width: width,
+      primary: primary,
+      secondary: secondary,
+      isMtg: isMtg,
+      isHigh: isHigh,
+      fade: fade,
+      count: isHigh ? (isMtg ? 26 : 30) : (isMtg ? 11 : 12),
+      maxSize: isHigh ? 3.2 : 2.0,
+    );
+  }
+
+  void _paintParticles(
+    Canvas canvas, {
+    required Offset center,
+    required double width,
+    required Color primary,
+    required Color secondary,
+    required bool isMtg,
+    required bool isHigh,
+    required double fade,
+    required int count,
+    required double maxSize,
+  }) {
     const goldenAngle = 2.399963229728653;
     for (var i = 0; i < count; i++) {
       final jitter = ((i * 37) % 100) / 100.0;
       final angle = i * goldenAngle + (isMtg ? 0.4 : 0.0);
-      final radius =
-          frameRect.width * (0.2 + 0.5 * progress) * (0.72 + 0.28 * jitter);
+      final radius = width * (0.16 + 0.62 * progress) * (0.68 + 0.32 * jitter);
       final pos =
           center +
           Offset(
             math.cos(angle) * radius * 1.08,
-            math.sin(angle) * radius * 0.82,
+            math.sin(angle) * radius * 0.86,
           );
       final particleSize =
-          (high ? 2.6 : 1.6) *
+          maxSize *
           (0.65 + 0.35 * ((i * 53) % 100) / 100.0) *
-          (1 - 0.3 * progress);
+          (1 - 0.25 * progress);
       final color = (i.isEven ? primary : secondary).withValues(
-        alpha: (high ? 0.85 : 0.48) * fade,
+        alpha: (isHigh ? 0.95 : 0.62) * fade,
       );
       final paint = Paint()..color = color;
       if (isMtg) {
@@ -2508,14 +2645,14 @@ class _ScanFxPainter extends CustomPainter {
           ..lineTo(pos.dx - particleSize, pos.dy)
           ..close();
         canvas.drawPath(path, paint);
-      } else if (high && i % 3 == 0) {
+      } else if (isHigh && i % 3 == 0) {
         // Four-point sparkle for expensive Pokémon cards.
-        final r = particleSize * 1.45;
+        final r = particleSize * 1.6;
         canvas.drawLine(
           Offset(pos.dx - r, pos.dy),
           Offset(pos.dx + r, pos.dy),
           Paint()
-            ..strokeWidth = 1.5
+            ..strokeWidth = 1.7
             ..strokeCap = StrokeCap.round
             ..color = color,
         );
@@ -2523,7 +2660,7 @@ class _ScanFxPainter extends CustomPainter {
           Offset(pos.dx, pos.dy - r),
           Offset(pos.dx, pos.dy + r),
           Paint()
-            ..strokeWidth = 1.5
+            ..strokeWidth = 1.7
             ..strokeCap = StrokeCap.round
             ..color = color,
         );

@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.16",
+    "date": "2026-12-29",
+    "changes": [
+      "Oprava zvukov skenu: zvuky teraz idú cez multimediálny kanál (nezmlknú pri tichom/režime vibrácií ako systémové zvuky), sú výraznejšie a dlhšie – jemný krátky tón pre Pokémon aj MTG, výraznejší pri drahších kartách. Pridaná aj jemná haptická odozva.",
+      "Efekty pri každom skene: každé úspešné naskenovanie karty teraz ukáže jemný farebný prelet a iskru v rámiku (predtým bol efekt len pri kartách nad polovicou prahu, takže bežné karty vyzerali bez efektu). Karty nad polovicou prahu majú stredný efekt, karty nad prahom výrazný efekt s lúčmi, prstencom a väčším množstvom iskier.",
+      "Nastavenia: „Zvuky aplikácie“ je teraz umiestnené nad „Efekt drahých kariet“.",
+      "Testy: 128 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.15",
     "date": "2026-12-29",
     "changes": [
