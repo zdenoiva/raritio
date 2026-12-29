@@ -246,6 +246,37 @@ class BridgeService {
         }
       }
     }
+    // Title-band fallback only when the main pass found a number but no
+    // usable card name (glare, washed-out title, silver border on a light
+    // table). Normal scans never pay for this extra OCR pass.
+    if (_nameFromText(outcome.text) == null &&
+        (outcome.result?.language ?? 'en') == 'en') {
+      final titleBytes = await _scanImageService.titleBandJpeg(cropBytes);
+      if (titleBytes != null) {
+        final titleFile = File('$cropPath.title.jpg');
+        try {
+          await titleFile.writeAsBytes(titleBytes, flush: true);
+          final titleText = await _stripOcrService.scanText(titleFile);
+          final titleName = _parser.parsePlainText(titleText)?.trim() ?? '';
+          if (titleName.isNotEmpty) {
+            final number = outcome.number.trim();
+            outcome = _ScanOutcome(
+              result: outcome.result,
+              text: number.isEmpty ? titleName : '$titleName $number',
+              stripText: outcome.stripText,
+              setCode: outcome.setCode,
+              number: outcome.number,
+              cropBytes: outcome.cropBytes,
+            );
+          }
+        } catch (_) {
+        } finally {
+          try {
+            if (await titleFile.exists()) await titleFile.delete();
+          } catch (_) {}
+        }
+      }
+    }
     return _ScanOutcome(
       result: outcome.result,
       text: outcome.text,
@@ -254,6 +285,20 @@ class BridgeService {
       number: outcome.number,
       cropBytes: cropBytes,
     );
+  }
+
+  String? _nameFromText(String text) {
+    var value = text.trim();
+    if (value.isEmpty) return null;
+    value = value
+        .replaceAll(
+          RegExp(r'\s*#?[A-Za-z]{0,4}\d{1,4}(?:\s*/\s*[A-Za-z0-9-]+)?\s*$'),
+          '',
+        )
+        .trim();
+    if (value.isEmpty) return null;
+    final name = _parser.parsePlainText(value)?.trim();
+    return name == null || name.isEmpty ? null : name;
   }
 
   _ScanOutcome _buildOutcome(

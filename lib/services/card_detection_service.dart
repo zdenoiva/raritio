@@ -190,21 +190,55 @@ class CardDetector {
     final color = _blurredColor(small, gw, gh);
     final gx = Float32List(gw * gh);
     final gy = Float32List(gw * gh);
+    // Multi-channel edges: classic RGB gradient + chroma/opponent channels.
+    // Silver/gray card borders on light tables often differ mostly in colour
+    // temperature or saturation, not pure luminance, so the RGB-only gradient
+    // used to lose the outer top border and lock onto the printed inner frame.
+    double channelX(int i) {
+      final r0 = color[i - 3], g0 = color[i - 2], b0 = color[i - 1];
+      final r1 = color[i + 3], g1 = color[i + 4], b1 = color[i + 5];
+      final rgb = math.max(
+        (r1 - r0).abs(),
+        math.max((g1 - g0).abs(), (b1 - b0).abs()),
+      );
+      final rg = ((r1 - g1) - (r0 - g0)).abs();
+      final yb = ((b1 - (r1 + g1) / 2) - (b0 - (r0 + g0) / 2)).abs();
+      final c0 =
+          math.max(r0, math.max(g0, b0)) - math.min(r0, math.min(g0, b0));
+      final c1 =
+          math.max(r1, math.max(g1, b1)) - math.min(r1, math.min(g1, b1));
+      return math.max(
+        rgb,
+        math.max(0.85 * math.max(rg, yb), 0.7 * (c1 - c0).abs()),
+      );
+    }
+
+    double channelY(int j, int k) {
+      final r0 = color[k], g0 = color[k + 1], b0 = color[k + 2];
+      final r1 = color[j], g1 = color[j + 1], b1 = color[j + 2];
+      final rgb = math.max(
+        (r1 - r0).abs(),
+        math.max((g1 - g0).abs(), (b1 - b0).abs()),
+      );
+      final rg = ((r1 - g1) - (r0 - g0)).abs();
+      final yb = ((b1 - (r1 + g1) / 2) - (b0 - (r0 + g0) / 2)).abs();
+      final c0 =
+          math.max(r0, math.max(g0, b0)) - math.min(r0, math.min(g0, b0));
+      final c1 =
+          math.max(r1, math.max(g1, b1)) - math.min(r1, math.min(g1, b1));
+      return math.max(
+        rgb,
+        math.max(0.85 * math.max(rg, yb), 0.7 * (c1 - c0).abs()),
+      );
+    }
+
     for (var y = 1; y < gh - 1; y++) {
       final row = y * gw;
       for (var x = 1; x < gw - 1; x++) {
         final idx = row + x;
         final i = idx * 3;
-        final dxr = color[i + 3] - color[i - 3];
-        final dxg = color[i + 4] - color[i - 2];
-        final dxb = color[i + 5] - color[i - 1];
-        gx[idx] = math.max(dxr.abs(), math.max(dxg.abs(), dxb.abs()));
-        final j = (idx + gw) * 3;
-        final k = (idx - gw) * 3;
-        final dyr = color[j] - color[k];
-        final dyg = color[j + 1] - color[k + 1];
-        final dyb = color[j + 2] - color[k + 2];
-        gy[idx] = math.max(dyr.abs(), math.max(dyg.abs(), dyb.abs()));
+        gx[idx] = channelX(i);
+        gy[idx] = channelY((idx + gw) * 3, (idx - gw) * 3);
       }
     }
     return _GradientData(gw, gh, gx, gy, ow / gw, oh / gh);
@@ -250,10 +284,46 @@ class CardDetector {
       xEnd,
     );
 
-    final left = _fitLine(leftPts, yStart, yEnd, ex0, xHalf, tol, 0.42);
-    final right = _fitLine(rightPts, yStart, yEnd, ex1, xHalf, tol, 0.42);
-    final top = _fitLine(topPts, xStart, xEnd, ey0, yHalf, tol, 0.42);
-    final bottom = _fitLine(bottomPts, xStart, xEnd, ey1, yHalf, tol, 0.42);
+    final left = _fitLine(
+      leftPts,
+      yStart,
+      yEnd,
+      ex0,
+      xHalf,
+      tol,
+      0.42,
+      outerSign: -1,
+    );
+    final right = _fitLine(
+      rightPts,
+      yStart,
+      yEnd,
+      ex1,
+      xHalf,
+      tol,
+      0.42,
+      outerSign: 1,
+    );
+    final top = _fitLine(
+      topPts,
+      xStart,
+      xEnd,
+      ey0,
+      yHalf,
+      tol,
+      0.42,
+      outerSign: -1,
+    );
+    final bottom = _fitLine(
+      bottomPts,
+      xStart,
+      xEnd,
+      ey1,
+      yHalf,
+      tol,
+      0.42,
+      outerSign: 1,
+    );
     if (left == null || right == null || top == null || bottom == null) {
       return null;
     }
@@ -682,8 +752,9 @@ class CardDetector {
     double centerPos,
     double halfSearch,
     double tolerance,
-    double maxSlope,
-  ) {
+    double maxSlope, {
+    double outerSign = 0,
+  }) {
     if (points.length < 8) return null;
     final random = math.Random(1337);
     final minDt = math.max(2.0, 0.12 * (tMax - tMin));
@@ -714,7 +785,13 @@ class CardDetector {
         // example a card border and a printed stripe) get similar support.
         final distance =
             (m * midT + bb - centerPos).abs() / math.max(halfSearch, 1.0);
-        final score = count * (1.0 - 0.35 * math.min(1.0, distance));
+        final midPos = m * midT + bb;
+        final outOffset = (midPos - centerPos) * outerSign;
+        final outerBonus = outerSign != 0 && outOffset > 0
+            ? 0.07 * math.min(1.0, outOffset / math.max(halfSearch, 1.0))
+            : 0.0;
+        final score =
+            count * (1.0 - 0.35 * math.min(1.0, distance) + outerBonus);
         if (score > bestScore) {
           bestScore = score;
           bestCount = count;

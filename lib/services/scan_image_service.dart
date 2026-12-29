@@ -93,6 +93,17 @@ class ScanImageService {
     }
   }
 
+  /// Enlarged, contrast-boosted crop of the card's title band. Used only as
+  /// a fallback when the full-card OCR pass found the collector number but
+  /// missed the title (glare, washed-out white/silver borders, low contrast).
+  Future<Uint8List?> titleBandJpeg(Uint8List cropJpeg) async {
+    try {
+      return await Isolate.run(() => _titleBandTask(cropJpeg));
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// High-resolution crop of just the bottom collector line. Used as an OCR
   /// fallback when the normal strip pass did not find the set code/number
   /// (tiny print on basic energies and foils).
@@ -102,6 +113,41 @@ class ScanImageService {
     } catch (_) {
       return null;
     }
+  }
+}
+
+Uint8List? _titleBandTask(Uint8List cropJpeg) {
+  try {
+    final decoded = img.decodeImage(cropJpeg);
+    if (decoded == null) return null;
+    final top = (decoded.height * 0.02).round().clamp(0, decoded.height - 1);
+    final bottom = (decoded.height * 0.32).round().clamp(
+      top + 1,
+      decoded.height,
+    );
+    var band = img.copyCrop(
+      decoded,
+      x: 0,
+      y: top,
+      width: decoded.width,
+      height: bottom - top,
+    );
+    const target = 1800;
+    if (band.width < target) {
+      band = img.copyResize(
+        band,
+        width: target,
+        interpolation: img.Interpolation.cubic,
+      );
+    }
+    band = img.adjustColor(
+      img.grayscale(band),
+      contrast: 1.55,
+      brightness: 1.06,
+    );
+    return img.encodeJpg(band, quality: 95);
+  } catch (_) {
+    return null;
   }
 }
 

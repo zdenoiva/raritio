@@ -106,6 +106,9 @@ let lastBinderLikesSignature = {};
 let finishOptionsCardId = null;
 let finishOptionsCardKey = '';
 let deleteRevealKey = '';
+let cardSelectionMode = false;
+const selectedCardKeys = new Set();
+let selectionTransferMode = '';
 let removeCopiesTarget = null;
 let removeCopiesCount = 1;
 let suppressCardClick = false;
@@ -1458,8 +1461,10 @@ function cardTileHtml(card, options = {}) {
     const index = Number(options.index) || 0;
     const total = Number(options.total) || 0;
     const cardId = escapeHtml(card.id);
-    const entryKey = escapeHtml(cardEntryKey(card));
+    const entryKeyRaw = cardEntryKey(card);
+    const entryKey = escapeHtml(entryKeyRaw);
     const quantity = cardQuantity(card);
+    const selectedInMode = cardSelectionMode && selectedCardKeys.has(entryKeyRaw);
     const binder = getCurrentBinder();
     const binderLike = binder && binder.sharedId
         ? (state.binderLikes[binder.sharedId] || {})[card.id]
@@ -1478,11 +1483,12 @@ function cardTileHtml(card, options = {}) {
         : '';
 
     return `
-        <div class="card-item rarity-${rarity} ${glow ? 'glow' : ''} game-${gameClassValue} ${card.virtual ? 'is-virtual' : ''} ${reorder ? 'reorder-mode' : ''}"
+        <div class="card-item rarity-${rarity} ${glow ? 'glow' : ''} game-${gameClassValue} ${card.virtual ? 'is-virtual' : ''} ${reorder ? 'reorder-mode' : ''} ${selectedInMode ? 'selected' : ''}"
              data-card-id="${cardId}"
              data-card-key="${entryKey}"
              style="--rarity-color:${color}"
              title="${escapeHtml(card.rarity || '')}">
+            <span class="card-select-check" aria-hidden="true">✓</span>
             <div class="card-badges">
                 <div class="card-badges-left">
                     ${state.settings.gameBadges ? `<span class="badge-game ${gameClassValue}"><span class="badge-game-icon" aria-hidden="true">${gameBadgeIconSvg(gameClassValue)}</span>${game}</span>` : ''}
@@ -2519,6 +2525,13 @@ function renderBinder(preserveScroll = false) {
     if (typeof hideDeckViewPanels === 'function') hideDeckViewPanels();
     const binder = getCurrentBinder();
     if (!binder) return;
+    if (cardSelectionMode) {
+        const validKeys = new Set(binder.cards.map(card => cardEntryKey(card)));
+        Array.from(selectedCardKeys).forEach(key => {
+            if (!validKeys.has(key)) selectedCardKeys.delete(key);
+        });
+        if (selectedCardKeys.size === 0) cardSelectionMode = false;
+    }
 
     const scrollY = preserveScroll ? window.scrollY : null;
     const restoreScroll = () => {
@@ -2582,6 +2595,7 @@ function renderBinder(preserveScroll = false) {
         cardNodes = new Map();
         updateBinderTotal();
         requestBinderLikes();
+        syncCardSelectionDom();
         restoreScroll();
         return;
     }
@@ -2601,6 +2615,7 @@ function renderBinder(preserveScroll = false) {
         cardNodes = new Map();
         updateBinderTotal();
         requestBinderLikes();
+        syncCardSelectionDom();
         restoreScroll();
         return;
     }
@@ -2619,9 +2634,200 @@ function renderBinder(preserveScroll = false) {
     })).join('');
     indexCardNodes();
     setupLazyCardImages();
+    syncCardSelectionDom();
     updateBinderTotal();
     requestBinderLikes();
     restoreScroll();
+}
+
+// --- Multi-select cards (long press enters selection, tap toggles) ---
+function updateCardSelectionBar() {
+    const bar = document.getElementById('card-selection-bar');
+    const grid = document.getElementById('card-grid');
+    if (grid) grid.classList.toggle('selection-active', cardSelectionMode);
+    if (!bar) return;
+    bar.classList.toggle('hidden', !cardSelectionMode);
+    if (!cardSelectionMode) return;
+    const binder = getCurrentBinder();
+    const cards = binder
+        ? binder.cards.filter(card => selectedCardKeys.has(cardEntryKey(card)))
+        : [];
+    const pieces = cards.reduce((sum, card) => sum + cardQuantity(card), 0);
+    const count = document.getElementById('card-selection-count');
+    if (count) {
+        count.innerText = `${cards.length} ${cardCountLabel(cards.length)}${pieces > cards.length ? ` • ${pieces} ks` : ''}`;
+    }
+}
+
+function syncCardSelectionDom() {
+    const grid = document.getElementById('card-grid');
+    if (grid) {
+        grid.classList.toggle('selection-active', cardSelectionMode);
+        grid.querySelectorAll('.card-item').forEach(node => {
+            const key = node.dataset.cardKey || '';
+            node.classList.toggle('selected', cardSelectionMode && selectedCardKeys.has(key));
+        });
+    }
+    updateCardSelectionBar();
+}
+
+function enterCardSelection(entryKey) {
+    if (!entryKey || libraryView === 'decks') return;
+    const binder = getCurrentBinder();
+    if (!binder || !binder.cards.some(card => cardEntryKey(card) === entryKey)) return;
+    clearTileDelete();
+    cardSelectionMode = true;
+    selectedCardKeys.add(entryKey);
+    suppressCardClick = true;
+    clearTimeout(suppressClickTimer);
+    suppressClickTimer = setTimeout(() => { suppressCardClick = false; }, 800);
+    syncCardSelectionDom();
+}
+
+function toggleCardSelection(entryKey) {
+    if (!cardSelectionMode || !entryKey) return;
+    if (selectedCardKeys.has(entryKey)) selectedCardKeys.delete(entryKey);
+    else selectedCardKeys.add(entryKey);
+    if (selectedCardKeys.size === 0) {
+        cardSelectionMode = false;
+    }
+    syncCardSelectionDom();
+}
+
+function exitCardSelection(rerender = false) {
+    cardSelectionMode = false;
+    selectedCardKeys.clear();
+    selectionTransferMode = '';
+    const bar = document.getElementById('card-selection-bar');
+    if (bar) bar.classList.add('hidden');
+    const grid = document.getElementById('card-grid');
+    if (grid) {
+        grid.classList.remove('selection-active');
+        grid.querySelectorAll('.card-item.selected').forEach(node => node.classList.remove('selected'));
+    }
+    if (rerender) renderBinder(true);
+}
+
+function selectedCardsInBinder() {
+    const binder = getCurrentBinder();
+    if (!binder) return { binder: null, cards: [] };
+    return {
+        binder,
+        cards: binder.cards.filter(card => selectedCardKeys.has(cardEntryKey(card)))
+    };
+}
+
+function deleteSelectedCards() {
+    const { binder, cards } = selectedCardsInBinder();
+    if (!binder || cards.length === 0) return;
+    const keys = new Set(cards.map(cardEntryKey));
+    const pieces = cards.reduce((sum, card) => sum + cardQuantity(card), 0);
+    askConfirm(
+        `Zmazať ${cards.length} vybraných záznamov${pieces > cards.length ? ` (${pieces} ks)` : ''} z balíka „${binder.name}“? Táto akcia sa nedá vrátiť.`,
+        () => {
+            binder.cards = binder.cards.filter(card => !keys.has(cardEntryKey(card)));
+            cleanupOrphanData();
+            saveState();
+            exitCardSelection(false);
+            renderBinderSelector();
+            renderBinder();
+            if (document.getElementById('binder-modal')?.classList.contains('active')) {
+                renderBinderPicker();
+            }
+            showToast(`Zmazané z balíka ${binder.name}: ${cards.length} záznamov • ${pieces} ks.`);
+        }
+    );
+}
+
+function openSelectionTargetModal(mode) {
+    const { binder, cards } = selectedCardsInBinder();
+    const modal = document.getElementById('selection-target-modal');
+    if (!binder || !modal) return;
+    if (cards.length === 0) return;
+    const others = state.binders.filter(item => item.id !== binder.id);
+    selectionTransferMode = mode === 'move' ? 'move' : 'copy';
+    const moving = selectionTransferMode === 'move';
+    const title = document.getElementById('selection-target-title');
+    const subtitle = document.getElementById('selection-target-subtitle');
+    const content = document.getElementById('selection-target-content');
+    if (title) title.innerText = moving ? 'Presunúť do balíka' : 'Skopírovať do balíka';
+    if (subtitle) subtitle.innerText = `Zdroj: ${binder.name} • vybrané ${cards.length} ${cardCountLabel(cards.length)}`;
+    if (!content) return;
+    if (others.length === 0) {
+        content.innerHTML = `
+            <p class="settings-note">Na ${moving ? 'presun' : 'skopírovanie'} potrebuješ druhý balík. Vytvor ho v ponuke Balíky a skús znova.</p>
+            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                <button class="btn-secondary" type="button" onclick="closeSelectionTargetModal()">Zavrieť</button>
+            </div>
+        `;
+    } else {
+        content.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                    <label class="field-label" for="selection-target-binder">Cieľový balík</label>
+                    <select id="selection-target-binder" class="text-input" style="width:100%;">
+                        ${others.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} (${binderCardCount(item)} ks)</option>`).join('')}
+                    </select>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button class="btn-secondary" type="button" style="flex:1;" onclick="closeSelectionTargetModal()">Zrušiť</button>
+                    <button class="btn-primary" type="button" style="flex:1;" onclick="applySelectionTransfer()">${moving ? 'Presunúť' : 'Skopírovať'}</button>
+                </div>
+            </div>
+        `;
+        enhanceThemedSelects(content);
+    }
+    modal.classList.add('active');
+}
+
+function closeSelectionTargetModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = document.getElementById('selection-target-modal');
+    if (modal) modal.classList.remove('active');
+    selectionTransferMode = '';
+}
+
+function applySelectionTransfer() {
+    const source = getCurrentBinder();
+    const targetNode = document.getElementById('selection-target-binder');
+    const targetId = targetNode ? String(targetNode.value || '') : '';
+    const target = state.binders.find(binder => binder.id === targetId && binder.id !== (source && source.id));
+    if (!source) return;
+    if (!target) {
+        showErrorToast('Vyber cieľový balík.');
+        return;
+    }
+    const selected = source.cards.filter(card => selectedCardKeys.has(cardEntryKey(card)));
+    if (selected.length === 0) {
+        closeSelectionTargetModal();
+        exitCardSelection(false);
+        return;
+    }
+    const mode = selectionTransferMode === 'move' ? 'move' : 'copy';
+    const keys = new Set(selected.map(cardEntryKey));
+    let affected = 0;
+    selected.forEach(card => {
+        const count = cardQuantity(card);
+        addCardEntryToBinder(target, card, { count });
+        affected += count;
+    });
+    if (mode === 'move') {
+        source.cards = source.cards.filter(card => !keys.has(cardEntryKey(card)));
+    }
+    closeSelectionTargetModal();
+    exitCardSelection(false);
+    cleanupOrphanData();
+    saveState();
+    renderBinderSelector();
+    renderBinder(true);
+    if (document.getElementById('binder-modal')?.classList.contains('active')) {
+        renderBinderPicker();
+    }
+    showBriefToast(
+        mode === 'move'
+            ? `Presunuté do ${target.name}: ${selected.length} záznamov • ${affected} ks`
+            : `Skopírované do ${target.name}: ${selected.length} záznamov • ${affected} ks`
+    );
 }
 
 function syncScanTarget() {
@@ -2808,6 +3014,7 @@ function selectBinder(binderId) {
 
     state.currentBinderId = binderId;
     reorderMode = false;
+    exitCardSelection(false);
     clearBinderFilter(false);
     saveState();
     closeBinderPicker();
@@ -7513,6 +7720,7 @@ function handleAndroidBack() {
     };
 
     if (closeIfOpen('confirm-modal', closeConfirm)) return true;
+    if (closeIfOpen('selection-target-modal', closeSelectionTargetModal)) return true;
     if (closeIfOpen('deck-builder-modal', closeDeckBuilderModal)) return true;
     if (closeIfOpen('finish-options-modal', closeFinishOptions)) return true;
     if (closeIfOpen('themed-select-modal', closeThemedSelect)) return true;
@@ -7530,6 +7738,10 @@ function handleAndroidBack() {
     if (closeIfOpen('data-modal', closeDataModal)) return true;
     if (closeIfOpen('card-modal', closeCardModal)) return true;
     if (closeIfOpen('search-modal', closeModal)) return true;
+    if (cardSelectionMode) {
+        exitCardSelection(true);
+        return true;
+    }
     return false;
 }
 
@@ -7548,11 +7760,15 @@ function closeCardModal(event) {
 }
 
 function closeAllModals() {
-    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'deck-picker-modal', 'deck-name-modal', 'deck-actions-modal', 'deck-builder-modal', 'move-cards-modal', 'themed-select-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
+    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'deck-picker-modal', 'deck-name-modal', 'deck-actions-modal', 'deck-builder-modal', 'move-cards-modal', 'selection-target-modal', 'themed-select-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.remove('active');
     });
     deleteRevealKey = '';
+    cardSelectionMode = false;
+    selectedCardKeys.clear();
+    selectionTransferMode = '';
+    updateCardSelectionBar();
     removeCopiesTarget = null;
     removeCopiesCount = 1;
     const input = document.getElementById('search-input');
@@ -8413,7 +8629,7 @@ function init() {
             longPressTimer = setTimeout(() => {
                 longPressTimer = null;
                 if (!longPressStart) return;
-                showTileDelete(longPressStart.key);
+                enterCardSelection(longPressStart.key);
                 try {
                     if (navigator.vibrate) navigator.vibrate(18);
                 } catch (_) {}
@@ -8440,7 +8656,7 @@ function init() {
             if (!item) return;
             event.preventDefault();
             cancelLongPress();
-            showTileDelete(item.dataset.cardKey || '');
+            enterCardSelection(item.dataset.cardKey || '');
         });
 
         grid.addEventListener('click', event => {
@@ -8450,6 +8666,10 @@ function init() {
             if (!item || !grid.contains(item)) return;
             if (suppressCardClick) {
                 suppressCardClick = false;
+                return;
+            }
+            if (cardSelectionMode) {
+                toggleCardSelection(item.dataset.cardKey || '');
                 return;
             }
             if (deleteRevealKey) {

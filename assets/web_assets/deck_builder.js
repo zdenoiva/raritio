@@ -2293,6 +2293,7 @@ function hideDeckViewPanels() {
 
 function setLibraryView(view) {
     const next = view === 'decks' ? 'decks' : 'collection';
+    if (typeof exitCardSelection === 'function') exitCardSelection(false);
     if (libraryView === next) {
         renderBinderSelector();
         renderBinder();

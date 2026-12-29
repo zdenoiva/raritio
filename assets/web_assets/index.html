@@ -5094,6 +5094,97 @@
             }
         }
 
+
+        /* Multi-select cards: long press enters selection, tap toggles */
+        .card-select-check {
+            display: none;
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 35;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
+            background: rgba(10, 10, 12, 0.78);
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+        }
+        .card-grid.selection-active .card-item .card-select-check { display: flex; }
+        .card-grid.selection-active .card-item.selected .card-select-check {
+            background: var(--primary);
+            border-color: #fff;
+            color: #111;
+        }
+        .card-grid.selection-active .card-item.selected {
+            outline: 3px solid var(--primary);
+            outline-offset: -3px;
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.25);
+        }
+        .card-grid.selection-active .card-trash-btn,
+        .card-grid.selection-active .card-reorder { display: none !important; }
+        .card-grid.selection-active { padding-bottom: 112px; }
+        .card-selection-bar {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: rgba(22, 22, 26, 0.97);
+            color: var(--text);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+        }
+        .card-selection-bar.hidden { display: none; }
+        .card-selection-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .card-selection-count {
+            color: var(--primary);
+            font-size: 0.82rem;
+            font-weight: 900;
+        }
+        .card-selection-cancel {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 4px 6px;
+            cursor: pointer;
+        }
+        .card-selection-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .card-selection-actions button {
+            flex: 1 1 92px;
+            min-height: 40px;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 6px 8px;
+        }
+        .card-selection-danger { background: #dc2626; color: #fff; border-color: #ef4444; }
+        .card-selection-primary { background: var(--primary); color: #111; border-color: transparent; }
+        .card-selection-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text); }
         /* Long-press delete on card tiles + remove-copies dialog */
     .card-item {
         -webkit-touch-callout: none;
@@ -6135,6 +6226,18 @@
         </div>
     </main>
 
+    <div id="card-selection-bar" class="card-selection-bar hidden" role="region" aria-label="Výber kariet">
+        <div class="card-selection-head">
+            <span id="card-selection-count" class="card-selection-count">Vybrané: 0</span>
+            <button type="button" class="card-selection-cancel" onclick="exitCardSelection(true)">Zrušiť</button>
+        </div>
+        <div class="card-selection-actions">
+            <button type="button" class="card-selection-danger" onclick="deleteSelectedCards()">Všetko zmazať</button>
+            <button type="button" class="card-selection-secondary" title="Skopírovať do iného balíka" onclick="openSelectionTargetModal('copy')">Skopírovať…</button>
+            <button type="button" class="card-selection-primary" title="Presunúť do iného balíka" onclick="openSelectionTargetModal('move')">Presunúť…</button>
+        </div>
+    </div>
+
     <div class="bottom-nav">
         <button class="nav-btn active" id="nav-binder" onclick="showBinder()">
             <span class="icon nav-stack-icon" aria-hidden="true">
@@ -6437,7 +6540,7 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.12</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.13</span></p>
         </div>
     </div>
 
@@ -6560,6 +6663,20 @@
                 <button class="close-btn" onclick="closeMoveCardsModal()" aria-label="Zavrieť">×</button>
             </div>
             <div id="move-cards-content"></div>
+        </div>
+    </div>
+
+    <!-- Selection target binder modal (copy/move selected cards) -->
+    <div id="selection-target-modal" class="modal-overlay" onclick="closeSelectionTargetModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width:460px;">
+            <div class="modal-header">
+                <div>
+                    <h2 id="selection-target-title">Skopírovať do balíka</h2>
+                    <p id="selection-target-subtitle" class="modal-subtitle"></p>
+                </div>
+                <button class="close-btn" type="button" onclick="closeSelectionTargetModal()" aria-label="Zavrieť">×</button>
+            </div>
+            <div id="selection-target-content"></div>
         </div>
     </div>
 

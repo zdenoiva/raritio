@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.13",
+    "date": "2026-12-29",
+    "changes": [
+      "Viac-kanálová detekcia hrán karty: detektor počíta hrany nielen z RGB, ale aj z chromatiky a sýtosti (opponentné kanály + saturation), s preferenciou vonkajšej hrany karty. Lepšie to zvláda sivé/strieborné rámy na svetlom podklade a nezamieňa ich s vnútorným rámom.",
+      "Fallback OCR názvu iba pri zlyhaní: ak hlavné OCR prečíta číslo karty, ale nie názov (odlesk, vyblednutý titul), spustí sa jeden cielený kontrastný OCR pass na horný title band. Pri bežnej karte sa nič navyše nespúšťa, takže rýchlosť ostáva rovnaká.",
+      "Výber viacerých kariet v balíku: podržanie karty prstom zapne režim výberu a označí kartu; ďalšie ťuknutia karty pridávajú/odoberajú z výberu (namiesto otvorenia detailu). Zobrazí sa lišta s počtom vybraných kariet a akciami Všetko zmazať (s potvrdením), Skopírovať… a Presunúť… do iného balíka. Po akcii sa výber automaticky ukončí, funguje aj Zrušiť a systémové späť.",
+      "Testy: 125 Flutter testov, 16/16 browser testov výberu kariet; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.12",
     "date": "2026-12-29",
     "changes": [

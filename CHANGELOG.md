@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.13] - 2026-12-29
+
+- **Viac-kanálová detekcia hrán karty:** detektor počíta hrany nielen z RGB, ale aj z chromatiky a sýtosti (opponentné kanály + saturation), s preferenciou vonkajšej hrany karty. Lepšie to zvláda sivé/strieborné rámy na svetlom podklade a nezamieňa ich s vnútorným rámom.
+- **Fallback OCR názvu iba pri zlyhaní:** ak hlavné OCR prečíta číslo karty, ale nie názov (odlesk, vyblednutý titul), spustí sa jeden cielený kontrastný OCR pass na horný title band. Pri bežnej karte sa nič navyše nespúšťa, takže rýchlosť ostáva rovnaká.
+- **Výber viacerých kariet v balíku:** podržanie karty prstom zapne režim výberu a označí kartu; ďalšie ťuknutia karty pridávajú/odoberajú z výberu (namiesto otvorenia detailu). Zobrazí sa lišta s počtom vybraných kariet a akciami **Všetko zmazať** (s potvrdením), **Skopírovať…** a **Presunúť…** do iného balíka. Po akcii sa výber automaticky ukončí, funguje aj Zrušiť a systémové späť.
+- Testy: 125 Flutter testov, 16/16 browser testov výberu kariet; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.12] - 2026-12-29
 
 - **Oprava orezania vrchu karty pri strieborných okrajoch:** detektor karty na svetlom podklade často zachytil vnútorný rám namiesto vonkajšieho okraja a warp odstrihol celý riadok s názvom a HP (Marill, Castform, Koraidon a ďalšie karty s sivým/strieborným rámom). Warp pre OCR aj live skener má teraz bezpečnostný margin (13 % hore, 2,5 % boky, 3 % dole), takže titul a číslo karty ostávajú v zábere.
