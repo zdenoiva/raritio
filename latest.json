@@ -1,15 +1,14 @@
 {
-  "version": "0.9.15",
-  "versionCode": 915,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.15/raritio-0.9.15.apk",
-  "sha256": "3aa11dbac1aea2b539655a9456e447d6644f2451bd8b0019b3a062af5fb06f99",
-  "size": 171713241,
-  "publishedAt": "2026-12-29T11:27:01Z",
+  "version": "0.9.16",
+  "versionCode": 916,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.16/raritio-0.9.16.apk",
+  "sha256": "4520ef6de84de21938edb6a4772ee14cdec83385a046830cd4393e5d5bbfd80e",
+  "size": 171713501,
+  "publishedAt": "2026-12-29T12:17:25Z",
   "changelog": [
-    "**Oprava zlepených prefixov pri číslach a názvoch:** regulation/set písmená pred lomítkom (`D085/202`, `SSPEN013/191`) sa odstránia z čísla karty a zlepené štítky (`BASIGRellor`, `BASICKoraidon`) z názvu. Opravuje Rellor `013/191` aj Koraidon `116/191` a ďalšie karty s podobným OCR výstupom.",
-    "**Rýchlosť live skenu:** live preview používa rýchly RGB gradient, zatiaľ čo plná ostrová detekcia využíva viac-kanálový gradient + padding; odstránilo sa zdržanie ~1 s z predchádzajúcej verzie.",
-    "**Zvuky aplikácie:** nové nastavenie „Zvuky aplikácie“ (predvolene zapnuté, dá sa vypnúť). Po naskenovaní karty prehrá jemný krátky zvuk – iný pre Pokémon a iný pre MTG (syntetizované priamo v appke, bez externých súborov).",
-    "**Špeciálny efekt pri drahých kartách:** ak cena karty dosiahne „Prah efektu“, spustí sa výraznejší zvuk aj animovaný efekt (Pokémon: zlato-modré iskry/lúče, MTG: zlato-tealové runy/diamanty). Ak je cena nad polovicou prahu, efekt a zvuk sú jemnejšie/nenápadnejšie. Rešpektuje nastavenia „Zvuky aplikácie“ a „Efekt drahých kariet“.",
-    "Testy: 127 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Oprava zvukov skenu:** zvuky teraz idú cez multimediálny kanál (nezmlknú pri tichom/režime vibrácií ako systémové zvuky), sú výraznejšie a dlhšie – jemný krátky tón pre Pokémon aj MTG, výraznejší pri drahších kartách. Pridaná aj jemná haptická odozva.",
+    "**Efekty pri každom skene:** každé úspešné naskenovanie karty teraz ukáže jemný farebný prelet a iskru v rámiku (predtým bol efekt len pri kartách nad polovicou prahu, takže bežné karty vyzerali bez efektu). Karty nad polovicou prahu majú stredný efekt, karty nad prahom výrazný efekt s lúčmi, prstencom a väčším množstvom iskier.",
+    "**Nastavenia:** „Zvuky aplikácie“ je teraz umiestnené nad „Efekt drahých kariet“.",
+    "Testy: 128 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
