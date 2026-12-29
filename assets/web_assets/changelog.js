@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.19",
+    "date": "2026-12-29",
+    "changes": [
+      "Cosmos efekt prepracovaný: odstránené drobné hviezdičky/bodky, namiesto nich plynulé modro-fialové nebula gradienty. Odstránená aj kontinuálna animácia a viac vrstiev – efekt je čistejší a výrazne šetrnejší na výkon mobilu.",
+      "Bez bodiek a hviezdičiek naprieč efektmi: odstránené bodkové vrstvy z Foil, Rainbow, Surge a ďalších efektov; odstránená centrálna „hviezdička“ sledujúca prst/kurzor. Showcase rohy sú riešené linkami namiesto bodiek a Retro používa jemné vlákna namiesto bodkového zrna.",
+      "Výraznejší Reverse Holo: jasnejší holografický rám, hustejší vzor, silnejší vnútorný a vonkajší glow a tenký dúhový prstenec po obvode – viditeľný aj na mobile.",
+      "Foil na Full Art: Full Art karty s foilom (aj etched) dostali nový výraznejší fullfoil efekt s bohatším holografickým leskom, farebnými odleskmi a pomalým svetelným preletom. Full Art bez foila zostáva v režime Borderless.",
+      "Testy: browserový test mapovania efektov 9/9; 128 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.18",
     "date": "2026-12-29",
     "changes": [

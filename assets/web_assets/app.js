@@ -828,12 +828,16 @@ function cardDetailEffect(card) {
         if (/borderless/.test(text) || card.borderless === true) return 'borderless';
         if (/showcase/.test(text)) return 'showcase';
         if (/extended[ -]?art/.test(text)) return 'extended';
-        if (/full[ -]?art/.test(text) || card.fullArt === true) return 'borderless';
         if (/retro/.test(text) || String(card.scryfallFrame || '') === '1997') return 'retro';
+        const fullArt = /full[ -]?art/.test(text) || card.fullArt === true;
+        const foilFinish = finish === 'foil' ||
+            finish === 'holo' ||
+            finish === 'glossy' ||
+            finish === 'etched' ||
+            /foil/.test(text);
+        if (fullArt) return foilFinish ? 'fullfoil' : 'borderless';
         if (finish === 'etched' || /etched/.test(text)) return 'etched';
-        if (finish === 'foil' || finish === 'holo' || finish === 'glossy' || /foil/.test(text)) {
-            return 'foil';
-        }
+        if (foilFinish) return 'foil';
         return '';
     }
 
@@ -4242,7 +4246,6 @@ function cardVisualHtml(card) {
                     <div class="holo-grain"></div>
                     <div class="holo-stars"></div>
                     <div class="holo-rim"></div>
-                    <div class="holo-star"></div>
                 </div>
             </div>
             ${glow ? '<div class="glow-caption">High value</div>' : ''}
