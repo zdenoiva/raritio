@@ -1,13 +1,13 @@
 {
-  "version": "0.9.11",
-  "versionCode": 911,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.11/raritio-0.9.11.apk",
-  "sha256": "9663e1882255530238b2d9be9a777cc5b126a368a480e6c828b0229f070643ba",
-  "size": 171676537,
-  "publishedAt": "2026-12-27T19:27:55Z",
+  "version": "0.9.12",
+  "versionCode": 912,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.12/raritio-0.9.12.apk",
+  "sha256": "17066c7f49f67460452bbe8bd7fd62c78ab41512d87cdc6485a1c3c90d2f1171",
+  "size": 171676841,
+  "publishedAt": "2026-12-29T09:25:49Z",
   "changelog": [
-    "**Reverse Holo / Holo podľa cien, keď TCGdex variants chýbajú:** appka si prevedenia doplní aj z pricing dát – ak TCGplayer obsahuje `reverse-holofoil` alebo `holofoil` a TCGdex `variants` / `variants_detailed` ich neuvádza, variant sa pridá aj s cenou. Opravuje celý Sun & Moon base set (napr. Golbat 55/149 ako Reverse Holo, Tauros GX 100/149 ako Holo).",
-    "**Výber prevedenia:** Golbat 55/149 tak už ponúkne Normal aj Reverse Holo (s cenou Cardmarket/TCGplayer), namiesto iba Normal.",
-    "Testy: 124 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Oprava orezania vrchu karty pri strieborných okrajoch:** detektor karty na svetlom podklade často zachytil vnútorný rám namiesto vonkajšieho okraja a warp odstrihol celý riadok s názvom a HP (Marill, Castform, Koraidon a ďalšie karty s sivým/strieborným rámom). Warp pre OCR aj live skener má teraz bezpečnostný margin (13 % hore, 2,5 % boky, 3 % dole), takže titul a číslo karty ostávajú v zábere.",
+    "**Fuzzy štítky kariet:** rozšírené rozpoznávanie OCR variantov `BASIC`/`BASIG`, `TRAINER`/`TRAINE`, `ANCIENT`/`Anclent`, aby sa za názov karty nevybral omylom štítok alebo badge.",
+    "**Testy:** 125 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
