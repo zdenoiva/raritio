@@ -1,14 +1,14 @@
 {
-  "version": "0.9.16",
-  "versionCode": 916,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.16/raritio-0.9.16.apk",
-  "sha256": "4520ef6de84de21938edb6a4772ee14cdec83385a046830cd4393e5d5bbfd80e",
-  "size": 171713501,
-  "publishedAt": "2026-12-29T12:17:25Z",
+  "version": "0.9.17",
+  "versionCode": 917,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.17/raritio-0.9.17.apk",
+  "sha256": "b84934860a14743e7f176b6c1d01d573b8729f3036b6e2713b6d2dbd77efd38c",
+  "size": 171713705,
+  "publishedAt": "2026-12-29T12:49:20Z",
   "changelog": [
-    "**Oprava zvukov skenu:** zvuky teraz idú cez multimediálny kanál (nezmlknú pri tichom/režime vibrácií ako systémové zvuky), sú výraznejšie a dlhšie – jemný krátky tón pre Pokémon aj MTG, výraznejší pri drahších kartách. Pridaná aj jemná haptická odozva.",
-    "**Efekty pri každom skene:** každé úspešné naskenovanie karty teraz ukáže jemný farebný prelet a iskru v rámiku (predtým bol efekt len pri kartách nad polovicou prahu, takže bežné karty vyzerali bez efektu). Karty nad polovicou prahu majú stredný efekt, karty nad prahom výrazný efekt s lúčmi, prstencom a väčším množstvom iskier.",
-    "**Nastavenia:** „Zvuky aplikácie“ je teraz umiestnené nad „Efekt drahých kariet“.",
+    "**Časovanie zvuku skenu:** prvotný jemný tón sa prehrá hneď na začiatku načítania karty, súčasne s vibráciou (po zachytení karty), nie až po rozpoznaní. Následne sa ukáže jemný efekt a pri drahších kartách príde bonusový zvuk aj výraznejší efekt.",
+    "**Bez dvojitého zvuku:** bežná karta už po načítaní neprehrá druhý tón; zvuk dostane iba raz pri štarte a bonusový zvuk len pri kartách nad polovicou prahu / prahom.",
+    "**Nezávislé nastavenia:** vypnutie „Efekt drahých kariet“ už neovplyvňuje zvukový bonus; zvuky riadi „Zvuky aplikácie“ a efekty „Efekt drahých kariet“.",
     "Testy: 128 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
