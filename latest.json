@@ -1,16 +1,15 @@
 {
-  "version": "0.9.18",
-  "versionCode": 918,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.18/raritio-0.9.18.apk",
-  "sha256": "90e5dc95db9dd1dcffb52e096d71058b5d00d3770342f0ea6c76a0835148f122",
-  "size": 171735653,
-  "publishedAt": "2026-12-29T14:04:17Z",
+  "version": "0.9.19",
+  "versionCode": 919,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.19/raritio-0.9.19.apk",
+  "sha256": "47ccf76fa766b7f7e2e4a7312a25b0d7a32fed51dbdcab012febf0de0434d1e2",
+  "size": 171735825,
+  "publishedAt": "2026-12-29T14:31:45Z",
   "changelog": [
-    "**Vlastné efekty pre špeciálne verzie kariet v detaile:** namiesto jedného spoločného holografického lesku má každý typ svoj vlastný efekt v CSS vrstvách nad obrázkom karty (bez nových obrázkov a bez vplyvu na skenovanie).",
-    "**Pokémon:** Holo, Reverse Holo (lesk len na ráme), Poké Ball Reverse (červený pulz + vzor), Master Ball Reverse (fialová aurória + orbitálne kruhy), Cosmos (hviezdna obloha s paralaxou), Cracked Ice (ľadové črepiny), Texture (reliéfne rebrovanie), Rainbow Rare (dúhový prism), Gold (brúsené zlato), Etched (laserová rytina). Galaxy/Sparkle mapujú na Cosmos.",
-    "**MTG:** Foil (strieborno-modrý lesk so štvrocípym odleskom), Etched Foil, Surge Foil (elektrická plazma), Showcase (ornamentálny zlatý rám), Borderless (vznášajúca sa karta so svietiacim okrajom), Extended Art (aura presahujúca rám), Retro Frame (vintage papier), Gilded (zlaté zdobenie).",
-    "**Rozpoznanie špeciálnych verzií:** efekty sa vyberajú podľa `finish`, štítku variantu (Poké Ball / Master Ball / Cracked Ice…), MTG `treatment`, `border_color`, `frame_effects`, `promo_types` a retro rámu. MTG dáta z Scryfallu teraz obsahujú aj `promoTypes`, `frameEffects`, `scryfallFrame`, `borderColor` a `layout`.",
-    "**Nastavenia:** efekty rešpektujú „Holo effect“ a `prefers-reduced-motion`; vysokohodnotná žiara a „Efekt drahých kariet“ fungujú ďalej ako predtým.",
-    "Testy: 128 Flutter testov; browserový test overil 21 prípadov mapovania efektov vrátane skrytia cez nastavenie; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Cosmos efekt prepracovaný:** odstránené drobné hviezdičky/bodky, namiesto nich plynulé modro-fialové nebula gradienty. Odstránená aj kontinuálna animácia a viac vrstiev – efekt je čistejší a výrazne šetrnejší na výkon mobilu.",
+    "**Bez bodiek a hviezdičiek naprieč efektmi:** odstránené bodkové vrstvy z Foil, Rainbow, Surge a ďalších efektov; odstránená centrálna „hviezdička“ sledujúca prst/kurzor. Showcase rohy sú riešené linkami namiesto bodiek a Retro používa jemné vlákna namiesto bodkového zrna.",
+    "**Výraznejší Reverse Holo:** jasnejší holografický rám, hustejší vzor, silnejší vnútorný a vonkajší glow a tenký dúhový prstenec po obvode – viditeľný aj na mobile.",
+    "**Foil na Full Art:** Full Art karty s foilom (aj etched) dostali nový výraznejší `fullfoil` efekt s bohatším holografickým leskom, farebnými odleskmi a pomalým svetelným preletom. Full Art bez foila zostáva v režime Borderless.",
+    "Testy: browserový test mapovania efektov 9/9; 128 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
