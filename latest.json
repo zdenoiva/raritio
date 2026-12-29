@@ -1,14 +1,15 @@
 {
-  "version": "0.9.13",
-  "versionCode": 913,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.13/raritio-0.9.13.apk",
-  "sha256": "565a018aa9931fea468179240201d9c6f5e241e522ad65e9745e5c72d28292d0",
-  "size": 171679573,
-  "publishedAt": "2026-12-29T09:54:36Z",
+  "version": "0.9.14",
+  "versionCode": 914,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.14/raritio-0.9.14.apk",
+  "sha256": "b917971ab34c6f1250e4427dae60133c030d8ddb8dca9416c11682faa30d3ecc",
+  "size": 171679881,
+  "publishedAt": "2026-12-29T10:24:20Z",
   "changelog": [
-    "**Viac-kanálová detekcia hrán karty:** detektor počíta hrany nielen z RGB, ale aj z chromatiky a sýtosti (opponentné kanály + saturation), s preferenciou vonkajšej hrany karty. Lepšie to zvláda sivé/strieborné rámy na svetlom podklade a nezamieňa ich s vnútorným rámom.",
-    "**Fallback OCR názvu iba pri zlyhaní:** ak hlavné OCR prečíta číslo karty, ale nie názov (odlesk, vyblednutý titul), spustí sa jeden cielený kontrastný OCR pass na horný title band. Pri bežnej karte sa nič navyše nespúšťa, takže rýchlosť ostáva rovnaká.",
-    "**Výber viacerých kariet v balíku:** podržanie karty prstom zapne režim výberu a označí kartu; ďalšie ťuknutia karty pridávajú/odoberajú z výberu (namiesto otvorenia detailu). Zobrazí sa lišta s počtom vybraných kariet a akciami **Všetko zmazať** (s potvrdením), **Skopírovať…** a **Presunúť…** do iného balíka. Po akcii sa výber automaticky ukončí, funguje aj Zrušiť a systémové späť.",
-    "Testy: 125 Flutter testov, 16/16 browser testov výberu kariet; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Rýchlejšia detekcia:** viac-kanálový gradient je prepočítaný inline bez pomocných funkcií a extra bufferov (nažívo na každom frame), auto-shutter sa spustí už pri prvom platnom prečítaní názvu bez čakania na ďalšie framy. Fáza rozpoznávania je opäť rýchlejšia.",
+    "**Gengar 085/202:** číslo bez lomítka so zlepenou regulation značkou (`D0851202★`) sa správne obnoví na `085/202` → Sword & Shield `swsh1-85`.",
+    "**Nidorino 44/108:** z názvu sa odstráni starý level (`LV.25`, OCR často `1v.25`) → Nidorino sa nájde v XY Evolutions `xy12-44` podľa čísla a počtu kariet.",
+    "Overené aj Koraidon `sv08-116` a Barbaracle `me03-043` na nových fotkách.",
+    "Testy: 126 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
