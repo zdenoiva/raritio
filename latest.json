@@ -1,13 +1,14 @@
 {
-  "version": "0.9.12",
-  "versionCode": 912,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.12/raritio-0.9.12.apk",
-  "sha256": "17066c7f49f67460452bbe8bd7fd62c78ab41512d87cdc6485a1c3c90d2f1171",
-  "size": 171676841,
-  "publishedAt": "2026-12-29T09:25:49Z",
+  "version": "0.9.13",
+  "versionCode": 913,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.13/raritio-0.9.13.apk",
+  "sha256": "565a018aa9931fea468179240201d9c6f5e241e522ad65e9745e5c72d28292d0",
+  "size": 171679573,
+  "publishedAt": "2026-12-29T09:54:36Z",
   "changelog": [
-    "**Oprava orezania vrchu karty pri strieborných okrajoch:** detektor karty na svetlom podklade často zachytil vnútorný rám namiesto vonkajšieho okraja a warp odstrihol celý riadok s názvom a HP (Marill, Castform, Koraidon a ďalšie karty s sivým/strieborným rámom). Warp pre OCR aj live skener má teraz bezpečnostný margin (13 % hore, 2,5 % boky, 3 % dole), takže titul a číslo karty ostávajú v zábere.",
-    "**Fuzzy štítky kariet:** rozšírené rozpoznávanie OCR variantov `BASIC`/`BASIG`, `TRAINER`/`TRAINE`, `ANCIENT`/`Anclent`, aby sa za názov karty nevybral omylom štítok alebo badge.",
-    "**Testy:** 125 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Viac-kanálová detekcia hrán karty:** detektor počíta hrany nielen z RGB, ale aj z chromatiky a sýtosti (opponentné kanály + saturation), s preferenciou vonkajšej hrany karty. Lepšie to zvláda sivé/strieborné rámy na svetlom podklade a nezamieňa ich s vnútorným rámom.",
+    "**Fallback OCR názvu iba pri zlyhaní:** ak hlavné OCR prečíta číslo karty, ale nie názov (odlesk, vyblednutý titul), spustí sa jeden cielený kontrastný OCR pass na horný title band. Pri bežnej karte sa nič navyše nespúšťa, takže rýchlosť ostáva rovnaká.",
+    "**Výber viacerých kariet v balíku:** podržanie karty prstom zapne režim výberu a označí kartu; ďalšie ťuknutia karty pridávajú/odoberajú z výberu (namiesto otvorenia detailu). Zobrazí sa lišta s počtom vybraných kariet a akciami **Všetko zmazať** (s potvrdením), **Skopírovať…** a **Presunúť…** do iného balíka. Po akcii sa výber automaticky ukončí, funguje aj Zrušiť a systémové späť.",
+    "Testy: 125 Flutter testov, 16/16 browser testov výberu kariet; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
