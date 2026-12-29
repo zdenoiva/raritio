@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import '../services/card_text_parser.dart';
 import '../services/live_frame_service.dart';
 import '../services/ocr_service.dart';
+import '../services/scan_sfx_service.dart';
 
 class ScanRecognition {
   const ScanRecognition({
@@ -50,6 +51,9 @@ class CameraScreen extends StatefulWidget {
     this.captureOnly = false,
     this.theme = 'classic',
     this.gameEffects = true,
+    this.appSounds = true,
+    this.glowEffect = true,
+    this.glowThreshold = 20,
     this.scanTarget = '',
     this.onGameChanged,
     this.onRecognize,
@@ -60,6 +64,9 @@ class CameraScreen extends StatefulWidget {
   final String initialGame;
   final String theme;
   final bool gameEffects;
+  final bool appSounds;
+  final bool glowEffect;
+  final double glowThreshold;
   final String scanTarget;
 
   /// Called whenever the user switches the scanned game (Pokémon / MTG), so
@@ -88,7 +95,7 @@ class CameraScreen extends StatefulWidget {
 }
 
 class _CameraScreenState extends State<CameraScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const double _cardAspect = 63 / 88;
   late final _ScannerPalette _palette = _paletteFor(widget.theme);
   bool get _gameFx => widget.gameEffects;
@@ -113,6 +120,12 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   late final AnimationController _beamController;
+  late final AnimationController _scanFxController;
+  final ScanSfxService _scanSfx = ScanSfxService();
+  bool _fxVisible = false;
+  String _fxTier = 'normal';
+  String _fxGame = 'pokemon';
+  String _feedbackCardId = '';
 
   CameraController? _controller;
   List<CameraDescription>? _cameras;
@@ -164,6 +177,15 @@ class _CameraScreenState extends State<CameraScreen>
       duration: const Duration(milliseconds: 2600),
     );
     if (_gameFx) _beamController.repeat();
+    _scanFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+    _scanFxController.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _fxVisible = false);
+      }
+    });
     // Card scanning is portrait-only; the card frame and OCR bands assume a
     // portrait image. Restore all orientations when leaving the scanner.
     unawaited(
@@ -720,6 +742,47 @@ class _CameraScreenState extends State<CameraScreen>
     }
   }
 
+  double _scanPriceEur(Map<String, dynamic> card) {
+    final raw = card['price'] ?? card['currentPrice'];
+    final price = double.tryParse(raw?.toString() ?? '') ?? 0;
+    if (price <= 0) return 0;
+    final currency = (card['priceCurrency'] ?? '')
+        .toString()
+        .trim()
+        .toUpperCase();
+    // Threshold is in EUR; USD prices are converted with the same fallback
+    // rate the web collection value uses when no live rate is available.
+    return currency == 'USD' ? price * 0.92 : price;
+  }
+
+  String _scanTierForCard(Map<String, dynamic> card) {
+    if (!widget.glowEffect) return 'normal';
+    final threshold = widget.glowThreshold;
+    if (threshold <= 0) return 'normal';
+    final price = _scanPriceEur(card);
+    if (price >= threshold) return 'high';
+    if (price >= threshold / 2) return 'medium';
+    return 'normal';
+  }
+
+  void _triggerScanFeedback(String tier) {
+    final game = _game == 'mtg' ? 'mtg' : 'pokemon';
+    if (widget.appSounds) {
+      unawaited(_scanSfx.play(game: game, tier: tier));
+    }
+    if (widget.glowEffect && (tier == 'high' || tier == 'medium')) {
+      setState(() {
+        _fxTier = tier;
+        _fxGame = game;
+        _fxVisible = true;
+      });
+      _scanFxController.duration = Duration(
+        milliseconds: tier == 'high' ? 1150 : 760,
+      );
+      _scanFxController.forward(from: 0);
+    }
+  }
+
   void _applyRecognitionResult(
     ScanRecognition result,
     String path, {
@@ -738,8 +801,14 @@ class _CameraScreenState extends State<CameraScreen>
       }
       _currentPath = path;
       _currentPathIsTemporary = temporary;
+      _fxVisible = false;
+      _feedbackCardId = '';
     });
-    if (_selectedCandidate != null) {
+    final selected = _selectedCandidate;
+    if (selected != null) {
+      _feedbackCardId = (selected['id'] ?? '').toString();
+      final ready = selected['detailsLoaded'] == true;
+      _triggerScanFeedback(ready ? _scanTierForCard(selected) : 'normal');
       unawaited(_resolveSelected());
     }
   }
@@ -881,6 +950,13 @@ class _CameraScreenState extends State<CameraScreen>
         }
         if (_selectedCandidate?['id'] == card['id']) {
           _selectedCandidate = details;
+          if (_feedbackCardId == (card['id'] ?? '').toString()) {
+            final tier = _scanTierForCard(details);
+            if (tier != 'normal') {
+              _feedbackCardId = '';
+              _triggerScanFeedback(tier);
+            }
+          }
         }
       }
     } catch (_) {
@@ -1002,6 +1078,8 @@ class _CameraScreenState extends State<CameraScreen>
       _liveHint = null;
       _liveReadings.clear();
       _liveCardStreak = 0;
+      _fxVisible = false;
+      _feedbackCardId = '';
     });
     if (temporary && path != null) {
       try {
@@ -1129,6 +1207,7 @@ class _CameraScreenState extends State<CameraScreen>
   void dispose() {
     _liveStreaming = false;
     _beamController.dispose();
+    _scanFxController.dispose();
     _controller?.dispose();
     _liveOcr.dispose();
     _liveStripOcr.dispose();
@@ -1182,6 +1261,22 @@ class _CameraScreenState extends State<CameraScreen>
           animated: _gameFx,
           statusColor: _gameFx ? _scanStateColor : null,
         ),
+        if (_fxVisible)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _scanFxController,
+                builder: (context, _) => CustomPaint(
+                  painter: _ScanFxPainter(
+                    progress: _scanFxController.value,
+                    game: _fxGame,
+                    tier: _fxTier,
+                    frameRect: frameRect,
+                  ),
+                ),
+              ),
+            ),
+          ),
         Positioned(
           top: 0,
           left: 0,
@@ -2301,6 +2396,149 @@ class _RoundIconButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _ScanFxPainter extends CustomPainter {
+  const _ScanFxPainter({
+    required this.progress,
+    required this.game,
+    required this.tier,
+    required this.frameRect,
+  });
+
+  final double progress;
+  final String game;
+  final String tier;
+  final Rect frameRect;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0 || progress >= 1) return;
+    final isMtg = game == 'mtg';
+    final high = tier == 'high';
+    final primary = isMtg ? const Color(0xFFE8C967) : const Color(0xFFFFCB05);
+    final secondary = isMtg ? const Color(0xFF2DD4BF) : const Color(0xFF38BDF8);
+    final fade = math.sin(progress * math.pi).clamp(0.0, 1.0);
+    final center = frameRect.center;
+    final maxRadius = frameRect.width * (high ? 0.92 : 0.72);
+
+    final glowRect = Rect.fromCircle(center: center, radius: maxRadius);
+    canvas.drawCircle(
+      center,
+      maxRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            secondary.withValues(alpha: 0.15 * fade * (high ? 1.0 : 0.55)),
+            primary.withValues(alpha: 0.07 * fade),
+            Colors.transparent,
+          ],
+        ).createShader(glowRect),
+    );
+
+    // Expanding rings around the scan frame.
+    final rings = high ? 2 : 1;
+    for (var i = 0; i < rings; i++) {
+      final t = (progress * 1.12 - i * 0.18).clamp(0.0, 1.0);
+      if (t <= 0) continue;
+      final inflate = frameRect.width * (0.015 + 0.11 * t) + i * 7.0;
+      final ring = frameRect.inflate(inflate);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(ring, Radius.circular(22 + 16 * t)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = high ? 2.4 : 1.6
+          ..color = (i == 0 ? primary : secondary).withValues(
+            alpha: (high ? 0.6 : 0.36) * fade * (1 - 0.35 * t),
+          )
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+      );
+    }
+
+    if (high) {
+      // Subtle radial energy beams.
+      final beams = isMtg ? 10 : 12;
+      for (var i = 0; i < beams; i++) {
+        final angle =
+            i * (2 * math.pi / beams) + (isMtg ? progress * 0.25 : 0.3);
+        final r0 = frameRect.width * (0.36 + 0.16 * progress);
+        final r1 = r0 + frameRect.width * (isMtg ? 0.15 : 0.22) * fade;
+        canvas.drawLine(
+          center + Offset(math.cos(angle) * r0, math.sin(angle) * r0 * 0.82),
+          center + Offset(math.cos(angle) * r1, math.sin(angle) * r1 * 0.82),
+          Paint()
+            ..strokeWidth = 2.0
+            ..strokeCap = StrokeCap.round
+            ..color = (i.isEven ? primary : secondary).withValues(
+              alpha: 0.38 * fade,
+            ),
+        );
+      }
+    }
+
+    // Light particles drifting outward from the frame.
+    final count = high ? (isMtg ? 18 : 22) : (isMtg ? 7 : 8);
+    const goldenAngle = 2.399963229728653;
+    for (var i = 0; i < count; i++) {
+      final jitter = ((i * 37) % 100) / 100.0;
+      final angle = i * goldenAngle + (isMtg ? 0.4 : 0.0);
+      final radius =
+          frameRect.width * (0.2 + 0.5 * progress) * (0.72 + 0.28 * jitter);
+      final pos =
+          center +
+          Offset(
+            math.cos(angle) * radius * 1.08,
+            math.sin(angle) * radius * 0.82,
+          );
+      final particleSize =
+          (high ? 2.6 : 1.6) *
+          (0.65 + 0.35 * ((i * 53) % 100) / 100.0) *
+          (1 - 0.3 * progress);
+      final color = (i.isEven ? primary : secondary).withValues(
+        alpha: (high ? 0.85 : 0.48) * fade,
+      );
+      final paint = Paint()..color = color;
+      if (isMtg) {
+        // Diamond/rune sparkles for MTG.
+        final path = Path()
+          ..moveTo(pos.dx, pos.dy - particleSize)
+          ..lineTo(pos.dx + particleSize, pos.dy)
+          ..lineTo(pos.dx, pos.dy + particleSize)
+          ..lineTo(pos.dx - particleSize, pos.dy)
+          ..close();
+        canvas.drawPath(path, paint);
+      } else if (high && i % 3 == 0) {
+        // Four-point sparkle for expensive Pokémon cards.
+        final r = particleSize * 1.45;
+        canvas.drawLine(
+          Offset(pos.dx - r, pos.dy),
+          Offset(pos.dx + r, pos.dy),
+          Paint()
+            ..strokeWidth = 1.5
+            ..strokeCap = StrokeCap.round
+            ..color = color,
+        );
+        canvas.drawLine(
+          Offset(pos.dx, pos.dy - r),
+          Offset(pos.dx, pos.dy + r),
+          Paint()
+            ..strokeWidth = 1.5
+            ..strokeCap = StrokeCap.round
+            ..color = color,
+        );
+      } else {
+        canvas.drawCircle(pos, particleSize, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanFxPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.game != game ||
+        oldDelegate.tier != tier ||
+        oldDelegate.frameRect != frameRect;
   }
 }
 

@@ -348,4 +348,13 @@ void main() {
       expect(parser.parsePlainText('Nidorino LV.25'), 'Nidorino');
     },
   );
+
+  test('strips glued regulation/set letters from slash numbers and names', () {
+    expect(parser.parseNumberFromText('D085/202'), '085/202');
+    expect(parser.parseNumberFromText('H SSP 013/191'), '013/191');
+    expect(parser.parseNumberFromText('SSPEN013/191'), '013/191');
+    expect(parser.parseNumberFromText('TG01/TG30'), 'TG01/TG30');
+    expect(parser.parsePlainText('BASIGRellor'), 'Rellor');
+    expect(parser.parsePlainText('BASICKoraidon'), 'Koraidon');
+  });
 }

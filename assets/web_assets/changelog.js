@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.15",
+    "date": "2026-12-29",
+    "changes": [
+      "Oprava zlepených prefixov pri číslach a názvoch: regulation/set písmená pred lomítkom (D085/202, SSPEN013/191) sa odstránia z čísla karty a zlepené štítky (BASIGRellor, BASICKoraidon) z názvu. Opravuje Rellor 013/191 aj Koraidon 116/191 a ďalšie karty s podobným OCR výstupom.",
+      "Rýchlosť live skenu: live preview používa rýchly RGB gradient, zatiaľ čo plná ostrová detekcia využíva viac-kanálový gradient + padding; odstránilo sa zdržanie ~1 s z predchádzajúcej verzie.",
+      "Zvuky aplikácie: nové nastavenie „Zvuky aplikácie“ (predvolene zapnuté, dá sa vypnúť). Po naskenovaní karty prehrá jemný krátky zvuk – iný pre Pokémon a iný pre MTG (syntetizované priamo v appke, bez externých súborov).",
+      "Špeciálny efekt pri drahých kartách: ak cena karty dosiahne „Prah efektu“, spustí sa výraznejší zvuk aj animovaný efekt (Pokémon: zlato-modré iskry/lúče, MTG: zlato-tealové runy/diamanty). Ak je cena nad polovicou prahu, efekt a zvuk sú jemnejšie/nenápadnejšie. Rešpektuje nastavenia „Zvuky aplikácie“ a „Efekt drahých kariet“.",
+      "Testy: 127 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.14",
     "date": "2026-12-29",
     "changes": [

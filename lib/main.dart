@@ -120,6 +120,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
   String _appTheme = 'classic';
   String _scanTargetName = '';
   bool _gameEffects = true;
+  bool _appSounds = true;
+  bool _glowEffect = true;
+  double _glowThreshold = 20;
   StreamSubscription<Uri>? _linkSubscription;
   String _lastHandledLink = '';
 
@@ -252,6 +255,14 @@ class _RaritioTCGState extends State<RaritioTCG> {
         final data = jsonDecode(message.substring('setGameEffects:'.length));
         if (data is Map) {
           _gameEffects = data['enabled'] != false;
+          _appSounds = data['sounds'] != false;
+          _glowEffect = data['glowEffect'] != false;
+          final threshold = double.tryParse(
+            (data['glowThreshold'] ?? '').toString(),
+          );
+          if (threshold != null && threshold > 0) {
+            _glowThreshold = threshold;
+          }
         }
       } catch (_) {}
     } else if (message.startsWith('setAppTheme:')) {
@@ -725,6 +736,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
             initialGame: _lastScanGame,
             theme: _appTheme,
             gameEffects: _gameEffects,
+            appSounds: _appSounds,
+            glowEffect: _glowEffect,
+            glowThreshold: _glowThreshold,
             scanTarget: _scanTargetName,
             onGameChanged: (game) => unawaited(_rememberScanGame(game)),
             onRecognize: _recognizeScanCandidates,

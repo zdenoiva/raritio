@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS = {
     glowEffect: true,
     holoEffect: true,
     gameEffects: true,
+    appSounds: true,
     priceCharting: true,
     autoBackup: true,
     glowThreshold: 20,
@@ -1406,7 +1407,12 @@ function applySettings() {
     document.body.classList.toggle('hide-game-effects', !gameEffects);
     if (window.flutterBridge) {
         try {
-            window.flutterBridge.postMessage('setGameEffects:' + JSON.stringify({ enabled: gameEffects }));
+            window.flutterBridge.postMessage('setGameEffects:' + JSON.stringify({
+                enabled: gameEffects,
+                sounds: settings.appSounds !== false,
+                glowEffect: settings.glowEffect !== false,
+                glowThreshold: Number(settings.glowThreshold) || 20
+            }));
         } catch (_) {}
     }
     applyTheme(settings.theme || 'classic');
@@ -7470,6 +7476,7 @@ function setGlowThreshold(value) {
     if (!Number.isFinite(threshold) || threshold <= 0) return;
     state.settings.glowThreshold = threshold;
     saveStateDebounced();
+    applySettings();
     renderBinder();
 }
 

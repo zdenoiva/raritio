@@ -120,6 +120,7 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
       expectedTop: top,
       expectedRight: right,
       expectedBottom: bottom,
+      multiChannel: false,
     );
     final warped = quad == null
         ? null

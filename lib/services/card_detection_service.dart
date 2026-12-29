@@ -69,9 +69,10 @@ class CardDetector {
     required double expectedTop,
     required double expectedRight,
     required double expectedBottom,
+    bool multiChannel = true,
   }) {
     try {
-      final prep = _prepareGradients(source);
+      final prep = _prepareGradients(source, multiChannel: multiChannel);
       if (prep == null) return null;
       final quad = _detectQuadSmall(
         prep.gx,
@@ -170,7 +171,10 @@ class CardDetector {
     }
   }
 
-  static _GradientData? _prepareGradients(img.Image source) {
+  static _GradientData? _prepareGradients(
+    img.Image source, {
+    bool multiChannel = true,
+  }) {
     final ow = source.width;
     final oh = source.height;
     if (ow < 40 || oh < 40) return null;
@@ -190,35 +194,57 @@ class CardDetector {
     final color = _blurredColor(small, gw, gh);
     final gx = Float32List(gw * gh);
     final gy = Float32List(gw * gh);
-    // Multi-channel edges: RGB gradient + opponent chroma (R-G, B-Y) computed
-    // directly from channel differences (cheap: no extra image buffers or
-    // per-pixel closures, which matters on every live camera frame).
-    for (var y = 1; y < gh - 1; y++) {
-      final row = y * gw;
-      for (var x = 1; x < gw - 1; x++) {
-        final idx = row + x;
-        final i = idx * 3;
-        final dxr = color[i + 3] - color[i - 3];
-        final dxg = color[i + 4] - color[i - 2];
-        final dxb = color[i + 5] - color[i - 1];
-        final dxRgb = math.max(dxr.abs(), math.max(dxg.abs(), dxb.abs()));
-        final dxChroma = math.max(
-          (dxr - dxg).abs(),
-          (dxb - 0.5 * (dxr + dxg)).abs(),
-        );
-        gx[idx] = math.max(dxRgb, 0.85 * dxChroma);
+    if (multiChannel) {
+      // Still-photo detector: RGB gradient + opponent chroma (R-G, B-Y)
+      // helps silver/gray borders on light tables.
+      for (var y = 1; y < gh - 1; y++) {
+        final row = y * gw;
+        for (var x = 1; x < gw - 1; x++) {
+          final idx = row + x;
+          final i = idx * 3;
+          final dxr = color[i + 3] - color[i - 3];
+          final dxg = color[i + 4] - color[i - 2];
+          final dxb = color[i + 5] - color[i - 1];
+          final dxRgb = math.max(dxr.abs(), math.max(dxg.abs(), dxb.abs()));
+          final dxChroma = math.max(
+            (dxr - dxg).abs(),
+            (dxb - 0.5 * (dxr + dxg)).abs(),
+          );
+          gx[idx] = math.max(dxRgb, 0.85 * dxChroma);
 
-        final j = (idx + gw) * 3;
-        final k = (idx - gw) * 3;
-        final dyr = color[j] - color[k];
-        final dyg = color[j + 1] - color[k + 1];
-        final dyb = color[j + 2] - color[k + 2];
-        final dyRgb = math.max(dyr.abs(), math.max(dyg.abs(), dyb.abs()));
-        final dyChroma = math.max(
-          (dyr - dyg).abs(),
-          (dyb - 0.5 * (dyr + dyg)).abs(),
-        );
-        gy[idx] = math.max(dyRgb, 0.85 * dyChroma);
+          final j = (idx + gw) * 3;
+          final k = (idx - gw) * 3;
+          final dyr = color[j] - color[k];
+          final dyg = color[j + 1] - color[k + 1];
+          final dyb = color[j + 2] - color[k + 2];
+          final dyRgb = math.max(dyr.abs(), math.max(dyg.abs(), dyb.abs()));
+          final dyChroma = math.max(
+            (dyr - dyg).abs(),
+            (dyb - 0.5 * (dyr + dyg)).abs(),
+          );
+          gy[idx] = math.max(dyRgb, 0.85 * dyChroma);
+        }
+      }
+    } else {
+      // Live preview frames run the cheaper RGB-only gradient; the still
+      // capture that follows uses the enhanced detector. This keeps live
+      // detection snappy while OCR still gets the padded outer card.
+      for (var y = 1; y < gh - 1; y++) {
+        final row = y * gw;
+        for (var x = 1; x < gw - 1; x++) {
+          final idx = row + x;
+          final i = idx * 3;
+          final dxr = color[i + 3] - color[i - 3];
+          final dxg = color[i + 4] - color[i - 2];
+          final dxb = color[i + 5] - color[i - 1];
+          gx[idx] = math.max(dxr.abs(), math.max(dxg.abs(), dxb.abs()));
+          final j = (idx + gw) * 3;
+          final k = (idx - gw) * 3;
+          final dyr = color[j] - color[k];
+          final dyg = color[j + 1] - color[k + 1];
+          final dyb = color[j + 2] - color[k + 2];
+          gy[idx] = math.max(dyr.abs(), math.max(dyg.abs(), dyb.abs()));
+        }
       }
     }
     return _GradientData(gw, gh, gx, gy, ow / gw, oh / gh);

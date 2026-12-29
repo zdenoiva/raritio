@@ -95,7 +95,7 @@ class CardTextParser {
   );
 
   String _formatNumberMatch(RegExpMatch match) {
-    final left = _normalizeNumberToken(match.group(1)!);
+    var left = _normalizeNumberToken(match.group(1)!);
     var right = _normalizeNumberToken(match.group(2)!);
     // The tiny rarity symbol right after the total is sometimes read as a
     // trailing zero ("63/122●" -> "63/1220"). Real sets never have a 4-digit
@@ -105,6 +105,14 @@ class CardTextParser {
         right.length == 4 &&
         right.endsWith('0')) {
       right = right.substring(0, 3);
+    }
+    // Regulation mark / set-code letters occasionally get glued to the
+    // numerator ("D085/202", "HSSP013/191"). Real letter-prefixed collector
+    // numbers have matching letters in the denominator (TG01/TG30), so a
+    // purely numeric total means the glued prefix is OCR noise.
+    if (RegExp(r'^\d{1,4}$').hasMatch(right)) {
+      final prefixed = RegExp(r'^[A-Za-z]+(\d{1,4})$').firstMatch(left);
+      if (prefixed != null) left = prefixed.group(1)!;
     }
     return '$left/$right';
   }
@@ -862,6 +870,15 @@ class CardTextParser {
     if (leadingFurniture != null &&
         _looksLikeFurnitureLabel(leadingFurniture.group(1)!)) {
       name = leadingFurniture.group(2)!;
+    } else {
+      // OCR can also glue the furniture label without a space
+      // ("BASICRellor", "BASICKoraidon").
+      final gluedFurniture = RegExp(r'^([A-Za-z]{4,10})(?=[A-Z][a-z])')
+          .firstMatch(name);
+      if (gluedFurniture != null &&
+          _looksLikeFurnitureLabel(gluedFurniture.group(1)!)) {
+        name = name.substring(gluedFurniture.group(1)!.length);
+      }
     }
 
     // Remove leading/trailing symbols, keep letters, digits, apostrophes, dots,
