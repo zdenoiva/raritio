@@ -328,4 +328,14 @@ void main() {
     );
     expect(parser.parsePlainText('TRAINFR\nPower Spray'), 'Power Spray');
   });
+
+  test('ignores fuzzy furniture labels from silver-border cards', () {
+    expect(parser.parsePlainText('BASIG\nMarill'), 'Marill');
+    expect(parser.parsePlainText('TRAINE\nDrayton'), 'Drayton');
+    expect(parser.parsePlainText('Anclent\nKoraidon'), 'Koraidon');
+    expect(
+      parser.parsePlainText('BASIG\nCastformSunnyForm'),
+      'CastformSunnyForm',
+    );
+  });
 }

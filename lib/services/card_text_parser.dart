@@ -767,6 +767,10 @@ class CardTextParser {
     'STADIUM',
     'TOOL',
     'ENERGY',
+    'ANCIENT',
+    'FUTURE',
+    'RADIANT',
+    'PARADOX',
   };
 
   /// OCR often reads the large decorative TRAINER header as "TRANER",

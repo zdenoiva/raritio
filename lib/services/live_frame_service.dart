@@ -123,7 +123,7 @@ Map<String, dynamic>? _prepareLiveTask(Map<String, dynamic> args) {
     );
     final warped = quad == null
         ? null
-        : CardDetector.warpCard(upright, quad, outWidth: 520);
+        : CardDetector.warpCardPadded(upright, quad, outWidth: 520);
     if (warped != null) {
       card = warped;
     } else {

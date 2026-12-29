@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.12",
+    "date": "2026-12-29",
+    "changes": [
+      "Oprava orezania vrchu karty pri strieborných okrajoch: detektor karty na svetlom podklade často zachytil vnútorný rám namiesto vonkajšieho okraja a warp odstrihol celý riadok s názvom a HP (Marill, Castform, Koraidon a ďalšie karty s sivým/strieborným rámom). Warp pre OCR aj live skener má teraz bezpečnostný margin (13 % hore, 2,5 % boky, 3 % dole), takže titul a číslo karty ostávajú v zábere.",
+      "Fuzzy štítky kariet: rozšírené rozpoznávanie OCR variantov BASIC/BASIG, TRAINER/TRAINE, ANCIENT/Anclent, aby sa za názov karty nevybral omylom štítok alebo badge.",
+      "Testy: 125 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.11",
     "date": "2026-12-27",
     "changes": [

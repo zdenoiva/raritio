@@ -47,14 +47,7 @@ class _EdgeLine {
 }
 
 class _GradientData {
-  const _GradientData(
-    this.gw,
-    this.gh,
-    this.gx,
-    this.gy,
-    this.sx,
-    this.sy,
-  );
+  const _GradientData(this.gw, this.gh, this.gx, this.gy, this.sx, this.sy);
 
   final int gw;
   final int gh;
@@ -106,7 +99,8 @@ class CardDetector {
     try {
       final prep = _prepareGradients(source);
       if (prep == null) return null;
-      final priors = <({double left, double top, double right, double bottom})>[];
+      final priors =
+          <({double left, double top, double right, double bottom})>[];
       void addPrior(
         ({double left, double top, double right, double bottom}) candidate,
       ) {
@@ -144,13 +138,7 @@ class CardDetector {
         );
         if (quad == null) return;
         fallback ??= quad;
-        final quality = _quadQuality(
-          quad,
-          prep.gx,
-          prep.gy,
-          prep.gw,
-          prep.gh,
-        );
+        final quality = _quadQuality(quad, prep.gx, prep.gy, prep.gw, prep.gh);
         if (!quality.valid) return;
         if (quality.score > bestScore) {
           bestScore = quality.score;
@@ -252,7 +240,15 @@ class CardDetector {
     final leftPts = _verticalEdgePoints(gx, gw, gh, ex0, xHalf, yStart, yEnd);
     final rightPts = _verticalEdgePoints(gx, gw, gh, ex1, xHalf, yStart, yEnd);
     final topPts = _horizontalEdgePoints(gy, gw, gh, ey0, yHalf, xStart, xEnd);
-    final bottomPts = _horizontalEdgePoints(gy, gw, gh, ey1, yHalf, xStart, xEnd);
+    final bottomPts = _horizontalEdgePoints(
+      gy,
+      gw,
+      gh,
+      ey1,
+      yHalf,
+      xStart,
+      xEnd,
+    );
 
     final left = _fitLine(leftPts, yStart, yEnd, ex0, xHalf, tol, 0.42);
     final right = _fitLine(rightPts, yStart, yEnd, ex1, xHalf, tol, 0.42);
@@ -288,10 +284,7 @@ class CardDetector {
     return CardQuad(
       topLeft: CardPoint(quad.topLeft.x * sx, quad.topLeft.y * sy),
       topRight: CardPoint(quad.topRight.x * sx, quad.topRight.y * sy),
-      bottomRight: CardPoint(
-        quad.bottomRight.x * sx,
-        quad.bottomRight.y * sy,
-      ),
+      bottomRight: CardPoint(quad.bottomRight.x * sx, quad.bottomRight.y * sy),
       bottomLeft: CardPoint(quad.bottomLeft.x * sx, quad.bottomLeft.y * sy),
       confidence: quad.confidence,
     );
@@ -368,6 +361,62 @@ class CardDetector {
     final top = (centerY - heightFraction / 2).clamp(0.0, 0.9);
     final bottom = (centerY + heightFraction / 2).clamp(0.1, 1.0);
     return (left: left, top: top, right: right, bottom: bottom);
+  }
+
+  /// Expands the detected card quad slightly outward before OCR.
+  ///
+  /// On silver-border cards lying on a light table the outer top border has
+  /// almost no gradient, so the detector often locks onto the inner artwork
+  /// frame and cuts off the whole title/HP row. Padding the quad by ~13 % of
+  /// its height above and a little on the sides keeps the full card in the
+  /// warped image. Extra table margin is harmless for OCR and for the bottom
+  /// collector strip.
+  static CardQuad padQuad(
+    CardQuad quad, {
+    double top = 0.13,
+    double side = 0.025,
+    double bottom = 0.03,
+  }) {
+    CardPoint add(CardPoint p, CardPoint dx, CardPoint dy) =>
+        CardPoint(p.x + dx.x + dy.x, p.y + dx.y + dy.y);
+    CardPoint mul(CardPoint v, double k) => CardPoint(v.x * k, v.y * k);
+    CardPoint sub(CardPoint a, CardPoint b) => CardPoint(a.x - b.x, a.y - b.y);
+
+    final tl = quad.topLeft;
+    final tr = quad.topRight;
+    final br = quad.bottomRight;
+    final bl = quad.bottomLeft;
+    final topEdge = sub(tr, tl);
+    final bottomEdge = sub(br, bl);
+    final leftEdge = sub(bl, tl);
+    final rightEdge = sub(br, tr);
+    final newTl = add(tl, mul(leftEdge, -top), mul(topEdge, -side));
+    final newTr = add(tr, mul(rightEdge, -top), mul(topEdge, side));
+    final newBr = add(br, mul(rightEdge, bottom), mul(bottomEdge, side));
+    final newBl = add(bl, mul(leftEdge, bottom), mul(bottomEdge, -side));
+    return CardQuad(
+      topLeft: newTl,
+      topRight: newTr,
+      bottomRight: newBr,
+      bottomLeft: newBl,
+      confidence: quad.confidence,
+    );
+  }
+
+  /// [warpCard] with OCR-safe outer padding (see [padQuad]).
+  static img.Image? warpCardPadded(
+    img.Image source,
+    CardQuad quad, {
+    int outWidth = 840,
+    double top = 0.13,
+    double side = 0.025,
+    double bottom = 0.03,
+  }) {
+    return warpCard(
+      source,
+      padQuad(quad, top: top, side: side, bottom: bottom),
+      outWidth: outWidth,
+    );
   }
 
   /// Warps the quadrilateral to a canonical upright card image.
@@ -557,8 +606,8 @@ class CardDetector {
       final row = y * gw;
       for (var x = xMin; x <= xMax; x++) {
         final idx = row + x;
-        vals[x - xMin] = gx[idx].abs() +
-            0.35 * (gx[idx - gw].abs() + gx[idx + gw].abs());
+        vals[x - xMin] =
+            gx[idx].abs() + 0.35 * (gx[idx - gw].abs() + gx[idx + gw].abs());
       }
       // Keep the strongest few peaks per scanline: a printed border or art
       // edge must not hide the real card edge.
@@ -572,9 +621,7 @@ class CardDetector {
           }
         }
         if (bestI < 0 || best < 4.0) break;
-        points.add(
-          _EdgePoint(y.toDouble(), (xMin + bestI).toDouble(), best),
-        );
+        points.add(_EdgePoint(y.toDouble(), (xMin + bestI).toDouble(), best));
         final from = math.max(0, bestI - 3);
         final to = math.min(width - 1, bestI + 3);
         for (var i = from; i <= to; i++) {
@@ -604,8 +651,8 @@ class CardDetector {
     for (var x = xFrom; x <= xTo; x++) {
       for (var y = yMin; y <= yMax; y++) {
         final idx = y * gw + x;
-        vals[y - yMin] = gy[idx].abs() +
-            0.35 * (gy[idx - 1].abs() + gy[idx + 1].abs());
+        vals[y - yMin] =
+            gy[idx].abs() + 0.35 * (gy[idx - 1].abs() + gy[idx + 1].abs());
       }
       for (var k = 0; k < 6; k++) {
         var best = -1.0;
@@ -617,9 +664,7 @@ class CardDetector {
           }
         }
         if (bestI < 0 || best < 4.0) break;
-        points.add(
-          _EdgePoint(x.toDouble(), (yMin + bestI).toDouble(), best),
-        );
+        points.add(_EdgePoint(x.toDouble(), (yMin + bestI).toDouble(), best));
         final from = math.max(0, bestI - 3);
         final to = math.min(height - 1, bestI + 3);
         for (var i = from; i <= to; i++) {
@@ -719,7 +764,10 @@ class CardDetector {
     return _EdgeLine(m, b, n / points.length, sumStrength / n);
   }
 
-  static (double, double)? _intersect(_EdgeLine vertical, _EdgeLine horizontal) {
+  static (double, double)? _intersect(
+    _EdgeLine vertical,
+    _EdgeLine horizontal,
+  ) {
     final den = 1.0 - vertical.m * horizontal.m;
     if (den.abs() < 0.15) return null;
     final x = (vertical.m * horizontal.b + vertical.b) / den;
@@ -777,10 +825,7 @@ class CardDetector {
     return true;
   }
 
-  static List<double>? _homography(
-    List<CardPoint> dst,
-    List<CardPoint> src,
-  ) {
+  static List<double>? _homography(List<CardPoint> dst, List<CardPoint> src) {
     final a = List<List<double>>.generate(
       8,
       (_) => List<double>.filled(9, 0.0),

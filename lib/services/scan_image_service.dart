@@ -109,10 +109,7 @@ Uint8List? _bottomLineTask(Uint8List cropJpeg) {
   try {
     final decoded = img.decodeImage(cropJpeg);
     if (decoded == null) return null;
-    final top = (decoded.height * 0.86).round().clamp(
-      0,
-      decoded.height - 1,
-    );
+    final top = (decoded.height * 0.86).round().clamp(0, decoded.height - 1);
     var strip = img.copyCrop(
       decoded,
       x: 0,
@@ -179,10 +176,7 @@ Map<String, dynamic>? _rotateImagesTask(Map<String, dynamic> args) {
   }
 }
 
-img.Image? _detectAndWarpCard(
-  img.Image source, {
-  bool largeCard = false,
-}) {
+img.Image? _detectAndWarpCard(img.Image source, {bool largeCard = false}) {
   CardQuad? quad;
   if (largeCard) {
     final expected = _largeCardFrame(source.width, source.height);
@@ -201,7 +195,7 @@ img.Image? _detectAndWarpCard(
     quad = CardDetector.detectBest(source);
   }
   if (quad == null) return null;
-  return CardDetector.warpCard(source, quad, outWidth: 840);
+  return CardDetector.warpCardPadded(source, quad, outWidth: 840);
 }
 
 /// A large portrait-card prior for photos where the card fills most of the
@@ -250,10 +244,7 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
           interpolation: img.Interpolation.average,
         );
       }
-      stripTop = (ocrCrop.height * 0.84).round().clamp(
-        0,
-        ocrCrop.height - 1,
-      );
+      stripTop = (ocrCrop.height * 0.84).round().clamp(0, ocrCrop.height - 1);
       stripBottom = ocrCrop.height;
     } else {
       // Detect the card quadrilateral around the expected scan frame and
@@ -301,10 +292,7 @@ Map<String, dynamic>? _prepareImagesTask(Map<String, dynamic> args) {
       if (warped != null) {
         tight = true;
         ocrCrop = warped;
-        stripTop = (ocrCrop.height * 0.84).round().clamp(
-          0,
-          ocrCrop.height - 1,
-        );
+        stripTop = (ocrCrop.height * 0.84).round().clamp(0, ocrCrop.height - 1);
         stripBottom = ocrCrop.height;
       } else {
         final rect = _cardRect(working.width, working.height, widthFraction);
@@ -414,8 +402,6 @@ const double _cardAspect = 2.5 / 3.5;
   cropWidth = cropWidth.clamp(1, width);
   cropHeight = cropHeight.clamp(1, height);
   final x = ((width - cropWidth) / 2).round();
-  final y = ((height - cropHeight) / 2)
-      .clamp(0, height - cropHeight)
-      .toInt();
+  final y = ((height - cropHeight) / 2).clamp(0, height - cropHeight).toInt();
   return (x: x, y: y, width: cropWidth, height: cropHeight);
 }
