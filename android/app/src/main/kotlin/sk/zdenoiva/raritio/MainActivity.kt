@@ -85,6 +85,22 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            securityChannel,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "getApkSignerSha256") {
+                val path = call.argument<String>("path")
+                if (path.isNullOrBlank()) {
+                    result.error("ARG_ERROR", "path is required", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    result.success(apkSignerSha256(path))
+                } catch (e: Exception) {
+                    result.error("SIGNATURE_ERROR", e.message, null)
+                }
+            } else {
                 result.notImplemented()
             }
         }
