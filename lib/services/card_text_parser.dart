@@ -200,7 +200,9 @@ class CardTextParser {
   List<String> _recoverSlashlessNumbers(String text) {
     final candidates = <({String value, int score})>[];
     for (final match in RegExp(
-      r'(?<![A-Za-z0-9])([0-9OoIl|]{5,8})(?:(?![A-Za-z0-9])|(?:[A-Za-z](?![A-Za-z0-9])))',
+      // Allow a short glued prefix (regulation mark D/E/F… or set letters)
+      // before the slash-less run, e.g. OCR "D0851202★" for 085/202.
+      r'(?<![A-Za-z0-9])[A-Za-z]{0,3}([0-9OoIl|]{5,8})(?:(?![A-Za-z0-9])|(?:[A-Za-z](?![A-Za-z0-9])))',
     ).allMatches(text)) {
       final digits = _normalizeNumberToken(match.group(1)!);
       if (!RegExp(r'^\d{5,8}$').hasMatch(digits)) continue;
@@ -831,6 +833,12 @@ class CardTextParser {
     // A bare 2-3 digit number after the name is an HP value that OCR glued
     // to the name ("Jolteon ex 260").
     name = name.replaceAll(RegExp(r'\s+\d{2,3}\s*$'), '');
+    // Old cards print the level right next to the name ("Nidorino LV.25
+    // 90 HP"); OCR sometimes reads LV as "1v" or "lv".
+    name = name.replaceAll(
+      RegExp(r'\s+(?:LV|1V|IV)\.?\s*\d{1,2}\s*$', caseSensitive: false),
+      '',
+    );
 
     // Remove trailing artwork badge words glued to the title by OCR
     // ("Scream Tail Ancient" -> "Scream Tail").

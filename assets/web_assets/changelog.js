@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.14",
+    "date": "2026-12-29",
+    "changes": [
+      "Rýchlejšia detekcia: viac-kanálový gradient je prepočítaný inline bez pomocných funkcií a extra bufferov (nažívo na každom frame), auto-shutter sa spustí už pri prvom platnom prečítaní názvu bez čakania na ďalšie framy. Fáza rozpoznávania je opäť rýchlejšia.",
+      "Gengar 085/202: číslo bez lomítka so zlepenou regulation značkou (D0851202★) sa správne obnoví na 085/202 → Sword & Shield swsh1-85.",
+      "Nidorino 44/108: z názvu sa odstráni starý level (LV.25, OCR často 1v.25) → Nidorino sa nájde v XY Evolutions xy12-44 podľa čísla a počtu kariet.",
+      "Overené aj Koraidon sv08-116 a Barbaracle me03-043 na nových fotkách.",
+      "Testy: 126 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.13",
     "date": "2026-12-29",
     "changes": [

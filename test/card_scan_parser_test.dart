@@ -338,4 +338,14 @@ void main() {
       'CastformSunnyForm',
     );
   });
+
+  test(
+    'recovers slash-less number with glued regulation mark and LV cleanup',
+    () {
+      expect(parser.parseNumberFromText('D0851202★'), '085/202');
+      expect(parser.parseNumberFromText('E1161191'), '116/191');
+      expect(parser.parsePlainText('Nidorino 1v.25 90 HP'), 'Nidorino');
+      expect(parser.parsePlainText('Nidorino LV.25'), 'Nidorino');
+    },
+  );
 }

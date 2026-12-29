@@ -655,13 +655,12 @@ class _CameraScreenState extends State<CameraScreen>
       }
 
       final bestNameLength = _liveNormalizeName(bestName).length;
-      // Wait for a second matching reading (or a detected card for two frames
-      // plus a valid name) so the auto-shutter fires on a settled, focused
-      // frame rather than on the first noisy frame when the card enters.
+      // Trigger on the first valid name reading (with or without a collector
+      // number) so the auto-shutter is not delayed by waiting for extra
+      // frames; the still capture itself settles focus/exposure.
       final strongSingle =
           bestCount == 1 &&
-          ((bestHasNumber && bestNameLength >= 3) ||
-              (bestNameLength >= 4 && _liveCardStreak >= 2));
+          ((bestHasNumber && bestNameLength >= 3) || bestNameLength >= 4);
       if ((bestCount >= 2 || strongSingle) &&
           _liveStreaming &&
           !_processing &&
