@@ -14,6 +14,8 @@ void main() {
     expect(pokemonTcgApiSetId('sv04.5'), 'sv4pt5');
     expect(pokemonTcgApiSetId('sv06.5'), 'sv6pt5');
     expect(pokemonTcgApiSetId('sv08.5'), 'sv8pt5');
+    expect(pokemonTcgApiSetId('2021swsh'), 'mcd21');
+    expect(pokemonTcgApiSetId('2019sm'), 'mcd19');
     expect(pokemonTcgApiSetId('base1'), 'base1');
   });
 }

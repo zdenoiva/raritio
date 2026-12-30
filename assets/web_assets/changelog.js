@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.23",
+    "date": "2026-12-30",
+    "changes": [
+      "Tepig 13/25 (McDonald's Collection 2021) a ďalšie McDonald's sety: TCGdex nemá obrázky pre tieto sety a TCGplayer variantný obrázok bol nespoľahlivý. Fallback teraz mapuje 2021swsh → mcd21 (a ďalšie 2011bw→mcd11, 2012bw→mcd12, 2016xy→mcd16, 2019sm→mcd19, 2022swsh→mcd22) a načíta oficiálny obrázok z images.pokemontcg.io.",
+      "Výkon skenera: pri platnom anglickom/latinskom názve bez čísla (napr. live hint „Tepig“ s viacerými tlačami) sa už nespúšťajú zbytočné kórejské a čínske rescue OCR passy – scanner prejde priamo na plné still OCR, ktoré prečíta číslo a vyberie presnú tlač. Bežná rýchla cesta pre karty s číslom zostáva bez zmeny.",
+      "Testy: 134 Flutter testov vrátane mapovania McDonald's set ID; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.22",
     "date": "2026-12-30",
     "changes": [

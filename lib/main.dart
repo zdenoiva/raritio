@@ -1338,26 +1338,34 @@ class _RaritioTCGState extends State<RaritioTCG> {
           r'\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
         ).hasMatch(query);
         if (!originalHasCjk) {
-          // A Chinese/Korean card misread by the Latin live-model must be
-          // retried with the matching OCR model; never let the quick visual
-          // fallback turn it into an English printing. If rescue does not
-          // match, return null so the full still-photo OCR pipeline handles
-          // the crop.
-          final hintNumber = _queryNumber(query);
-          final korean = await _rescueKoreanCard(
-            path,
-            cropToFrame: !tightCard,
-            fallbackSetCode: setCode,
-            fallbackNumber: hintNumber,
-          );
-          if (korean != null) return korean;
-          final chinese = await _rescueChineseCard(
-            path,
-            cropToFrame: !tightCard,
-            fallbackSetCode: setCode,
-            fallbackNumber: '',
-          );
-          if (chinese != null) return chinese;
+          // A real English/Latin card title with several catalogue printings
+          // (e.g. "Tepig" without the tiny collector number) is not a
+          // misread CJK card; skip the slow Korean/Chinese rescue OCR passes
+          // and let the full still-photo OCR pass read the number.
+          final looksLikeLatinCard =
+              RegExp(r'[A-Za-z]{3,}').hasMatch(queryName) && topName >= 0.85;
+          if (!looksLikeLatinCard) {
+            // A Chinese/Korean card misread by the Latin live-model must be
+            // retried with the matching OCR model; never let the quick visual
+            // fallback turn it into an English printing. If rescue does not
+            // match, return null so the full still-photo OCR pipeline handles
+            // the crop.
+            final hintNumber = _queryNumber(query);
+            final korean = await _rescueKoreanCard(
+              path,
+              cropToFrame: !tightCard,
+              fallbackSetCode: setCode,
+              fallbackNumber: hintNumber,
+            );
+            if (korean != null) return korean;
+            final chinese = await _rescueChineseCard(
+              path,
+              cropToFrame: !tightCard,
+              fallbackSetCode: setCode,
+              fallbackNumber: '',
+            );
+            if (chinese != null) return chinese;
+          }
           return null;
         }
         // A Hangul query must never go through the English visual fallback.

@@ -227,6 +227,12 @@ double tcgdexPriceFromCardData(
 /// Pokémon TCG API ids (e.g. Dragon Majesty is `sm7.5` in TCGdex but `sm75`
 /// on images.pokemontcg.io).
 const Map<String, String> _pokemonTcgSetIdOverrides = {
+  '2011bw': 'mcd11',
+  '2012bw': 'mcd12',
+  '2016xy': 'mcd16',
+  '2019sm': 'mcd19',
+  '2021swsh': 'mcd21',
+  '2022swsh': 'mcd22',
   'sm3.5': 'sm35',
   'sm7.5': 'sm75',
   'swsh3.5': 'swsh35',
