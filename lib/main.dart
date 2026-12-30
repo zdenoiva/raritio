@@ -1285,6 +1285,14 @@ class _RaritioTCGState extends State<RaritioTCG> {
       // without a matching collector number) must go through the full still
       // OCR pass instead of returning unrelated cards from a broad name search.
       if (game == 'mtg' && !strongOcr) return null;
+      // A Hangul live hint that did not resolve to a strong catalogue match
+      // (for example a new Korean set missing from the older TCGdex index)
+      // must fall through to full still OCR + the Korean catalogue lookup.
+      if (!strongOcr &&
+          RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]')
+              .hasMatch(query)) {
+        return null;
+      }
       // Quick path never blocks on rescue OCR / DINOv2 visual matching. Those
       // run only when the fast lookup did not match, after a still capture.
       if (quickOnly && !strongOcr) return null;
@@ -1709,6 +1717,24 @@ class _RaritioTCGState extends State<RaritioTCG> {
       );
       if (korean.isNotEmpty) {
         return (results: korean, usedQuery: query);
+      }
+      // The Korean database can lag behind a new set. Japanese TCGdex shares
+      // the printed set code + collector number (e.g. SV6a 026/064), so use it
+      // as a fallback instead of returning unrelated older Korean printings.
+      final fallbackNumber = collectorNumber.trim().isNotEmpty
+          ? collectorNumber.trim()
+          : _queryNumber(query);
+      if (setCode.trim().isNotEmpty && fallbackNumber.isNotEmpty) {
+        final japanese = await _cardService.searchPokemon(
+          '',
+          language: 'ja',
+          setCode: setCode,
+          collectorNumber: fallbackNumber,
+          printedTotal: _queryTotal(query),
+        );
+        if (japanese.isNotEmpty) {
+          return (results: japanese, usedQuery: query);
+        }
       }
     }
 

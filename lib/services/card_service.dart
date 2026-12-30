@@ -475,8 +475,12 @@ class CardService {
     for (final entry in info.entries) {
       if ((entry.value['abbreviation'] ?? '') == wanted) return entry.key;
     }
-    // Some sets (e.g. SVE) use their printed abbreviation as the TCGdex id.
+    // Some sets (e.g. SVE or Japanese SV6a) use their printed code as the
+    // TCGdex id; match the id case-insensitively because OCR uppercases it.
     final lower = wanted.toLowerCase();
+    for (final entry in info.entries) {
+      if (entry.key.toLowerCase() == lower) return entry.key;
+    }
     if (info.containsKey(lower)) return lower;
     if (info.isEmpty && RegExp(r'^[a-z0-9]{2,5}$').hasMatch(lower)) {
       return lower;
@@ -1156,18 +1160,38 @@ class CardService {
         final rawPricing = raw['pricing'];
         // Variants sometimes have no pricing object of their own; use the
         // card's top-level pricing so the finish picker still shows prices.
-        final pricing = rawPricing is Map && rawPricing.isNotEmpty
+        var pricing = rawPricing is Map && rawPricing.isNotEmpty
             ? rawPricing
             : card['pricing'];
+        var price = _variantPrice(pricing, finish, foil: foil);
+        // A variant pricing object can contain only null values (common for
+        // alternate foils such as Cracked Ice); fall back to the card's base
+        // pricing instead of showing "price unknown".
+        final topPricing = card['pricing'];
+        if (price <= 0 &&
+            topPricing is Map &&
+            !identical(topPricing, pricing)) {
+          final topPrice = _variantPrice(topPricing, finish, foil: foil);
+          if (topPrice > 0) {
+            pricing = topPricing;
+            price = topPrice;
+          }
+        }
         final cardmarket = pricing is Map ? pricing['cardmarket'] : null;
         final tcgplayer = pricing is Map ? pricing['tcgplayer'] : null;
-        final price = _variantPrice(pricing, finish, foil: foil);
         final tcgplayerId = raw['thirdParty'] is Map
             ? (raw['thirdParty'] as Map)['tcgplayer']
             : null;
-        final image = type != 'normal' && tcgplayerId != null
+        // Every finish of a card shares its artwork. TCGplayer variant product
+        // ids can point to a different card for alternate foils (for example
+        // Cracked Ice Alolan Ninetales -> a Lycanroc image), so keep the
+        // canonical TCGdex image and only use TCGplayer as a fallback when the
+        // base image is missing.
+        final base = baseImage.trim();
+        final fallbackImage = type != 'normal' && tcgplayerId != null
             ? 'https://product-images.tcgplayer.com/fit-in/600x600/$tcgplayerId.jpg'
-            : baseImage;
+            : '';
+        final image = base.isNotEmpty ? base : fallbackImage;
 
         result.add(<String, dynamic>{
           'id': id,

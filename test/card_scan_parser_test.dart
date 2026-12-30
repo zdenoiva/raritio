@@ -357,4 +357,14 @@ void main() {
     expect(parser.parsePlainText('BASIGRellor'), 'Rellor');
     expect(parser.parsePlainText('BASICKoraidon'), 'Koraidon');
   });
+
+  test('strips Korean stage/badge labels and reads sv6a collector strip', () {
+    expect(parser.parsePlainText('기본\n땅을기는날개'), '땅을기는날개');
+    expect(parser.parsePlainText('기본 땅을기는날개'), '땅을기는날개');
+    expect(parser.parsePlainText('기본땅을기는날개'), '땅을기는날개');
+    expect(parser.parsePlainText('땅을기는날개 고대'), '땅을기는날개');
+    expect(parser.parsePlainText('고대'), isNull);
+    expect(parser.parseSetCodeFromText('H sv6a 026/064 U'), 'SV6A');
+    expect(parser.parseNumberFromText('H sv6a 026/064 U'), '026/064');
+  });
 }

@@ -679,17 +679,51 @@ function applyVariantToCard(card, variant) {
     card.variantId = variant.id || '';
     card.variantLabel = variant.label || finishLabelValue(variant.finish);
     card.foil = variant.finish !== 'normal' && variant.finish !== 'firstEdition';
-    if (Number(variant.price) > 0) {
-        card.currentPrice = Number(variant.price);
-        card.price = Number(variant.price);
-        card.priceSource = variant.priceSource || 'cardmarket';
-        card.priceCurrency = variant.priceCurrency || 'EUR';
+
+    // All finishes share the same artwork. TCGplayer variant product images
+    // can point at a different card (e.g. Cracked Ice Alolan Ninetales showed
+    // a Lycanroc), so keep the canonical TCGdex image whenever one exists.
+    const variants = Array.isArray(card.variants) ? card.variants : [];
+    const isCanonicalImage = value => /assets\.tcgdex\.net\//i.test(String(value || ''));
+    let sharedImage = isCanonicalImage(card.imageUri) ? String(card.imageUri) : '';
+    if (!sharedImage) {
+        const canonical = variants.find(item => item && isCanonicalImage(item.image));
+        if (canonical) sharedImage = String(canonical.image);
+    }
+    if (sharedImage) {
+        card.imageUri = sharedImage;
+    } else if (variant.image) {
+        card.imageUri = variant.image;
+    }
+
+    let priceValue = Number(variant.price) > 0 ? Number(variant.price) : 0;
+    let priceSource = priceValue > 0 ? (variant.priceSource || '') : '';
+    let priceCurrency = priceValue > 0 ? (variant.priceCurrency || '') : '';
+    if (priceValue <= 0) {
+        // Special foils often have no separate price in the catalogue; fall
+        // back to the base printing's price instead of showing "unknown".
+        const fallback = variants.find(item =>
+            item &&
+            item !== variant &&
+            Number(item.price) > 0 &&
+            ['normal', 'reverse', 'holo'].includes(String(item.finish || '').toLowerCase())
+        );
+        if (fallback) {
+            priceValue = Number(fallback.price);
+            priceSource = fallback.priceSource || '';
+            priceCurrency = fallback.priceCurrency || '';
+        }
+    }
+    if (priceValue > 0) {
+        card.currentPrice = priceValue;
+        card.price = priceValue;
+        card.priceSource = priceSource || 'cardmarket';
+        card.priceCurrency = priceCurrency || card.priceCurrency || 'EUR';
     } else if (!variant.preservePrice) {
         card.currentPrice = 0;
         card.price = 0;
         card.priceSource = '';
     }
-    if (variant.image) card.imageUri = variant.image;
     if (Array.isArray(variant.priceHistory)) {
         card.priceHistory = variant.priceHistory;
     }

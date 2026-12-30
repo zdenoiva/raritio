@@ -49,50 +49,70 @@ class KoreanCardService {
       if (card != null) return <Map<String, dynamic>>[koreanCardToCard(card)];
     }
 
-    final name = extractKoreanCardName(query);
-    if (name.isEmpty) return const [];
-    var hits = await _searchOfficial(name, wantedNumber: number);
-    if (hits.isEmpty && name.contains(' ')) {
-      final compact = name.replaceAll(RegExp(r'\s+'), '');
-      if (compact.isNotEmpty) {
-        hits = await _searchOfficial(compact, wantedNumber: number);
+    final baseName = extractKoreanCardName(query);
+    if (baseName.isEmpty) return const [];
+    final names = _koreanSearchNameVariants(baseName);
+    for (final name in names) {
+      final hits = await _searchOfficial(name, wantedNumber: number);
+      if (hits.isEmpty) continue;
+
+      var matched = number != null
+          ? hits
+                .where((hit) => _sameCollectorNumber(hit.number, number))
+                .toList()
+          : (set.isNotEmpty
+                ? hits
+                      .where((hit) => _setEditDistance(hit.folder, set) <= 3)
+                      .toList()
+                : List<KoreanSiteHit>.from(hits));
+      if (matched.isEmpty) continue;
+
+      if (set.isNotEmpty) {
+        final indexed = <({KoreanSiteHit hit, int order})>[
+          for (var i = 0; i < matched.length; i++) (hit: matched[i], order: i),
+        ];
+        indexed.sort((a, b) {
+          final byDistance = _setEditDistance(
+            a.hit.folder,
+            set,
+          ).compareTo(_setEditDistance(b.hit.folder, set));
+          if (byDistance != 0) return byDistance;
+          return a.order.compareTo(b.order);
+        });
+        matched = indexed.map((item) => item.hit).toList(growable: false);
       }
-    }
-    if (hits.isEmpty) return const [];
 
-    var matched = number != null
-        ? hits.where((hit) => _sameCollectorNumber(hit.number, number)).toList()
-        : (set.isNotEmpty
-              ? hits
-                    .where(
-                      (hit) => _setEditDistance(hit.folder, set) <= 3,
-                    )
-                    .toList()
-              : <KoreanSiteHit>[]);
-    if (matched.isEmpty) return const [];
-
-    if (set.isNotEmpty) {
-      final indexed = <({KoreanSiteHit hit, int order})>[
-        for (var i = 0; i < matched.length; i++)
-          (hit: matched[i], order: i),
-      ];
-      indexed.sort((a, b) {
-        final byDistance = _setEditDistance(
-          a.hit.folder,
-          set,
-        ).compareTo(_setEditDistance(b.hit.folder, set));
-        if (byDistance != 0) return byDistance;
-        return a.order.compareTo(b.order);
-      });
-      matched = indexed.map((item) => item.hit).toList(growable: false);
-    }
-
-    for (final hit in matched.take(3)) {
-      final card = await fetchCard(
-        setCode: hit.folder,
-        collectorNumber: hit.number,
-      );
-      if (card != null) return <Map<String, dynamic>>[koreanCardToCard(card)];
+      // With neither a set code nor a collector number the site search can
+      // return unrelated cards matching attack/flavour text, so verify the
+      // fetched card name before accepting name-only hits.
+      final verifyName = number == null && set.isEmpty;
+      final normalizedName = _compactKoreanName(name);
+      final found = <Map<String, dynamic>>[];
+      final seenCards = <String>{};
+      var attempts = 0;
+      for (final hit in matched) {
+        if (attempts >= 8 || found.length >= 3) break;
+        attempts++;
+        final card = await fetchCard(
+          setCode: hit.folder,
+          collectorNumber: hit.number,
+        );
+        if (card == null) continue;
+        if (verifyName &&
+            _compactKoreanName((card['name'] ?? '').toString()) !=
+                normalizedName) {
+          continue;
+        }
+        final mapped = koreanCardToCard(card);
+        final key = '${mapped['setId']}/${mapped['number']}';
+        if (seenCards.add(key)) {
+          found.add(mapped);
+          // With a set code or collector number the first matching card is
+          // the exact printing; name-only lookups keep a few alternatives.
+          if (!verifyName) return found;
+        }
+      }
+      if (found.isNotEmpty) return found;
     }
     return const [];
   }
@@ -254,11 +274,46 @@ List<KoreanSiteHit> parseKoreanSiteSearchResponse(String body) {
     if (number.isEmpty || numberIndex <= 0) continue;
     final folder = parts.sublist(0, numberIndex).join('_');
     if (folder.isEmpty) continue;
-    hits.add(
-      KoreanSiteHit(folder: folder, number: number, cardNum: cardNum),
-    );
+    hits.add(KoreanSiteHit(folder: folder, number: number, cardNum: cardNum));
   }
   return hits;
+}
+
+String _compactKoreanName(String value) {
+  return value.replaceAll(RegExp(r'\s+'), '').trim();
+}
+
+/// Candidate Korean names to try against the official site search. OCR often
+/// glues the stage/badge label ("기본", "고대", "미래") to the title, and the
+/// site search only matches the clean printed name.
+List<String> _koreanSearchNameVariants(String rawName) {
+  final result = <String>[];
+  void add(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isNotEmpty && !result.contains(trimmed)) result.add(trimmed);
+  }
+
+  final name = rawName.trim();
+  add(name);
+  final tokens = name
+      .split(RegExp(r'\s+'))
+      .where((token) => token.isNotEmpty)
+      .toList(growable: false);
+  const labels = <String>{'기본', '1진화', '2진화', '고대', '미래', '테라'};
+  if (tokens.length > 1 && labels.contains(tokens.first)) {
+    add(tokens.skip(1).join(' '));
+  }
+  if (tokens.length > 1 && labels.contains(tokens.last)) {
+    add(tokens.take(tokens.length - 1).join(' '));
+  }
+  final glued = RegExp(r'^(?:기본|1진화|2진화|고대|미래|테라)(?=[가-힣]{2,})')
+      .firstMatch(name);
+  if (glued != null) add(name.substring(glued.end));
+  final existing = List<String>.from(result);
+  for (final variant in existing) {
+    add(_compactKoreanName(variant));
+  }
+  return result;
 }
 
 String _cleanSetCode(String raw) {
@@ -309,11 +364,13 @@ int _setEditDistance(String left, String right) {
 
 /// Korean card name from OCR/search text (`나몰빼미 003/064` -> `나몰빼미`).
 String extractKoreanCardName(String query) {
-  final words = RegExp(
-    r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]+',
-  ).allMatches(query).map((match) => match.group(0)!).where((word) {
-    return word.trim().isNotEmpty;
-  }).toList(growable: false);
+  final words = RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]+')
+      .allMatches(query)
+      .map((match) => match.group(0)!)
+      .where((word) {
+        return word.trim().isNotEmpty;
+      })
+      .toList(growable: false);
   return words.join(' ').trim();
 }
 
@@ -363,7 +420,10 @@ String extractKoreanSetCode(String query) {
       r'\b([A-Za-z]{1,5}\d{1,2}[A-Za-z]?)\s+(?:[A-Za-z]{2}\s+)?\d{1,4}\s*[/\\|]\s*\d',
       caseSensitive: false,
     ),
-    RegExp(r'\b([A-Za-z]{1,5}\d{1,2}[A-Za-z]?)\s+\d{1,4}\b', caseSensitive: false),
+    RegExp(
+      r'\b([A-Za-z]{1,5}\d{1,2}[A-Za-z]?)\s+\d{1,4}\b',
+      caseSensitive: false,
+    ),
   ];
   for (final pattern in patterns) {
     for (final match in pattern.allMatches(query)) {
@@ -385,9 +445,7 @@ String extractKoreanNumber(String query) {
 String _shortSetName(String full) {
   final trimmed = full.trim();
   if (trimmed.isEmpty) return '';
-  final bracketed = RegExp(
-    r'[「『\[（(]([^」』\]）)]+)[」』\]）)]',
-  ).firstMatch(trimmed);
+  final bracketed = RegExp(r'[「『\[（(]([^」』\]）)]+)[」』\]）)]').firstMatch(trimmed);
   if (bracketed != null) {
     final inner = bracketed.group(1)!.trim();
     if (inner.isNotEmpty) return inner;
@@ -395,16 +453,15 @@ String _shortSetName(String full) {
   return trimmed;
 }
 
-String _koreanCategory(
-  String rawType,
-  String? stage,
-) {
+String _koreanCategory(String rawType, String? stage) {
   final type = rawType.trim();
   final lower = type.toLowerCase();
   if (lower == 'pokémon' || lower == 'pokemon') return 'pokemon';
   if (type.contains('에너지')) return 'energy';
   if (type.contains('포켓몬') && !type.contains('도구')) return 'pokemon';
-  if (stage != null && stage.trim().isNotEmpty && type.isEmpty) return 'pokemon';
+  if (stage != null && stage.trim().isNotEmpty && type.isEmpty) {
+    return 'pokemon';
+  }
   return 'trainer';
 }
 

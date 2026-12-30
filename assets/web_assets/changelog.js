@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.21",
+    "date": "2026-12-30",
+    "changes": [
+      "Oprava kórejskej karty (땅을기는날개 SV6a 026/064): parser názvu teraz odstráni kórejské/čínske/japonské štítky fázy a vzoru zlepené s titulkom (기본, 1진화, 2진화, 고대, 미래, 테라, たねポケモン, 基礎…). Kórejská katalógová služba skúša aj varianty názvu bez týchto štítkov a pri hľadaní len podľa názvu overuje presnú zhodu mena karty, takže nezobrazí nesúvisiace výsledky.",
+      "Spoľahlivejšie kórejské vyhľadávanie: pri chýbajúcom sete/čísle už name-only hľadanie nevracia prázdne pole, ale presné zhody (napr. viac tlačí karty 땅을기는날개); pri známom sete+čísle sa vracia hneď presná tlač.",
+      "Záložná cesta cez japonský katalóg: ak kórejská databáza kartu neobsahuje, appka skúsi rovnaký setový kód + číslo v japonskom TCGdex (zdieľané kódy ako SV6a); resolveSetId je case-insensitive pre sety, ktorých ID je zároveň tlačený kód.",
+      "Live sken: slabý výsledok pre Hangul hint (bez presnej zhody) už nevráti nesprávne staršie kórejské tlače, ale nechá prebehnúť plné OCR a presné katalógové hľadanie.",
+      "Oprava prepínania prevedení (Cracked Ice a pod.): pri prepnutí na špeciálny foil (napr. Alolan Ninetales sm3-28 → Holo – Cracked Ice) už appka nezobrazí cudziu kartu (TCGplayer variantný obrázok odkazoval na Lycanroca) – všetky prevedenia karty používajú jej kanonický TCGdex obrázok. Ak variant nemá vlastnú cenu (napr. Cracked Ice), namiesto neznámej ceny sa použije cena základného tlače karty. Opravené aj pre už uložené karty v zbierke.",
+      "Testy: 131 Flutter testov (vrátane nových regresných testov pre 기본/고대 titulky a kórejské name-only hľadanie) + browserový test prepínania variantov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.20",
     "date": "2026-12-30",
     "changes": [

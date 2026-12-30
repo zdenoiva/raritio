@@ -30,7 +30,8 @@ class CardTextParser {
   static final RegExp _cjkLabel = RegExp(
     r'^(たねポケモン|1進化ポケモン|2進化ポケモン|グッズ|サポート|スタジアム|エネルギー|ポケモン|'
     r'基础|基礎|1阶进化|1階進化|2阶进化|2階進化|物品|支援者|竞技场|競技場|能量|宝可梦|寶可夢|'
-    r'기본|1진화|2진화|아이템|포켓몬의 도구|서포트|스타디움|에너지|기본 에너지|특수 에너지|트레이너스|포켓몬)$',
+    r'기본|1진화|2진화|고대|미래|테라|패러독스|아이템|포켓몬의 도구|서포트|스타디움|에너지|기본 에너지|특수 에너지|트레이너스|포켓몬|'
+    r'古代|未来|未來|テラ|パラドックス)$',
   );
 
   /// Artwork badges / card furniture that OCR sometimes reads as a line in
@@ -821,6 +822,60 @@ class CardTextParser {
     return previous[b.length];
   }
 
+  /// Stage / type / artwork badges that OCR can glue to the card title in
+  /// Korean, Japanese and Chinese (e.g. "기본 땅을기는날개", "고대").
+  static const List<String> _cjkNameLabels = [
+    '1進化ポケモン',
+    '2進化ポケモン',
+    'たねポケモン',
+    '1階進化',
+    '2階進化',
+    '1阶进化',
+    '2阶进化',
+    '기본 에너지',
+    '특수 에너지',
+    '포켓몬의 도구',
+    '기본',
+    '1진화',
+    '2진화',
+    '고대',
+    '미래',
+    '테라',
+    'パラドックス',
+    '基礎',
+    '基础',
+    '古代',
+    '未来',
+    '未來',
+    'テラ',
+  ];
+
+  String _stripCjkNameLabels(String raw) {
+    var name = raw.trim();
+    if (name.isEmpty) return name;
+    for (final label in _cjkNameLabels) {
+      if (!name.startsWith(label) || name.length <= label.length) continue;
+      final rest = name.substring(label.length);
+      if (rest.startsWith(' ') ||
+          RegExp(r'^[\uac00-\ud7a3\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]')
+              .hasMatch(rest)) {
+        final candidate = rest.trim();
+        if (candidate.isNotEmpty) {
+          name = candidate;
+          break;
+        }
+      }
+    }
+    for (final label in _cjkNameLabels) {
+      final suffix = ' $label';
+      if (name.endsWith(suffix) && name.length > suffix.length) {
+        name = name.substring(0, name.length - suffix.length).trim();
+        break;
+      }
+    }
+    return name;
+  }
+
   String _cleanName(String raw) {
     var name = raw;
 
@@ -880,6 +935,9 @@ class CardTextParser {
         name = name.substring(gluedFurniture.group(1)!.length);
       }
     }
+
+    // Remove leading/trailing CJK stage/badge labels glued to the title.
+    name = _stripCjkNameLabels(name);
 
     // Remove leading/trailing symbols, keep letters, digits, apostrophes, dots,
     // dashes and CJK characters.
