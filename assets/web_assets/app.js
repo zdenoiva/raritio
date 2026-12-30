@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = {
     glowThreshold: 20,
     deckMaxCardPrice: 0,
     theme: 'classic',
-    performanceMode: 'auto',
+    performanceMode: 'full',
     performanceChosen: false,
     onboardingCompleted: true
 };
@@ -107,7 +107,15 @@ let pendingAppLockEnable = false;
 let binderExportBusy = false;
 let binderExportStatusTimer = null;
 const PRICE_LOGIC_VERSION = '2';
+const AUTO_PRICE_REFRESH_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
+const AUTO_PRICE_REFRESH_STORAGE_KEY = 'raritio_last_auto_price_refresh';
+const BINDER_INITIAL_RENDER_COUNT = 72;
+const BINDER_APPEND_CHUNK_SIZE = 96;
 const priceChartingRequests = new Set();
+let autoPriceRefreshTimer = null;
+let binderRenderToken = 0;
+let binderRenderAppendHandle = null;
+let sharedSummariesRefreshTimer = null;
 let holoTiltBound = false;
 let holoTiltFrame = null;
 let holoTiltBase = { beta: null, gamma: null, quat: null };
@@ -147,13 +155,6 @@ let onboardingAppLockWanted = false;
 let detectedPerformance = { tier: 'full', totalMemGb: 0, cores: 0, lowRam: false, sdkInt: 0, source: 'estimate' };
 let performanceInfoResolved = false;
 let performanceDetectTimer = null;
-let adaptivePerformanceCap = null;
-let perfMonitorActive = false;
-let perfMonitorLast = 0;
-let perfMonitorFrames = 0;
-let perfMonitorTotal = 0;
-let perfMonitorSlow = 0;
-
 // --- Helpers ---
 function getCurrentBinder() {
     return state.binders.find(b => b.id === state.currentBinderId);
@@ -248,6 +249,7 @@ function normalizeRarity(value) {
 function normalizeSettings(raw) {
     const safe = raw && typeof raw === 'object' ? raw : {};
     const settings = { ...DEFAULT_SETTINGS };
+    let legacyAutoPerformance = false;
     Object.keys(DEFAULT_SETTINGS).forEach(key => {
         if (key === 'glowThreshold') {
             const value = Number(safe[key]);
@@ -260,13 +262,19 @@ function normalizeSettings(raw) {
             if (THEMES.some(theme => theme.id === value)) settings.theme = value;
         } else if (key === 'performanceMode') {
             const value = String(safe[key] || '');
-            if (['auto', 'full', 'balanced', 'low', 'custom'].includes(value)) {
+            if (value === 'auto') {
+                // Legacy 0.9.x/1.0.0 automatic mode: resolve once to the
+                // device-recommended tier, never switch automatically again.
+                legacyAutoPerformance = true;
+                settings.performanceMode = 'full';
+            } else if (['full', 'balanced', 'low', 'custom'].includes(value)) {
                 settings.performanceMode = value;
             }
         } else if (typeof safe[key] === 'boolean') {
             settings[key] = safe[key];
         }
     });
+    if (legacyAutoPerformance) settings.performanceChosen = false;
     return settings;
 }
 
@@ -1511,6 +1519,14 @@ function refreshSharedBinderSummaries() {
     } catch (_) {}
 }
 
+function scheduleSharedBinderSummariesRefresh(delay = 240) {
+    if (sharedSummariesRefreshTimer) clearTimeout(sharedSummariesRefreshTimer);
+    sharedSummariesRefreshTimer = setTimeout(() => {
+        sharedSummariesRefreshTimer = null;
+        refreshSharedBinderSummaries();
+    }, delay);
+}
+
 function handleSharedBinderSummaries(list) {
     state.sharedBinders = Array.isArray(list) ? list : [];
     const modal = document.getElementById('binder-modal');
@@ -1569,7 +1585,6 @@ window.addEventListener('scroll', () => {
     if (!document.body.classList.contains('is-scrolling')) {
         document.body.classList.add('is-scrolling');
     }
-    startPerformanceMonitor();
     if (binderScrollTimer) clearTimeout(binderScrollTimer);
     binderScrollTimer = setTimeout(() => {
         document.body.classList.remove('is-scrolling');
@@ -1754,12 +1769,11 @@ function hydrateState(raw, restored = false, firstRun = false) {
 
     // Persist the default state on first launch as well.
     saveState();
-    applyAutoPerformanceIfNeeded();
+    applyInitialPerformanceIfNeeded();
     syncPerformanceSettingsUI();
 
     const repriceHolo = priceLogicNeedsRefresh();
-    if (repriceHolo) markPriceLogicVersion();
-    refreshAllPrices({ silent: true, force: restored, repriceHolo });
+    scheduleAutomaticPriceRefresh({ repriceHolo });
     if (restored) showToast('Dáta boli obnovené.');
     if (!restored && (firstRun || state.settings.onboardingCompleted === false)) {
         setTimeout(startOnboarding, 80);
@@ -2007,17 +2021,9 @@ function performanceTierFromInfo(info) {
 detectedPerformance.tier = estimatePerformanceProfile();
 
 function currentPerformanceTier() {
-    const mode = (state.settings && state.settings.performanceMode) || 'auto';
-    if (window.RaritioPerf) {
-        return window.RaritioPerf.effectivePerformanceTier(mode, detectedPerformance.tier, adaptivePerformanceCap);
-    }
-    if (mode !== 'auto') return mode === 'custom' ? 'full' : mode;
-    let tier = detectedPerformance.tier || 'full';
-    const rank = { low: 0, balanced: 1, full: 2 };
-    if (adaptivePerformanceCap && rank[adaptivePerformanceCap] < rank[tier]) {
-        tier = adaptivePerformanceCap;
-    }
-    return tier;
+    const mode = (state.settings && state.settings.performanceMode) || 'full';
+    if (mode === 'low' || mode === 'balanced') return mode;
+    return 'full';
 }
 
 function performanceTierLabel(tier) {
@@ -2027,16 +2033,14 @@ function performanceTierLabel(tier) {
 }
 
 function applyPerformanceProfile(mode, { markChosen = false, persist = true } = {}) {
-    if (!['auto', 'full', 'balanced', 'low'].includes(mode)) mode = 'auto';
+    if (!['full', 'balanced', 'low'].includes(mode)) mode = 'full';
     state.settings.performanceMode = mode;
     if (markChosen) state.settings.performanceChosen = true;
-    const tier = mode === 'auto' ? currentPerformanceTier() : mode;
-    const effective = tier === 'low' ? 'low' : tier === 'balanced' ? 'balanced' : 'full';
     const profile = window.RaritioPerf
-        ? window.RaritioPerf.profileForTier(effective)
-        : (effective === 'full'
+        ? window.RaritioPerf.profileForTier(mode)
+        : (mode === 'full'
             ? { glowEffect: true, holoEffect: true, gameEffects: true }
-            : effective === 'balanced'
+            : mode === 'balanced'
                 ? { glowEffect: false, holoEffect: true, gameEffects: false }
                 : { glowEffect: false, holoEffect: false, gameEffects: false });
     state.settings.glowEffect = profile.glowEffect;
@@ -2054,7 +2058,8 @@ function applyPerformanceProfile(mode, { markChosen = false, persist = true } = 
 
 function syncPerformanceSettingsUI() {
     const select = document.getElementById('performance-mode-select');
-    if (select) select.value = (state.settings && state.settings.performanceMode) || 'auto';
+    const mode = (state.settings && state.settings.performanceMode) || 'full';
+    if (select) select.value = ['full', 'balanced', 'low', 'custom'].includes(mode) ? mode : 'full';
     const info = document.getElementById('performance-detected');
     if (!info) return;
     const tier = detectedPerformance.tier;
@@ -2069,22 +2074,16 @@ function syncPerformanceSettingsUI() {
 }
 
 function setPerformanceMode(mode) {
-    if (!['auto', 'full', 'balanced', 'low'].includes(mode)) return;
-    adaptivePerformanceCap = null;
+    if (!['full', 'balanced', 'low'].includes(mode)) return;
     applyPerformanceProfile(mode, { markChosen: true, persist: true });
     syncPerformanceSettingsUI();
 }
 
-function applyAutoPerformanceIfNeeded() {
+function applyInitialPerformanceIfNeeded() {
     if (!stateHydrated || onboardingActive || !performanceInfoResolved) return;
-    if ((state.settings.performanceMode || 'auto') !== 'auto') return;
-    if (!state.settings.performanceChosen) {
-        if (state.settings.onboardingCompleted === false) return;
-        applyPerformanceProfile('auto', { markChosen: true, persist: true });
-    } else {
-        applyPerformanceProfile('auto', { persist: false });
-        saveStateDebounced();
-    }
+    if (state.settings.performanceChosen) return;
+    if (state.settings.onboardingCompleted === false) return;
+    applyPerformanceProfile(detectedPerformance.tier, { markChosen: true, persist: true });
     syncPerformanceSettingsUI();
 }
 
@@ -2096,12 +2095,12 @@ function requestDevicePerformance() {
             performanceDetectTimer = null;
             if (!performanceInfoResolved) {
                 performanceInfoResolved = true;
-                applyAutoPerformanceIfNeeded();
+                applyInitialPerformanceIfNeeded();
             }
         }, 1500);
     } else {
         performanceInfoResolved = true;
-        applyAutoPerformanceIfNeeded();
+        applyInitialPerformanceIfNeeded();
     }
 }
 
@@ -2133,59 +2132,7 @@ function setDevicePerformance(info) {
         if (onboardingStep === 4) renderOnboarding();
     }
     syncPerformanceSettingsUI();
-    applyAutoPerformanceIfNeeded();
-}
-
-function startPerformanceMonitor() {
-    if (perfMonitorActive) return;
-    perfMonitorActive = true;
-    perfMonitorLast = 0;
-    perfMonitorFrames = 0;
-    perfMonitorTotal = 0;
-    perfMonitorSlow = 0;
-    requestAnimationFrame(performanceMonitorFrame);
-}
-
-function performanceMonitorFrame(timestamp) {
-    if (!document.body.classList.contains('is-scrolling') || document.hidden) {
-        perfMonitorActive = false;
-        return;
-    }
-    if (perfMonitorLast > 0) {
-        const dt = timestamp - perfMonitorLast;
-        if (dt > 0 && dt < 200) {
-            perfMonitorFrames += 1;
-            perfMonitorTotal += dt;
-            if (dt > 34) perfMonitorSlow += 1;
-        }
-    }
-    perfMonitorLast = timestamp;
-    if (perfMonitorFrames >= 45) {
-        const avg = perfMonitorTotal / perfMonitorFrames;
-        const slow = perfMonitorSlow;
-        perfMonitorFrames = 0;
-        perfMonitorTotal = 0;
-        perfMonitorSlow = 0;
-        if (avg > 30 && slow >= 22) downgradePerformanceAdaptive();
-    }
-    requestAnimationFrame(performanceMonitorFrame);
-}
-
-function downgradePerformanceAdaptive() {
-    const mode = (state.settings && state.settings.performanceMode) || 'auto';
-    if (mode !== 'auto') return;
-    const current = currentPerformanceTier();
-    const next = window.RaritioPerf
-        ? window.RaritioPerf.nextAdaptiveTier(mode, current)
-        : (current === 'full' ? 'balanced' : current === 'balanced' ? 'low' : '');
-    if (!next) return;
-    adaptivePerformanceCap = next;
-    applyPerformanceProfile('auto', { persist: false });
-    saveStateDebounced();
-    syncPerformanceSettingsUI();
-    showToast(next === 'balanced'
-        ? 'Zapol som vyvážený výkon pre plynulejšie skrolovanie.'
-        : 'Zapol som úsporný režim pre plynulejšie skrolovanie.');
+    applyInitialPerformanceIfNeeded();
 }
 
 function applySettings() {
@@ -3320,6 +3267,12 @@ function chooseThemedSelectOption(index) {
 }
 
 function renderBinder(preserveScroll = false) {
+    if (binderRenderAppendHandle) {
+        cancelAnimationFrame(binderRenderAppendHandle);
+        binderRenderAppendHandle = null;
+    }
+    binderRenderToken += 1;
+    const renderToken = binderRenderToken;
     if (libraryView === 'decks' && typeof renderDeckView === 'function') {
         renderDeckView(preserveScroll);
         updateScrollTopButton();
@@ -3444,20 +3397,54 @@ function renderBinder(preserveScroll = false) {
     emptyState.classList.add('hidden');
     setEmptyStateCopy('Žiadne karty', 'Použi vyhľadávanie alebo skenovanie na pridanie kariet.');
 
-    // One innerHTML assignment is much cheaper than hundreds of appendChild
-    // calls and keeps scrolling smooth in large binders. Images are loaded
-    // lazily through IntersectionObserver using small thumbnails.
-    grid.innerHTML = cards.map((card, index) => cardTileHtml(card, {
-        reorder: reorderMode && sortMode === 'custom',
+    // Large binders are rendered in chunks: the first screen appears
+    // immediately and the remaining tiles are appended one animation frame at
+    // a time. This keeps opening a 600-card binder responsive on phones.
+    const reorderTiles = reorderMode && sortMode === 'custom';
+    const tileHtml = (card, index) => cardTileHtml(card, {
+        reorder: reorderTiles,
         index,
         total: cards.length
-    })).join('');
+    });
+    const initialCount = Math.min(cards.length, BINDER_INITIAL_RENDER_COUNT);
+    let renderedCount = initialCount;
+    grid.innerHTML = cards.slice(0, initialCount)
+        .map((card, index) => tileHtml(card, index))
+        .join('');
     indexCardNodes();
     setupLazyCardImages();
     syncCardSelectionDom();
     updateBinderTotal();
     requestBinderLikes();
     restoreScroll();
+
+    if (renderedCount < cards.length) {
+        const appendNextChunk = () => {
+            binderRenderAppendHandle = null;
+            if (renderToken !== binderRenderToken) return;
+            // Do not compete with the binder picker slide-up animation; append
+            // the remaining tiles as soon as the sheet is closed.
+            if (document.getElementById('binder-modal')?.classList.contains('active')) {
+                binderRenderAppendHandle = requestAnimationFrame(appendNextChunk);
+                return;
+            }
+            const end = Math.min(cards.length, renderedCount + BINDER_APPEND_CHUNK_SIZE);
+            let html = '';
+            for (let index = renderedCount; index < end; index += 1) {
+                html += tileHtml(cards[index], index);
+            }
+            grid.insertAdjacentHTML('beforeend', html);
+            renderedCount = end;
+            indexCardNodes();
+            setupLazyCardImages();
+            if (renderedCount < cards.length) {
+                binderRenderAppendHandle = requestAnimationFrame(appendNextChunk);
+            } else {
+                syncCardSelectionDom();
+            }
+        };
+        binderRenderAppendHandle = requestAnimationFrame(appendNextChunk);
+    }
 }
 
 // --- Multi-select cards (long press enters selection, tap toggles) ---
@@ -3702,7 +3689,7 @@ function renderBinderStack(binder) {
 
     return Array.from({ length: 3 }, (_, index) => {
         const src = thumbnailImageSource(images[index % images.length]);
-        return `<img src="${src}" alt="" loading="lazy" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
+        return `<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
     }).join('');
 }
 
@@ -3785,7 +3772,7 @@ function renderSharedBinderPicker() {
             ? Array.from({ length: 3 }, () => '<span class="stack-placeholder"></span>').join('')
             : Array.from({ length: 3 }, (_, index) => {
                 const src = images[index % images.length];
-                return `<img src="${escapeHtml(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
+                return `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
             }).join('');
         const count = Number(binder.cardCount) || 0;
         const total = Number(binder.totalValue) || 0;
@@ -3811,8 +3798,9 @@ function showBinderPicker() {
     renderBinderPicker();
     if (typeof renderDeckPicker === 'function') renderDeckPicker();
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
-    refreshSharedBinderSummaries();
     document.getElementById('binder-modal').classList.add('active');
+    // Let the sheet start its slide-up animation before the network refresh.
+    scheduleSharedBinderSummariesRefresh();
 }
 
 function openCurrentActions() {
@@ -3836,7 +3824,7 @@ function selectBinder(binderId) {
     reorderMode = false;
     exitCardSelection(false);
     clearBinderFilter(false);
-    saveState();
+    saveStateDebounced();
     closeBinderPicker();
     renderBinderSelector();
     renderBinder();
@@ -4485,7 +4473,7 @@ function addAllCardsByGame(game) {
 
     const existing = new Set(binder.cards.map(cardKey));
     const seen = new Set();
-    let added = 0;
+    const cardsToAdd = [];
 
     state.binders.forEach(source => {
         if (source.id === binder.id) return;
@@ -4494,22 +4482,47 @@ function addAllCardsByGame(game) {
             const key = cardKey(card);
             if (existing.has(key) || seen.has(key)) return;
             seen.add(key);
-            binder.cards.push({ ...card, addedAt: new Date().toISOString() });
-            added += 1;
+            cardsToAdd.push(card);
         });
     });
 
-    if (added === 0) {
-        showErrorToast(game === 'mtg' ? 'V kolekcii nie sú ďalšie MTG karty.' : 'V kolekcii nie sú ďalšie Pokémon karty.');
+    const gameLabel = game === 'mtg' ? 'MTG' : 'Pokémon';
+    if (cardsToAdd.length === 0) {
+        showErrorToast(`V kolekcii nie sú ďalšie ${gameLabel} karty.`);
         return;
     }
 
-    saveState();
-    renderBinderSelector();
-    renderBinder();
-    if (document.getElementById('binder-modal').classList.contains('active')) renderBinderPicker();
-    closeBinderActions();
-    showToast(`Pridaných ${added} kariet.`);
+    askConfirm(
+        `Pridať všetky ${gameLabel} karty do balíka „${binder.name}“? Skopíruje sa ${cardsToAdd.length} unikátnych kariet z ostatných balíkov.`,
+        () => {
+            const target = state.binders.find(item => item.id === binder.id);
+            if (!target) return;
+            const targetKeys = new Set(target.cards.map(cardKey));
+            let added = 0;
+            cardsToAdd.forEach(card => {
+                const key = cardKey(card);
+                if (targetKeys.has(key)) return;
+                targetKeys.add(key);
+                target.cards.push({ ...card, addedAt: new Date().toISOString() });
+                added += 1;
+            });
+            if (added === 0) {
+                showErrorToast(`V kolekcii nie sú ďalšie ${gameLabel} karty.`);
+                return;
+            }
+            saveState();
+            renderBinderSelector();
+            renderBinder();
+            if (document.getElementById('binder-modal').classList.contains('active')) renderBinderPicker();
+            closeBinderActions();
+            showToast(`Pridaných ${added} kariet.`);
+        },
+        {
+            title: 'Pridať z kolekcie',
+            confirmLabel: 'Pridať karty',
+            tone: 'primary'
+        }
+    );
 }
 
 function emptyBinder() {
@@ -4566,10 +4579,19 @@ function deleteBinder() {
 
 let confirmAction = null;
 
-function askConfirm(message, action) {
+function askConfirm(message, action, { title = 'Potvrdenie', confirmLabel = 'Potvrdiť', tone = 'danger' } = {}) {
     confirmAction = action;
+    const titleNode = document.getElementById('confirm-title');
+    if (titleNode) titleNode.innerText = title;
     const messageNode = document.getElementById('confirm-message');
     if (messageNode) messageNode.innerText = message;
+    const okButton = document.getElementById('confirm-ok');
+    if (okButton) {
+        const primary = tone === 'primary';
+        okButton.innerText = confirmLabel;
+        okButton.classList.toggle('btn-primary', primary);
+        okButton.classList.toggle('btn-danger', !primary);
+    }
     document.getElementById('confirm-modal').classList.add('active');
 }
 
@@ -5184,7 +5206,7 @@ function loadLazyCardImage(image) {
 }
 
 function setupLazyCardImages() {
-    const images = Array.from(document.querySelectorAll('#card-grid img.lazy-card-img'));
+    const images = Array.from(document.querySelectorAll('#card-grid img.lazy-card-img:not([data-loaded="1"])'));
     if (images.length === 0) return;
     if (typeof IntersectionObserver === 'undefined') {
         images.forEach(loadLazyCardImage);
@@ -7778,6 +7800,66 @@ function markPriceLogicVersion() {
     } catch (_) {}
 }
 
+function lastAutoPriceRefreshAt() {
+    try {
+        const stored = Number(localStorage.getItem(AUTO_PRICE_REFRESH_STORAGE_KEY)) || 0;
+        if (stored > 0) return stored;
+    } catch (_) {}
+    // First launch after upgrading: infer the last refresh from the freshest
+    // card price so a recent manual refresh does not immediately run again.
+    let newest = 0;
+    (state.binders || []).forEach(binder => {
+        (binder.cards || []).forEach(card => {
+            const stamp = Date.parse(String((card && card.lastUpdated) || ''));
+            if (Number.isFinite(stamp) && stamp > newest) newest = stamp;
+        });
+    });
+    return newest;
+}
+
+function markAutoPriceRefresh() {
+    try {
+        localStorage.setItem(AUTO_PRICE_REFRESH_STORAGE_KEY, String(Date.now()));
+    } catch (_) {}
+}
+
+// Startup price refresh is deliberately delayed until the UI is idle and runs
+// at most once every three days. Manual refresh in Settings is always allowed.
+function scheduleAutomaticPriceRefresh({ repriceHolo = false } = {}) {
+    if (!window.flutterBridge) return;
+    if (autoPriceRefreshTimer) clearTimeout(autoPriceRefreshTimer);
+    const attempt = delay => {
+        autoPriceRefreshTimer = setTimeout(() => {
+            autoPriceRefreshTimer = null;
+            if (!stateHydrated) return;
+            if (onboardingActive) {
+                attempt(2500);
+                return;
+            }
+            if (priceRefreshInFlight) {
+                attempt(4000);
+                return;
+            }
+            const now = Date.now();
+            const last = lastAutoPriceRefreshAt();
+            if (!repriceHolo && last > 0 && now - last < AUTO_PRICE_REFRESH_INTERVAL_MS) return;
+            const run = () => {
+                if (!stateHydrated || onboardingActive || priceRefreshInFlight) {
+                    if (onboardingActive) attempt(2500);
+                    return;
+                }
+                refreshAllPrices({ silent: true, force: false, repriceHolo });
+            };
+            if (typeof window.requestIdleCallback === 'function') {
+                window.requestIdleCallback(run, { timeout: 2500 });
+            } else {
+                setTimeout(run, 500);
+            }
+        }, delay);
+    };
+    attempt(2200);
+}
+
 function refreshAllPrices({ silent = false, force = false, repriceHolo = false } = {}) {
     if (!window.flutterBridge) return false;
     requestExchangeRate();
@@ -7789,6 +7871,7 @@ function refreshAllPrices({ silent = false, force = false, repriceHolo = false }
     const now = Date.now();
     if (!force && now - lastPriceRefresh < 30000) return false;
     lastPriceRefresh = now;
+    if (repriceHolo) markPriceLogicVersion();
 
     const uniqueCards = new Map();
     const autoPriceMaxAge = 6 * 60 * 60 * 1000;
@@ -7818,6 +7901,7 @@ function refreshAllPrices({ silent = false, force = false, repriceHolo = false }
     });
 
     if (uniqueCards.size === 0) {
+        markAutoPriceRefresh();
         if (!silent) showToast('Žiadne karty na aktualizáciu.');
         return false;
     }
@@ -7856,20 +7940,25 @@ function refreshAllPrices({ silent = false, force = false, repriceHolo = false }
     return true;
 }
 
-function manualRefreshPrices() {
+function setPriceRefreshButtonBusy(busy) {
     const button = document.getElementById('refresh-prices-btn');
-    if (button) button.classList.add('spinning');
+    if (!button) return;
+    button.classList.toggle('spinning', busy);
+    button.setAttribute('aria-busy', busy ? 'true' : 'false');
+    button.innerText = busy ? 'Aktualizujem ceny…' : 'Aktualizovať ceny';
+}
 
+function manualRefreshPrices() {
+    setPriceRefreshButtonBusy(true);
     const started = refreshAllPrices({ silent: false, force: true });
     if (!started) {
-        if (button) button.classList.remove('spinning');
+        setPriceRefreshButtonBusy(false);
         return;
     }
-
     clearTimeout(priceSpinTimer);
     priceSpinTimer = setTimeout(() => {
-        if (button) button.classList.remove('spinning');
-    }, 15000);
+        setPriceRefreshButtonBusy(false);
+    }, 90000);
 }
 
 function updatePriceInUI(cardId, price, language = null, game = null, variantId = '', finish = '', source = '', currency = '') {
@@ -8002,8 +8091,8 @@ function updateSearchResultPrice(cardId, price) {
 }
 
 function onPriceRefreshFinished(success = 0, failed = 0, failedCards = []) {
-    const button = document.getElementById('refresh-prices-btn');
-    if (button) button.classList.remove('spinning');
+    markAutoPriceRefresh();
+    setPriceRefreshButtonBusy(false);
     clearTimeout(priceSpinTimer);
 
     if (priceRefreshInFlight || priceRefreshPendingUI || priceRefreshPendingSave) {
@@ -8576,7 +8665,6 @@ function toggleSetting(key, checked) {
     if (['glowEffect', 'holoEffect', 'gameEffects'].includes(key)) {
         state.settings.performanceMode = 'custom';
         state.settings.performanceChosen = true;
-        adaptivePerformanceCap = null;
     }
     saveState();
     applySettings();
@@ -8950,8 +9038,9 @@ function arrangeHeader() {
     brandRow.appendChild(actions);
     const more = heading.querySelector('.binder-more-btn');
     if (more) {
-        const refresh = actions.querySelector('#refresh-prices-btn');
-        actions.insertBefore(more, refresh);
+        const settingsBtn = actions.querySelector('button[onclick="showDataModal()"]');
+        if (settingsBtn) actions.insertBefore(more, settingsBtn);
+        else actions.appendChild(more);
     }
     metaRow.appendChild(heading);
     metaRow.appendChild(total);
@@ -9407,10 +9496,11 @@ function startOnboarding(force = false) {
     onboardingAddDemo = false;
     onboardingPerformanceTouched = false;
     onboardingAppLockWanted = securityState.appLockEnabled;
-    const currentPerf = (state.settings && state.settings.performanceMode) || 'auto';
-    onboardingPerformanceMode = (currentPerf === 'auto' || currentPerf === 'custom')
-        ? detectedPerformance.tier
-        : currentPerf;
+    const currentPerf = (state.settings && state.settings.performanceMode) || 'full';
+    onboardingPerformanceMode =
+        state.settings.performanceChosen && ['full', 'balanced', 'low'].includes(currentPerf)
+            ? currentPerf
+            : detectedPerformance.tier;
     document.body.classList.add('onboarding-open');
     overlay.classList.remove('hidden');
     renderOnboarding();
@@ -9846,6 +9936,11 @@ function init() {
     const historyTitle = document.getElementById('version-history-title');
     if (historyTitle) historyTitle.addEventListener('click', handleHistoryTitleTap);
     applySettings();
+    const searchInput = document.getElementById('search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', updateSearchClearVisibility);
+        searchInput.addEventListener('keyup', updateSearchClearVisibility);
+    }
     requestExchangeRate();
     requestGradingConfig();
     requestDevicePerformance();

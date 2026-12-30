@@ -1403,6 +1403,16 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
+        #performance-mode-select-trigger {
+            min-height: 0;
+            padding: 12px 36px 12px 12px;
+            border-radius: 8px;
+            background-color: var(--surface-light);
+            background-position: right 12px center;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
         .themed-select-value {
             flex: 1 1 auto;
             min-width: 0;
@@ -2506,23 +2516,29 @@
             right: 8px;
             top: 50%;
             transform: translateY(-50%);
-            width: 24px;
-            height: 24px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--text-muted);
-            font-size: 0.7rem;
+            background: var(--surface-light);
+            color: var(--text);
+            font-size: 1.05rem;
+            font-weight: 800;
             line-height: 1;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             padding: 0;
+            z-index: 2;
+        }
+
+        .search-input-shell input:placeholder-shown + .search-clear-btn {
+            display: none;
         }
 
         .search-clear-btn:active {
-            color: var(--text);
+            color: var(--primary);
             border-color: var(--primary);
         }
 
@@ -3511,6 +3527,7 @@
         }
 
         .confirm-actions .btn-secondary,
+        .confirm-actions .btn-primary,
         .confirm-actions .btn-danger {
             flex: 1;
             width: auto;
@@ -3888,17 +3905,17 @@
         @keyframes fullFoilSweep { 0% { transform: translateX(-42%); opacity: 0; } 18% { opacity: .9; } 50% { transform: translateX(42%); opacity: 1; } 82% { opacity: .55; } 100% { transform: translateX(42%); opacity: 0; } }
 
         /* HOLO */
-        .holo-card.fx-holo .holo-shine { opacity: .34; mix-blend-mode: screen; background: linear-gradient(115deg, transparent 26%, rgba(120,220,255,.16) 38%, rgba(255,255,255,.3) 47%, rgba(255,150,235,.14) 57%, rgba(255,230,160,.12) 64%, transparent 76%); background-size: 230% 230%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
-        .holo-card.fx-holo .holo-grain { opacity: .18; background: repeating-linear-gradient(115deg, rgba(255,255,255,.08) 0 1px, transparent 1px 6px); }
-        .holo-card.fx-holo .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 0 14px rgba(125,211,252,.08); }
-        .holo-card.fx-holo::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(99,179,237,.16), transparent 68%); }
+        .holo-card.fx-holo .holo-shine { opacity: .82; background: linear-gradient(118deg, transparent 18%, rgba(90,210,255,.3) 34%, rgba(255,255,255,.62) 46%, rgba(255,105,225,.34) 57%, rgba(255,224,130,.26) 65%, transparent 80%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
+        .holo-card.fx-holo .holo-grain { opacity: .34; background: repeating-linear-gradient(115deg, rgba(255,255,255,.12) 0 1px, transparent 1px 5px); }
+        .holo-card.fx-holo .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 0 0 22px rgba(125,211,252,.16); }
+        .holo-card.fx-holo::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(99,179,237,.28), transparent 68%); }
 
         /* REVERSE HOLO */
-        .holo-card.fx-reverse .holo-shine { opacity: .38; mix-blend-mode: screen; background: linear-gradient(118deg, transparent 22%, rgba(120,220,255,.16) 34%, rgba(255,255,255,.32) 46%, rgba(255,150,235,.16) 56%, rgba(255,230,160,.13) 65%, transparent 78%); background-size: 230% 230%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
-        .holo-card.fx-reverse .holo-grain { opacity: .28; mix-blend-mode: overlay; background: repeating-linear-gradient(60deg, rgba(255,255,255,.12) 0 1px, transparent 1px 5px), repeating-linear-gradient(-60deg, rgba(140,235,255,.11) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(255,160,255,.06) 0 1px, transparent 1px 6px); -webkit-mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 60%, #000 86%); mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 60%, #000 86%); }
-        .holo-card.fx-reverse .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(207,250,254,.28), inset 0 0 14px rgba(56,189,248,.10); }
-        .holo-card.fx-reverse .holo-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; background: conic-gradient(from calc(var(--mx,50)*3.6deg), rgba(125,211,252,0), rgba(186,230,253,.48) 20%, rgba(255,255,255,.42) 32%, rgba(244,114,182,.28) 46%, rgba(94,234,212,.34) 62%, rgba(125,211,252,0) 84%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 3px rgba(125,211,252,.2)); }
-        .holo-card.fx-reverse::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(125,211,252,.14), transparent 68%); }
+        .holo-card.fx-reverse .holo-shine { opacity: .86; background: linear-gradient(118deg, transparent 14%, rgba(90,210,255,.34) 32%, rgba(255,255,255,.66) 45%, rgba(255,105,225,.36) 56%, rgba(255,224,130,.28) 65%, transparent 82%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
+        .holo-card.fx-reverse .holo-grain { opacity: .52; mix-blend-mode: overlay; background: repeating-linear-gradient(60deg, rgba(255,255,255,.24) 0 1px, transparent 1px 4px), repeating-linear-gradient(-60deg, rgba(140,235,255,.22) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgba(255,160,255,.12) 0 1px, transparent 1px 5px); -webkit-mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 58%, #000 80%); mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 58%, #000 80%); }
+        .holo-card.fx-reverse .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(207,250,254,.44), inset 0 0 18px rgba(56,189,248,.18); }
+        .holo-card.fx-reverse .holo-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: conic-gradient(from calc(var(--mx,50)*3.6deg), rgba(125,211,252,0), rgba(186,230,253,.78) 20%, rgba(255,255,255,.7) 32%, rgba(244,114,182,.46) 46%, rgba(94,234,212,.58) 62%, rgba(125,211,252,0) 84%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 4px rgba(125,211,252,.38)); }
+        .holo-card.fx-reverse::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(125,211,252,.26), transparent 68%); }
 
         /* POKE BALL REVERSE */
         .holo-card.fx-pokeball .holo-shine { opacity: .9; background: linear-gradient(118deg, transparent 16%, rgba(255,90,110,.34) 32%, rgba(255,255,255,.56) 45%, rgba(255,90,110,.3) 58%, transparent 82%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); -webkit-mask: radial-gradient(ellipse 57% 51% at 50% 47%, transparent 71%, #000 87%); mask: radial-gradient(ellipse 57% 51% at 50% 47%, transparent 71%, #000 87%); }
@@ -3952,10 +3969,10 @@
         .holo-card.fx-etched::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(148,163,184,.26), transparent 70%); }
 
         /* MTG FOIL */
-        .holo-card.fx-foil .holo-shine { opacity: .84; background: linear-gradient(118deg, transparent 18%, rgba(125,211,252,.32) 33%, rgba(255,255,255,.7) 45%, rgba(147,197,253,.36) 53%, rgba(196,181,253,.24) 61%, transparent 80%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
-        .holo-card.fx-foil .holo-grain { opacity: .42; background: repeating-linear-gradient(115deg, rgba(255,255,255,.14) 0 1px, transparent 1px 6px); }
-        .holo-card.fx-foil .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(191,219,254,.42), inset 0 0 26px rgba(30,64,175,.26), 0 0 24px rgba(96,165,250,.3); }
-        .holo-card.fx-foil::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(96,165,250,.34), transparent 68%); }
+        .holo-card.fx-foil .holo-shine { opacity: .82; background: linear-gradient(118deg, transparent 18%, rgba(90,210,255,.3) 34%, rgba(255,255,255,.62) 46%, rgba(255,105,225,.34) 57%, rgba(255,224,130,.26) 65%, transparent 80%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
+        .holo-card.fx-foil .holo-grain { opacity: .34; background: repeating-linear-gradient(115deg, rgba(255,255,255,.12) 0 1px, transparent 1px 5px); }
+        .holo-card.fx-foil .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 0 0 22px rgba(125,211,252,.16); }
+        .holo-card.fx-foil::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(99,179,237,.28), transparent 68%); }
 
         /* MTG FOIL – FULL ART */
         .holo-card.fx-fullfoil .holo-shine { opacity: .88; mix-blend-mode: screen; background: linear-gradient(112deg, transparent 6%, rgba(125,211,252,.42) 22%, rgba(255,255,255,.72) 36%, rgba(196,181,253,.5) 48%, rgba(244,114,182,.32) 57%, rgba(94,234,212,.36) 68%, transparent 86%), linear-gradient(65deg, transparent 20%, rgba(94,234,212,.24) 42%, transparent 58%), linear-gradient(160deg, rgba(59,130,246,.24), transparent 35%, rgba(217,70,239,.2) 70%, rgba(250,204,21,.16)); background-size: 200% 200%, 180% 180%, 100% 100%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%), calc(var(--my,50)*1%) calc(var(--mx,50)*1%), center; filter: saturate(1.25) brightness(1.03); }
@@ -6481,12 +6498,6 @@
                     </svg>
                     <span id="notifications-badge" class="notification-badge hidden">0</span>
                 </button>
-                <button id="refresh-prices-btn" class="icon-btn" onclick="manualRefreshPrices()" title="Aktualizovať ceny" aria-label="Aktualizovať ceny">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
-                        <path d="M20 4v7h-7"/>
-                    </svg>
-                </button>
                 <button class="icon-btn" onclick="showDataModal()" title="Nastavenia" aria-label="Nastavenia">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
@@ -6720,7 +6731,7 @@
             <div class="search-input-wrapper">
                 <div class="search-input-shell">
                     <input type="text" id="search-input" placeholder="Napr. Charizard, リザードン, 喷火龙..." oninput="updateSearchClearVisibility()" onkeydown="if(event.key==='Enter') performSearch()">
-                    <button id="search-clear" class="search-clear-btn hidden" onclick="clearSearchInput()" title="Vymazať text" aria-label="Vymazať text">✕</button>
+                    <button id="search-clear" class="search-clear-btn" type="button" onclick="clearSearchInput()" title="Vymazať text" aria-label="Vymazať text">×</button>
                 </div>
                 <button onclick="performSearch()">Hľadať</button>
             </div>
@@ -6847,6 +6858,13 @@
                     <input type="checkbox" class="setting-switch" data-setting="autoBackup" onchange="toggleSetting('autoBackup', this.checked)">
                     <span class="switch-track" aria-hidden="true"></span>
                 </label>
+
+                <div class="settings-action-row">
+                    <button id="refresh-prices-btn" class="btn-secondary" type="button" onclick="manualRefreshPrices()">Aktualizovať ceny</button>
+                </div>
+                <p id="price-refresh-note" class="settings-note">
+                    Po spustení sa ceny aktualizujú na pozadí najviac raz za 3 dni. Tlačidlom vieš aktualizovať všetky ceny hneď.
+                </p>
             </div>
 
                         <div class="settings-section">
@@ -6870,14 +6888,13 @@
                 <label class="setting-row" style="display:block;">
                     <span class="setting-copy">
                         <strong>Režim výkonu</strong>
-                        <small>Automaticky prispôsobí efekty výkonu telefónu. Zmena platí hneď.</small>
+                        <small>Vyber si výkonnostný profil. Zmena platí hneď a zostane aj po ďalšom spustení.</small>
                     </span>
                     <select id="performance-mode-select" class="text-input" style="margin-top:8px;" onchange="setPerformanceMode(this.value)">
-                        <option value="auto">Automaticky (odporúčané)</option>
                         <option value="full">Plný výkon – všetky efekty</option>
                         <option value="balanced">Vyvážený – menej animácií</option>
                         <option value="low">Úsporný – pre slabšie telefóny</option>
-                        <option value="custom">Vlastné nastavenie</option>
+                        <option value="custom" disabled>Vlastné nastavenie</option>
                     </select>
                 </label>
                 <p id="performance-detected" class="settings-note"></p>
@@ -6955,7 +6972,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.0.0</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.0.1</span></p>
         </div>
     </div>
 

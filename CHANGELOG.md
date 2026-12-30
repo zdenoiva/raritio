@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.1] - 2026-12-30
+
+- ⚡ **Rýchlejšie otváranie balíkov** – veľké balíky sa načítajú okamžite po častiach, prvé karty vidíš hneď.
+- 🔄 **Ceny na pozadí najviac raz za 3 dni** – automatická aktualizácia sa spustí až v pokoji a iba ak je posledná aktualizácia staršia ako 3 dni. Tlačidlo „Aktualizovať ceny“ je v Nastaveniach → Ceny a história.
+- ✅ **Potvrdenie pred pridaním celej kolekcie** – „Pridať všetky Pokémon karty“ a „Pridať všetky MTG karty“ sa najprv spýtajú v téme appky.
+- 🎛️ **Režim výkonu bez automatického prepínania** – profil sa vyberie v sprievodcovi a neskôr ho zmeníš v Nastaveniach; tlačidlo má rovnaký vzhľad ako ostatné tlačidlá.
+- ✨ **Holo efekt je späť** – výraznejší efekt pre Holo, Reverse Holo s jemnou štruktúrou aj MTG Foil; ostatné efekty zostali rovnaké.
+- 🔍 **Rýchle mazanie vyhľadávania** – v poli vyhľadávania je malé × na zmazanie textu jedným ťuknutím.
+
 ## [1.0.0] - 2026-12-30
 
 - 🔐 **PIN na zálohy** – zálohy sú šifrované 6-miestnym PINom. Bez PINu sa automatické zálohy nespustia. PIN si môžeš nastaviť v sprievodcovi alebo neskôr v Nastaveniach.

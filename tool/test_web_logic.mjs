@@ -71,12 +71,12 @@ test('native info picks balanced for 4-6 GB phones', () => {
     }, 8), 'balanced');
 });
 
-test('auto mode follows the adaptive cap but manual modes ignore it', () => {
-    assert.equal(perf.effectivePerformanceTier('auto', 'full', 'balanced'), 'balanced');
-    assert.equal(perf.effectivePerformanceTier('auto', 'full', 'low'), 'low');
-    assert.equal(perf.effectivePerformanceTier('full', 'full', 'low'), 'full');
-    assert.equal(perf.effectivePerformanceTier('balanced', 'full', 'balanced'), 'balanced');
-    assert.equal(perf.effectivePerformanceTier('custom', 'full', null), 'full');
+test('only manual performance profiles are applied', () => {
+    assert.equal(perf.effectivePerformanceTier('full'), 'full');
+    assert.equal(perf.effectivePerformanceTier('balanced'), 'balanced');
+    assert.equal(perf.effectivePerformanceTier('low'), 'low');
+    assert.equal(perf.effectivePerformanceTier('custom'), 'full');
+    assert.equal(perf.effectivePerformanceTier('auto'), 'full');
 });
 
 test('performance profiles set exactly the documented effect flags', () => {
@@ -91,11 +91,14 @@ test('performance profiles set exactly the documented effect flags', () => {
     });
 });
 
-test('adaptive downgrade steps full -> balanced -> low and stops', () => {
-    assert.equal(perf.nextAdaptiveTier('auto', 'full'), 'balanced');
-    assert.equal(perf.nextAdaptiveTier('auto', 'balanced'), 'low');
-    assert.equal(perf.nextAdaptiveTier('auto', 'low'), '');
-    assert.equal(perf.nextAdaptiveTier('full', 'full'), '');
+test('automatic mode and adaptive monitoring are removed', () => {
+    const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    assert.ok(!html.includes('value="auto"'), 'automatic mode must not be offered');
+    assert.ok(!js.includes('startPerformanceMonitor'), 'scroll performance monitor must be gone');
+    assert.ok(!js.includes('downgradePerformanceAdaptive'), 'adaptive downgrade must be gone');
+    assert.ok(js.includes('function scheduleAutomaticPriceRefresh'), 'price refresh scheduler missing');
+    assert.ok(js.includes('AUTO_PRICE_REFRESH_INTERVAL_MS'), 'three-day price interval missing');
 });
 
 test('web app ships the shared performance module and security handlers', () => {

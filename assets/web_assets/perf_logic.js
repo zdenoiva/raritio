@@ -7,7 +7,6 @@
     root.RaritioPerf = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     const TIERS = ['low', 'balanced', 'full'];
-    const RANK = { low: 0, balanced: 1, full: 2 };
 
     function estimatePerformanceProfile(cores, memory) {
         cores = Number(cores) || 0;
@@ -32,13 +31,11 @@
         return 'full';
     }
 
-    function effectivePerformanceTier(mode, detectedTier, adaptiveCap) {
-        if (mode !== 'auto') return mode === 'custom' ? 'full' : mode;
-        let tier = detectedTier || 'full';
-        if (adaptiveCap && RANK[adaptiveCap] < RANK[tier]) {
-            tier = adaptiveCap;
-        }
-        return tier;
+    // Only manual profiles are applied now. "custom" keeps the user's exact
+    // per-effect toggles while using the full animation tier.
+    function effectivePerformanceTier(mode) {
+        if (mode === 'low' || mode === 'balanced') return mode;
+        return 'full';
     }
 
     function profileForTier(tier) {
@@ -51,19 +48,11 @@
         return { glowEffect: true, holoEffect: true, gameEffects: true };
     }
 
-    function nextAdaptiveTier(mode, currentTier) {
-        if (mode !== 'auto') return '';
-        if (currentTier === 'full') return 'balanced';
-        if (currentTier === 'balanced') return 'low';
-        return '';
-    }
-
     return {
         TIERS,
         estimatePerformanceProfile,
         performanceTierFromInfo,
         effectivePerformanceTier,
         profileForTier,
-        nextAdaptiveTier,
     };
 });
