@@ -84,12 +84,27 @@ class PriceService {
           final price = _variantPrice(selected);
           if (price > 0) return price;
         }
-        final topLevel = _priceFromPricingForFinish(
-          data['pricing'],
-          finish,
-          card: data,
-        );
-        if (topLevel > 0) return topLevel;
+        final topPricing = data is Map ? data['pricing'] : null;
+        final candidates = <String>[];
+        void addCandidate(String? value) {
+          final normalized = (value ?? '').trim();
+          if (!candidates.contains(normalized)) candidates.add(normalized);
+        }
+
+        addCandidate(finish);
+        // Special foils sometimes have no separate price. Fall back to the
+        // base printing price instead of leaving the card at 0.00 EUR.
+        addCandidate('normal');
+        addCandidate('reverse');
+        addCandidate('holo');
+        for (final candidate in candidates) {
+          final price = _priceFromPricingForFinish(
+            topPricing,
+            candidate,
+            card: data,
+          );
+          if (price > 0) return price;
+        }
       }
     } catch (e) {
       print("Error fetching Pokemon price ($language): $e");

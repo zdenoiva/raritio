@@ -1,6 +1,19 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.27",
+    "date": "2026-12-30",
+    "changes": [
+      "Cenový filter v presune/kopírovaní: pri „Cena je menej alebo rovnako (≤)“ sa teraz zahrnú aj karty bez ceny (počítajú sa ako 0 €). Pri „viac alebo rovnako“ a „rovná sa“ s kladnou sumou sa karty bez ceny naďalej nezapočítavajú. Hranice na centy zostávajú.",
+      "Chýbajúce ceny kariet: karty s cenou 0 € idú pri aktualizácii cien na začiatok fronty, aby sa doplnili hneď po štarte; ak konkrétne prevedenie nemá vlastnú cenu, použije sa cena základného printu a staré karty bez vyplneného prevedenia sa už párujú ako Normal. (Kórejské a čínske katalógové karty naďalej nemajú cenový endpoint.)",
+      "Výkon a blikanie počas aktualizácie cien: strážny časovač sa predlžuje s každou doručenou cenou, takže pri 800 kartách už refresh nepreruší po 60 s a neprekresľuje zoznam balíkov pri každej karte. Ukladanie stavu a histórie prebehne až na konci, aktualizácie dlaždíc sú zlúčené do jedného animation frame a menia DOM iba vtedy, keď sa hodnota naozaj zmení. Odstránená je aj zbytočná 180 ms pauza v natívnom rade cien (Throttle služby stačí), takže refresh 800 kariet je približne dvakrát rýchlejší.",
+      "Nastavenia balíka: odstránená je sekcia „Presunúť podľa typu“ (presun je v „Presunúť alebo skopírovať karty…“). Pribudol Export balíka vždy v poradí zoradenia balíka:",
+      "CSV – stĺpce Poradie, Karta, Hra, Edícia, Kód edície, Číslo, Jazyk, Rarita, Prevedenie, Kusy, Cena za kus (EUR), Celková cena (EUR), Zdroj ceny a Grading; UTF-8 s BOM, stredník a desatinná čiarka pre Excel.",
+      "PDF – karty ako obrázky na A4 (4 × 3 karty na stranu) s názvom, edíciou, číslom, prevedením, kusmi a cenami; vlastné fotky aj katalógové obrázky, priebeh prípravy a zdieľanie/uloženie cez Android share.",
+      "Testy: 135 Flutter testov (vrátane PDF exportu), browserový test cenového filtra s kartami bez ceny, CSV/PDF poradia a dávkového refreshu; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.26",
     "date": "2026-12-30",
     "changes": [

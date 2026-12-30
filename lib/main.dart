@@ -7,6 +7,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' hide appBuildNumber;
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -20,6 +22,7 @@ import 'package:raritio/screens/notifications_screen.dart';
 import 'package:raritio/screens/shared_binder_detail_screen.dart';
 import 'package:raritio/screens/shared_binders_screen.dart';
 import 'package:raritio/services/backup_crypto_service.dart';
+import 'package:raritio/services/binder_export_service.dart';
 import 'package:raritio/services/bridge_service.dart';
 import 'package:raritio/services/card_service.dart';
 import 'package:raritio/services/card_grading_service.dart';
@@ -98,6 +101,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   final ChineseCardService _chineseCardService = ChineseCardService();
   final KoreanCardService _koreanCardService = KoreanCardService();
   final PriceChartingService _priceChartingService = PriceChartingService();
+  final BinderExportService _binderExportService = BinderExportService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
   final CardGradingService _gradingService = CardGradingService();
   final GradingTokenService _gradingTokens = GradingTokenService();
@@ -289,6 +293,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _handleFetchPrice(message);
     } else if (message.startsWith('fetchPriceCharting:')) {
       _handleFetchPriceCharting(message);
+    } else if (message.startsWith('exportBinderCsv:')) {
+      unawaited(_handleExportBinderCsv(message));
+    } else if (message.startsWith('exportBinderPdf:')) {
+      unawaited(_handleExportBinderPdf(message));
     } else if (message.startsWith('saveState:')) {
       _handleSaveState(message);
     } else if (message.startsWith('backupState:')) {
@@ -2837,7 +2845,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
           'finish': (data['finish'] ?? '').toString(),
         });
       }
-      await Future.delayed(const Duration(milliseconds: 180));
+      // PriceService already throttles TCGdex/Scryfall requests per host.
+      // The extra 180 ms sleep only made an 800-card refresh take minutes.
     }
 
     _priceWorkerRunning = false;
@@ -2923,6 +2932,114 @@ class _RaritioTCGState extends State<RaritioTCG> {
     } catch (e) {
       print("Error fetching price: $e");
       return false;
+    }
+  }
+
+  String _safeExportFileName(
+    String raw,
+    String extension, {
+    String fallbackBase = 'raritio-export',
+  }) {
+    var name = raw.split(RegExp(r'[\\/]')).last.trim();
+    name = name.replaceAll(RegExp(r'[<>:"|?*\u0000-\u001F]'), '_');
+    if (name.isEmpty) name = '$fallbackBase.$extension';
+    if (!name.toLowerCase().endsWith('.$extension')) {
+      name = '$name.$extension';
+    }
+    if (name.length > 110) {
+      name = '${name.substring(0, 110 - extension.length - 1)}.$extension';
+    }
+    return name;
+  }
+
+  Future<void> _handleExportBinderCsv(String message) async {
+    var ok = false;
+    var text = 'CSV sa nepodarilo exportovať.';
+    try {
+      final decoded = jsonDecode(
+        message.substring('exportBinderCsv:'.length).trim(),
+      );
+      if (decoded is! Map) throw const FormatException('Invalid CSV payload');
+      final payload = Map<String, dynamic>.from(decoded);
+      final fileName = _safeExportFileName(
+        (payload['fileName'] ?? '').toString(),
+        'csv',
+        fallbackBase: 'raritio-balik',
+      );
+      final csv = (payload['csv'] ?? '').toString();
+      if (csv.isEmpty) throw StateError('Empty CSV export');
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}${Platform.pathSeparator}$fileName');
+      await file.writeAsBytes(utf8.encode(csv), flush: true);
+      if (!mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'text/csv')],
+          subject:
+              'Raritio – CSV export balíka ${(payload['name'] ?? '').toString()}',
+          text: 'CSV export balíka z Raritia.',
+        ),
+      );
+      ok = true;
+      text = 'CSV je pripravené na zdieľanie.';
+    } catch (e) {
+      debugPrint('CSV export error: $e');
+    }
+    if (mounted) {
+      _controller.runJavaScript(
+        'binderExportFinished(${jsonEncode(ok)}, ${jsonEncode(text)})',
+      );
+    }
+  }
+
+  Future<void> _handleExportBinderPdf(String message) async {
+    var ok = false;
+    var text = 'PDF sa nepodarilo exportovať.';
+    var lastProgressAt = 0;
+    try {
+      final decoded = jsonDecode(
+        message.substring('exportBinderPdf:'.length).trim(),
+      );
+      if (decoded is! Map) throw const FormatException('Invalid PDF payload');
+      final payload = Map<String, dynamic>.from(decoded);
+      final fileName = _safeExportFileName(
+        (payload['fileName'] ?? '').toString(),
+        'pdf',
+        fallbackBase: 'raritio-balik',
+      );
+      final dir = await getTemporaryDirectory();
+      final outputPath = '${dir.path}${Platform.pathSeparator}$fileName';
+      final file = await _binderExportService.buildPdf(
+        payload,
+        outputPath: outputPath,
+        onProgress: (done, total, label) {
+          if (!mounted) return;
+          final now = DateTime.now().millisecondsSinceEpoch;
+          if (done < total && now - lastProgressAt < 250) return;
+          lastProgressAt = now;
+          _controller.runJavaScript(
+            'updateBinderExportProgress(${jsonEncode(label)})',
+          );
+        },
+      );
+      if (!mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/pdf')],
+          subject:
+              'Raritio – PDF export balíka ${(payload['name'] ?? '').toString()}',
+          text: 'PDF export balíka z Raritia.',
+        ),
+      );
+      ok = true;
+      text = 'PDF je pripravené na zdieľanie.';
+    } catch (e) {
+      debugPrint('PDF export error: $e');
+    }
+    if (mounted) {
+      _controller.runJavaScript(
+        'binderExportFinished(${jsonEncode(ok)}, ${jsonEncode(text)})',
+      );
     }
   }
 

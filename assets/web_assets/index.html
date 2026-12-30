@@ -3367,6 +3367,29 @@
         }
         .action-icon svg { width: 16px; height: 16px; display: block; }
 
+        .action-row:disabled {
+            cursor: default;
+            opacity: 0.55;
+        }
+
+        .binder-export-status {
+            margin-top: 9px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(59, 130, 246, 0.28);
+            background: rgba(59, 130, 246, 0.10);
+            color: var(--text);
+            font-size: 0.72rem;
+            font-weight: 650;
+            line-height: 1.4;
+        }
+
+        .binder-export-status.error {
+            border-color: rgba(239, 68, 68, 0.32);
+            background: rgba(239, 68, 68, 0.10);
+            color: #fecaca;
+        }
+
         .action-row.danger {
             border-color: rgba(239, 68, 68, 0.28);
         }
@@ -6521,7 +6544,7 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.26</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.27</span></p>
         </div>
     </div>
 

@@ -95,6 +95,8 @@ let sharedSyncTimer = null;
 let cardNodes = new Map();
 let valueSnapshotTimer = null;
 let autoBackupRequested = false;
+let binderExportBusy = false;
+let binderExportStatusTimer = null;
 const priceChartingRequests = new Set();
 let holoTiltBound = false;
 let holoTiltFrame = null;
@@ -300,16 +302,16 @@ function binderTotalValue(binder) {
 function cardMatchesVariant(card, variantId, finish) {
     const wantedId = String(variantId || '').trim();
     const wantedFinish = normalizeFinish(finish);
+    const cardFinish = normalizeFinish(card.finish || primaryFinish(card)) || 'normal';
     if (wantedId) {
         if (String(card.variantId || '') === wantedId) return true;
-        if (!card.variantId && wantedFinish &&
-            normalizeFinish(card.finish || primaryFinish(card)) === wantedFinish) {
+        if (!card.variantId && wantedFinish && cardFinish === wantedFinish) {
             return true;
         }
         return false;
     }
     if (wantedFinish) {
-        return normalizeFinish(card.finish || primaryFinish(card)) === wantedFinish;
+        return cardFinish === wantedFinish;
     }
     return true;
 }
@@ -1120,6 +1122,223 @@ function sendBinderFromActions() {
         totalValue: binderTotalValue(binder)
     }));
     closeBinderActions();
+}
+
+function binderExportFileName(name, extension) {
+    const ascii = String(name || 'balik')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9._-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60) || 'balik';
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return `raritio-${ascii}-${date}.${extension}`;
+}
+
+function binderExportCardRows(binder) {
+    if (!binder || !Array.isArray(binder.cards)) return [];
+    // Exports always follow the same order as the binder grid in the app.
+    const ordered = sortedBinderCards(binder.cards, binder.sortMode || 'custom');
+    return ordered.map((card, index) => {
+        const rawUnit = cardEurValue(card);
+        const unitPrice = rawUnit > 0 ? rawUnit : 0;
+        const quantity = cardQuantity(card);
+        const grade = gradingGrade(card);
+        return {
+            order: index + 1,
+            card,
+            name: String(card.name || ''),
+            game: gameLabel(card.game),
+            gameKey: gameClass(card.game),
+            set: String(card.set || ''),
+            setId: String(card.setId || ''),
+            number: String(card.number || ''),
+            language: languageLabel(card.language),
+            languageCode: normalizeLanguage(card.language),
+            rarity: String(card.rarity || ''),
+            finish: cardVariantLabel(card) || finishLabel(card) || 'Normal',
+            quantity,
+            unitPriceEur: unitPrice,
+            totalPriceEur: unitPrice * quantity,
+            priceSource: unitPrice > 0 ? priceSourceLabel(card) : '',
+            grading: grade > 0 ? `G ${formatGrade(grade)}` : ''
+        };
+    });
+}
+
+function csvCell(value) {
+    const text = String(value ?? '').replace(/\r?\n/g, ' ').trim();
+    return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function csvDecimal(value) {
+    const number = Number(value) || 0;
+    return number.toFixed(2).replace('.', ',');
+}
+
+function buildBinderCsv(binder) {
+    const rows = binderExportCardRows(binder);
+    const header = [
+        'Poradie', 'Karta', 'Hra', 'Edícia', 'Kód edície', 'Číslo', 'Jazyk', 'Rarita',
+        'Prevedenie', 'Kusy', 'Cena za kus (EUR)', 'Celková cena (EUR)', 'Zdroj ceny', 'Grading'
+    ];
+    const lines = [header.map(csvCell).join(';')];
+    rows.forEach(row => {
+        lines.push([
+            row.order, row.name, row.game, row.set, row.setId, row.number, row.language,
+            row.rarity, row.finish, row.quantity, csvDecimal(row.unitPriceEur),
+            csvDecimal(row.totalPriceEur), row.priceSource, row.grading
+        ].map(csvCell).join(';'));
+    });
+    // UTF-8 BOM + CRLF so Slovak diacritics open correctly in Excel.
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
+function pdfImageUrl(uri) {
+    const value = String(uri || '').trim();
+    if (!value || value.startsWith('data:')) return '';
+    if (!/^https?:\/\//i.test(value)) return '';
+    let thumb = thumbnailImageUrl(value);
+    // TCGdex serves the same low thumbnail as JPEG, which the PDF embeds directly.
+    if (/assets\.tcgdex\.net/i.test(thumb)) {
+        if (/\/(low|high)\.(webp|png|jpg)(\?.*)?$/i.test(thumb)) {
+            thumb = thumb.replace(/\/(low|high)\.(webp|png|jpg)(\?.*)?$/i, '/low.jpg$3');
+        } else {
+            thumb = `${thumb.replace(/\/+$/, '')}/low.jpg`;
+        }
+    }
+    return thumb;
+}
+
+function buildBinderPdfPayload(binder) {
+    const rows = binderExportCardRows(binder);
+    const cards = rows.map(row => {
+        const uri = String(row.card.imageUri || '').trim();
+        const isData = /^data:image\//i.test(uri);
+        return {
+            order: row.order,
+            name: row.name,
+            game: row.game,
+            set: row.set,
+            number: row.number,
+            language: row.language,
+            rarity: row.rarity,
+            finish: row.finish,
+            quantity: row.quantity,
+            unitPriceEur: row.unitPriceEur,
+            totalPriceEur: row.totalPriceEur,
+            priceSource: row.priceSource,
+            imageUrl: isData ? '' : pdfImageUrl(uri),
+            imageData: isData ? uri : ''
+        };
+    });
+    return {
+        name: String(binder.name || 'Balík'),
+        fileName: binderExportFileName(binder.name, 'pdf'),
+        exportedAt: new Date().toISOString(),
+        currency: 'EUR',
+        cardCount: rows.reduce((sum, row) => sum + row.quantity, 0),
+        entryCount: rows.length,
+        totalValueEur: rows.reduce((sum, row) => sum + row.totalPriceEur, 0),
+        cards
+    };
+}
+
+function setBinderExportBusy(busy) {
+    binderExportBusy = !!busy;
+    document.querySelectorAll('[data-binder-export]').forEach(button => {
+        button.disabled = binderExportBusy;
+        button.style.opacity = binderExportBusy ? '0.55' : '';
+    });
+}
+
+function showBinderExportStatus(text, { error = false, autoHide = false } = {}) {
+    const node = document.getElementById('binder-export-status');
+    if (!node) return;
+    if (binderExportStatusTimer) {
+        clearTimeout(binderExportStatusTimer);
+        binderExportStatusTimer = null;
+    }
+    const message = String(text || '').trim();
+    node.textContent = message;
+    node.classList.toggle('hidden', !message);
+    node.classList.toggle('error', !!error);
+    if (message && autoHide) {
+        binderExportStatusTimer = setTimeout(() => {
+            binderExportStatusTimer = null;
+            node.classList.add('hidden');
+        }, 5000);
+    }
+}
+
+function beginBinderExport() {
+    if (!window.flutterBridge) {
+        showErrorToast('Bridge nie je dostupný.');
+        return null;
+    }
+    const binder = state.binders.find(item => item.id === binderActionsId);
+    if (!binder) return null;
+    if (!Array.isArray(binder.cards) || binder.cards.length === 0) {
+        showErrorToast('Balík je prázdny.');
+        return null;
+    }
+    return binder;
+}
+
+function exportBinderCsv() {
+    if (binderExportBusy) {
+        showToast('Export už prebieha...');
+        return;
+    }
+    const binder = beginBinderExport();
+    if (!binder) return;
+    setBinderExportBusy(true);
+    showBinderExportStatus('Pripravujem CSV...');
+    try {
+        const csv = buildBinderCsv(binder);
+        window.flutterBridge.postMessage('exportBinderCsv:' + JSON.stringify({
+            name: binder.name,
+            fileName: binderExportFileName(binder.name, 'csv'),
+            csv
+        }));
+    } catch (e) {
+        setBinderExportBusy(false);
+        showBinderExportStatus('CSV sa nepodarilo pripraviť.', { error: true });
+        showErrorToast('CSV sa nepodarilo pripraviť.');
+    }
+}
+
+function exportBinderPdf() {
+    if (binderExportBusy) {
+        showToast('Export už prebieha...');
+        return;
+    }
+    const binder = beginBinderExport();
+    if (!binder) return;
+    setBinderExportBusy(true);
+    showBinderExportStatus('Pripravujem PDF… 0 %');
+    try {
+        const payload = buildBinderPdfPayload(binder);
+        window.flutterBridge.postMessage('exportBinderPdf:' + JSON.stringify(payload));
+    } catch (e) {
+        setBinderExportBusy(false);
+        showBinderExportStatus('PDF sa nepodarilo pripraviť.', { error: true });
+        showErrorToast('PDF sa nepodarilo pripraviť.');
+    }
+}
+
+function updateBinderExportProgress(message) {
+    if (!binderExportBusy) return;
+    showBinderExportStatus(String(message || 'Pripravujem PDF…'));
+}
+
+function binderExportFinished(ok, message) {
+    setBinderExportBusy(false);
+    const text = String(message || (ok ? 'Export je pripravený.' : 'Export sa nepodaril.'));
+    showBinderExportStatus(text, { error: !ok, autoHide: ok });
+    if (ok) showToast(text);
+    else showErrorToast(text);
 }
 
 function openReceiveBinder() {
@@ -2665,6 +2884,7 @@ function renderBinder(preserveScroll = false) {
     const grid = document.getElementById('card-grid');
     const emptyState = document.getElementById('empty-state');
     if (!grid || !emptyState) return;
+    cancelPendingPriceTileUpdates();
 
     // Small binders (fewer than 5 cards in total) stay clean: the search /
     // sort / filter row is hidden until the fifth card is added.
@@ -3281,6 +3501,8 @@ function binderActionIcon(name) {
         plus: '<path d="M12 5v14M5 12h14"/>',
         move: '<path d="M4 12h15"/><path d="m14 7 5 5-5 5"/>',
         moveOut: '<path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/>',
+        csv: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8M8 9h2"/>',
+        pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><rect x="8" y="12" width="8" height="6" rx="1"/>',
         empty: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>',
         delete: '<path d="M6 6l12 12M18 6 6 18"/>'
     };
@@ -3348,15 +3570,16 @@ function renderBinderActions() {
             </button>
         </div>
         <div class="settings-section">
-            <div class="settings-section-title">Presunúť podľa typu</div>
-            <button class="action-row" onclick="moveCardsByGame('pokemon')">
-                ${binderActionIcon('moveOut')}
-                <span><strong>Presunúť Pokémon karty do nového balíka</strong><small>Vytvorí nový balík a presunie doň všetky Pokémon karty.</small></span>
+            <div class="settings-section-title">Export balíka</div>
+            <button class="action-row" data-binder-export="csv" onclick="exportBinderCsv()">
+                ${binderActionIcon('csv')}
+                <span><strong>Exportovať CSV</strong><small>Zoznam kariet s edíciou, číslom, stavom a cenami v poradí ako v balíku.</small></span>
             </button>
-            <button class="action-row" onclick="moveCardsByGame('mtg')">
-                ${binderActionIcon('moveOut')}
-                <span><strong>Presunúť MTG karty do nového balíka</strong><small>Vytvorí nový balík a presunie doň všetky MTG karty.</small></span>
+            <button class="action-row" data-binder-export="pdf" onclick="exportBinderPdf()">
+                ${binderActionIcon('pdf')}
+                <span><strong>Exportovať PDF</strong><small>Karty ako obrázky s cenami, v poradí ako v balíku.</small></span>
             </button>
+            <div id="binder-export-status" class="binder-export-status hidden" role="status" aria-live="polite"></div>
         </div>
         <div class="settings-section danger-section">
             <div class="settings-section-title">Nebezpečné akcie</div>
@@ -3377,6 +3600,7 @@ function renderBinderActions() {
         const cut = text.split(/\s+[–—-]\s+/)[0];
         if (cut !== text) node.textContent = cut;
     });
+    if (binderExportBusy) setBinderExportBusy(true);
 }
 
 let moveCardsSourceId = '';
@@ -3483,19 +3707,23 @@ function cardMatchesMoveFilter(card, filter) {
         // An invalid/empty amount must never silently disable the filter and
         // match every card.
         if (amount === null) return false;
-        const value = cardEurValue(card);
-        // Unpriced cards should not sneak into positive price filters.
-        if (amount > 0 && value <= 0) return false;
+        const rawValue = cardEurValue(card);
+        const value = rawValue > 0 ? rawValue : 0;
         const valueCents = Math.round(value * 100);
         const amountCents = Math.round(amount * 100);
-        // Inclusive price bands: "viac ako 1 €" means >= 1 € and
-        // "menej ako 1 €" means <= 1 €.
-        if ((filter.priceMode === 'lte' || filter.priceMode === 'lt') &&
-            valueCents > amountCents) return false;
-        if ((filter.priceMode === 'gte' || filter.priceMode === 'gt') &&
-            valueCents < amountCents) return false;
-        if (filter.priceMode === 'eq' && valueCents !== amountCents) {
-            return false;
+        // Cards without a price are treated as 0 €: they belong in
+        // "X € or less" (a cheaper basket should also catch unpriced cards),
+        // but not in positive "X € or more" / "equal to X €" bands.
+        const mode = filter.priceMode === 'lt' ? 'lte'
+            : (filter.priceMode === 'gt' ? 'gte' : filter.priceMode);
+        if (mode === 'lte' && valueCents > amountCents) return false;
+        if (mode === 'gte') {
+            if (rawValue <= 0 && amount > 0) return false;
+            if (valueCents < amountCents) return false;
+        }
+        if (mode === 'eq') {
+            if (rawValue <= 0 && amount > 0) return false;
+            if (valueCents !== amountCents) return false;
         }
     }
     return true;
@@ -3666,7 +3894,7 @@ function openMoveCardsModal() {
                 <div style="display:flex; gap:8px; align-items:stretch;">
                     <select id="move-filter-price-mode" class="text-input" onchange="updateMoveCardsPreview()" style="flex:1 1 auto; min-width:0;">
                         <option value="">Bez obmedzenia ceny</option>
-                        <option value="lte">Cena je menej alebo rovnako (≤)</option>
+                        <option value="lte">Cena je menej alebo rovnako (≤, aj bez ceny)</option>
                         <option value="gte">Cena je viac alebo rovnako (≥)</option>
                         <option value="eq">Cena sa rovná (=)</option>
                     </select>
@@ -3799,36 +4027,6 @@ function addAllCardsByGame(game) {
     if (document.getElementById('binder-modal').classList.contains('active')) renderBinderPicker();
     closeBinderActions();
     showToast(`Pridaných ${added} kariet.`);
-}
-
-function moveCardsByGame(game) {
-    const binder = state.binders.find(item => item.id === binderActionsId);
-    if (!binder) return;
-
-    const matching = binder.cards.filter(card => gameClass(card.game) === game);
-    if (matching.length === 0) {
-        showErrorToast(game === 'mtg' ? 'V balíku nie sú MTG karty.' : 'V balíku nie sú Pokémon karty.');
-        return;
-    }
-
-    const newBinder = {
-        id: 'binder_' + Date.now(),
-        name: uniqueBinderName(game === 'mtg' ? 'MTG karty' : 'Pokémon karty'),
-        cards: matching.map(card => ({ ...card })),
-        priceHistory: [],
-        sortMode: 'custom'
-    };
-    binder.cards = binder.cards.filter(card => gameClass(card.game) !== game);
-    state.binders.push(newBinder);
-    state.currentBinderId = newBinder.id;
-
-    cleanupOrphanData();
-    saveState();
-    renderBinderSelector();
-    renderBinder();
-    updateNav('nav-binder');
-    closeBinderActions();
-    showToast(`Vytvorený balík ${newBinder.name}.`);
 }
 
 function emptyBinder() {
@@ -6982,6 +7180,76 @@ function handleScanResult(result) {
 }
 
 // --- Price Verification ---
+const pendingPriceTileUpdates = new Map();
+let priceRefreshTileFrame = null;
+let priceRefreshPendingSave = false;
+
+function cancelPendingPriceTileUpdates() {
+    pendingPriceTileUpdates.clear();
+    if (priceRefreshTileFrame) {
+        cancelAnimationFrame(priceRefreshTileFrame);
+        priceRefreshTileFrame = null;
+    }
+}
+
+function updatePriceTileNode(node, card) {
+    if (!node || !node.isConnected) return;
+    const priceNode = node.querySelector('.card-price');
+    if (priceNode) {
+        const priceText = formatCardTilePrice(card);
+        if (priceNode.textContent !== priceText) priceNode.textContent = priceText;
+        const exact = formatCardPrice(card);
+        if (priceNode.title !== exact) priceNode.title = exact;
+        const isLong = priceText.length > 11 && priceText.length <= 14;
+        const isXLong = priceText.length > 14;
+        if (priceNode.classList.contains('price-long') !== isLong) {
+            priceNode.classList.toggle('price-long', isLong);
+        }
+        if (priceNode.classList.contains('price-xlong') !== isXLong) {
+            priceNode.classList.toggle('price-xlong', isXLong);
+        }
+    }
+    const shouldGlow = state.settings.glowEffect && isHighValue(card);
+    if (node.classList.contains('glow') !== shouldGlow) {
+        node.classList.toggle('glow', shouldGlow);
+    }
+}
+
+function flushPendingPriceTileUpdates() {
+    if (priceRefreshTileFrame) {
+        cancelAnimationFrame(priceRefreshTileFrame);
+        priceRefreshTileFrame = null;
+    }
+    if (pendingPriceTileUpdates.size === 0) return;
+    const entries = Array.from(pendingPriceTileUpdates.entries());
+    pendingPriceTileUpdates.clear();
+    entries.forEach(([key, card]) => {
+        const nodes = cardNodes.get(key);
+        if (!nodes || nodes.length === 0) return;
+        nodes.forEach(node => updatePriceTileNode(node, card));
+    });
+}
+
+function schedulePriceTileUpdate(key, card) {
+    if (!key || !card) return;
+    pendingPriceTileUpdates.set(key, card);
+    if (priceRefreshTileFrame) return;
+    priceRefreshTileFrame = requestAnimationFrame(() => {
+        priceRefreshTileFrame = null;
+        flushPendingPriceTileUpdates();
+    });
+}
+
+function armPriceRefreshSafetyTimer() {
+    if (priceRefreshSafetyTimer) clearTimeout(priceRefreshSafetyTimer);
+    priceRefreshSafetyTimer = setTimeout(() => {
+        priceRefreshSafetyTimer = null;
+        // Every arriving price resets this watchdog. A long 800-card refresh
+        // must not be mistaken for a dead native worker and flush mid-refresh.
+        if (priceRefreshInFlight) flushPriceRefreshUI();
+    }, 90000);
+}
+
 function flushPriceRefreshUI() {
     if (priceRefreshSafetyTimer) {
         clearTimeout(priceRefreshSafetyTimer);
@@ -6989,6 +7257,16 @@ function flushPriceRefreshUI() {
     }
     priceRefreshInFlight = false;
     priceRefreshPendingUI = false;
+    flushPendingPriceTileUpdates();
+    if (priceRefreshPendingSave) {
+        priceRefreshPendingSave = false;
+        if (valueSnapshotTimer) {
+            clearTimeout(valueSnapshotTimer);
+            valueSnapshotTimer = null;
+        }
+        recordValueSnapshots();
+        saveState();
+    }
     updateBinderTotal();
     if (document.getElementById('binder-modal').classList.contains('active')) {
         renderBinderPicker();
@@ -7006,6 +7284,10 @@ function flushPriceRefreshUI() {
 function refreshAllPrices({ silent = false, force = false } = {}) {
     if (!window.flutterBridge) return false;
     requestExchangeRate();
+    if (priceRefreshInFlight) {
+        if (!silent) showToast('Ceny sa už aktualizujú...');
+        return false;
+    }
 
     const now = Date.now();
     if (!force && now - lastPriceRefresh < 30000) return false;
@@ -7045,14 +7327,19 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
     priceRefreshSilent = silent;
     priceRefreshInFlight = true;
     priceRefreshPendingUI = false;
-    if (priceRefreshSafetyTimer) clearTimeout(priceRefreshSafetyTimer);
-    priceRefreshSafetyTimer = setTimeout(() => {
-        // If the native side never sends the finish event, show the final
-        // values eventually instead of leaving the picker stale.
-        if (priceRefreshInFlight) flushPriceRefreshUI();
-    }, 60000);
+    priceRefreshPendingSave = false;
+    priceRefreshTileFrame = null;
+    pendingPriceTileUpdates.clear();
+    armPriceRefreshSafetyTimer();
 
-    uniqueCards.forEach(card => {
+    // Cards without a price go first so the few missing ones are repaired
+    // right away instead of waiting at the end of a long 800-card queue.
+    const orderedCards = Array.from(uniqueCards.values()).sort((a, b) => {
+        const aHasPrice = Number(a.currentPrice) > 0 ? 1 : 0;
+        const bHasPrice = Number(b.currentPrice) > 0 ? 1 : 0;
+        return aHasPrice - bHasPrice;
+    });
+    orderedCards.forEach(card => {
         window.flutterBridge.postMessage('fetchPrice:' + JSON.stringify({
             id: card.id,
             game: card.game,
@@ -7086,11 +7373,14 @@ function manualRefreshPrices() {
 }
 
 function updatePriceInUI(cardId, price, language = null, game = null, variantId = '', finish = '') {
+    // Any response from the native price worker counts as progress, even if
+    // the card was removed from the binder while the queue was running.
+    if (priceRefreshInFlight) armPriceRefreshSafetyTimer();
     const wantedLanguage = language ? normalizeLanguage(language) : null;
     const wantedGame = game ? String(game).toLowerCase() : null;
     let updated = false;
     let updatedCard = null;
-    const updatedKeys = new Set();
+    const updatedEntries = [];
 
     state.binders.forEach(binder => {
         binder.cards.forEach(card => {
@@ -7109,7 +7399,7 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
                         : 'EUR';
                 }
                 recordPriceSnapshot(card, price);
-                updatedKeys.add(cardEntryKey(card));
+                updatedEntries.push([cardEntryKey(card), card]);
                 updatedCard = card;
                 updated = true;
             }
@@ -7118,25 +7408,17 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
 
     if (!updated) return;
 
-    recordValueSnapshotsDebounced();
-    saveStateDebounced();
+    if (priceRefreshInFlight) {
+        // Persist and record history once at the end of the whole refresh.
+        priceRefreshPendingSave = true;
+    } else {
+        recordValueSnapshotsDebounced();
+        saveStateDebounced();
+    }
 
-    // Update only the tiles that show this exact variant instead of rebuilding
-    // the whole grid. This is the main reason scrolling stays smooth while
-    // prices are arriving.
-    updatedKeys.forEach(key => {
-        cardNodesFor(cardId, key).forEach(node => {
-            const priceNode = node.querySelector('.card-price');
-            if (priceNode) {
-                const priceText = formatCardTilePrice(updatedCard, price);
-                priceNode.innerText = priceText;
-                priceNode.title = formatCardPrice(updatedCard, price);
-                priceNode.classList.toggle('price-long', priceText.length > 11 && priceText.length <= 14);
-                priceNode.classList.toggle('price-xlong', priceText.length > 14);
-            }
-            node.classList.toggle('glow', state.settings.glowEffect && isHighValue(updatedCard));
-        });
-    });
+    // Update only the tiles that show this exact variant, coalesced to one
+    // animation frame and skipping DOM writes when nothing actually changed.
+    updatedEntries.forEach(([key, card]) => schedulePriceTileUpdate(key, card));
 
     // Keep an open detail modal in sync without restarting its animation.
     const cardModal = document.getElementById('card-modal');
@@ -7164,9 +7446,11 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
         // totals or overview here: wait for onPriceRefreshFinished so the
         // whole binder value changes once and the cards do not blink.
         priceRefreshPendingUI = true;
+        armPriceRefreshSafetyTimer();
         return;
     }
 
+    flushPendingPriceTileUpdates();
     updateBinderTotal();
 
     if (document.getElementById('binder-modal').classList.contains('active')) {
@@ -7194,7 +7478,7 @@ function onPriceRefreshFinished(success = 0, failed = 0, failedCards = []) {
     if (button) button.classList.remove('spinning');
     clearTimeout(priceSpinTimer);
 
-    if (priceRefreshInFlight || priceRefreshPendingUI) {
+    if (priceRefreshInFlight || priceRefreshPendingUI || priceRefreshPendingSave) {
         flushPriceRefreshUI();
     }
 
