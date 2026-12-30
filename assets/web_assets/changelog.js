@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.25",
+    "date": "2026-12-30",
+    "changes": [
+      "Cenový filter v presune/kopírovaní je inkluzívny: možnosti sú teraz „Cena je menej alebo rovnako (≤)“, „Cena je viac alebo rovnako (≥)“ a „Cena sa rovná (=)“. Napr. pri „viac alebo rovnako“ a sume 1 € sa zahrnú aj karty s cenou presne 1,00 € a všetky drahšie; pri „menej alebo rovnako“ sa zahrnie aj presná hodnota sumy. Porovnáva sa na centy.",
+      "Testy: browserový test overil hraničné hodnoty (5 €, 4,99 €, 5,01 €, 1 €) pre všetky tri režimy; 134 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.24",
     "date": "2026-12-30",
     "changes": [

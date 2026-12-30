@@ -3482,12 +3482,17 @@ function cardMatchesMoveFilter(card, filter) {
         const amount = parseMovePriceAmount(filter.priceAmount);
         if (amount !== null) {
             const value = cardEurValue(card);
-            // Unpriced cards should not sneak into "cheaper than X" results.
+            // Unpriced cards should not sneak into positive price filters.
             if (amount > 0 && value <= 0) return false;
-            if (filter.priceMode === 'lt' && !(value < amount)) return false;
-            if (filter.priceMode === 'gt' && !(value > amount)) return false;
-            if (filter.priceMode === 'eq' &&
-                Math.round(value * 100) !== Math.round(amount * 100)) {
+            const valueCents = Math.round(value * 100);
+            const amountCents = Math.round(amount * 100);
+            // Inclusive price bands: "viac ako 1 €" means >= 1 € and
+            // "menej ako 1 €" means <= 1 €.
+            if ((filter.priceMode === 'lte' || filter.priceMode === 'lt') &&
+                valueCents > amountCents) return false;
+            if ((filter.priceMode === 'gte' || filter.priceMode === 'gt') &&
+                valueCents < amountCents) return false;
+            if (filter.priceMode === 'eq' && valueCents !== amountCents) {
                 return false;
             }
         }
@@ -3622,9 +3627,9 @@ function openMoveCardsModal() {
                 <div style="display:flex; gap:8px; align-items:stretch;">
                     <select id="move-filter-price-mode" class="text-input" onchange="updateMoveCardsPreview()" style="flex:1 1 auto; min-width:0;">
                         <option value="">Bez obmedzenia ceny</option>
-                        <option value="lt">Cena je menej ako</option>
-                        <option value="gt">Cena je viac ako</option>
-                        <option value="eq">Cena sa rovná</option>
+                        <option value="lte">Cena je menej alebo rovnako (≤)</option>
+                        <option value="gte">Cena je viac alebo rovnako (≥)</option>
+                        <option value="eq">Cena sa rovná (=)</option>
                     </select>
                     <div style="position:relative; flex:0 0 126px;">
                         <input id="move-filter-price-amount" class="text-input" type="number"

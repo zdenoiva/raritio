@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.25] - 2026-12-30
+
+- **Cenový filter v presune/kopírovaní je inkluzívny:** možnosti sú teraz „Cena je menej alebo rovnako (≤)“, „Cena je viac alebo rovnako (≥)“ a „Cena sa rovná (=)“. Napr. pri „viac alebo rovnako“ a sume 1 € sa zahrnú aj karty s cenou presne 1,00 € a všetky drahšie; pri „menej alebo rovnako“ sa zahrnie aj presná hodnota sumy. Porovnáva sa na centy.
+- Testy: browserový test overil hraničné hodnoty (5 €, 4,99 €, 5,01 €, 1 €) pre všetky tri režimy; 134 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.24] - 2026-12-30
 
 - **Filtrovanie podľa ceny v okne „Presunúť alebo skopírovať karty“:** pribudol filter **Cena karty** s voľbami „Cena je menej ako“, „Cena je viac ako“ a „Cena sa rovná“ + vstup pre sumu v €. Funguje spolu s ostatnými filtrami (hra, farba/typ, edícia, text) a počet záznamov/ks sa okamžite prepočíta. Pri rovnosti sa porovnáva na centy, ceny v USD sa prepočítajú na EUR a karty bez ceny sa do kladného cenového filtra nezapočítajú.
