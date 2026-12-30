@@ -1,13 +1,12 @@
 {
-  "version": "0.9.23",
-  "versionCode": 923,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.23/raritio-0.9.23.apk",
-  "sha256": "36f4262c9d21205a16ecdf219e269476aabdea5d41a5747e32b2c3dd40d0acf1",
-  "size": 171886945,
-  "publishedAt": "2026-12-30T13:53:39Z",
+  "version": "0.9.24",
+  "versionCode": 924,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.24/raritio-0.9.24.apk",
+  "sha256": "22051abd634e41f0cece5228636c8b40a440efa201bf2b1964261e59f01b7053",
+  "size": 171887933,
+  "publishedAt": "2026-12-30T14:48:10Z",
   "changelog": [
-    "**Tepig 13/25 (McDonald's Collection 2021) a ďalšie McDonald's sety:** TCGdex nemá obrázky pre tieto sety a TCGplayer variantný obrázok bol nespoľahlivý. Fallback teraz mapuje `2021swsh` → `mcd21` (a ďalšie `2011bw`→`mcd11`, `2012bw`→`mcd12`, `2016xy`→`mcd16`, `2019sm`→`mcd19`, `2022swsh`→`mcd22`) a načíta oficiálny obrázok z `images.pokemontcg.io`.",
-    "**Výkon skenera:** pri platnom anglickom/latinskom názve bez čísla (napr. live hint „Tepig“ s viacerými tlačami) sa už nespúšťajú zbytočné kórejské a čínske rescue OCR passy – scanner prejde priamo na plné still OCR, ktoré prečíta číslo a vyberie presnú tlač. Bežná rýchla cesta pre karty s číslom zostáva bez zmeny.",
-    "Testy: 134 Flutter testov vrátane mapovania McDonald's set ID; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Filtrovanie podľa ceny v okne „Presunúť alebo skopírovať karty“:** pribudol filter **Cena karty** s voľbami „Cena je menej ako“, „Cena je viac ako“ a „Cena sa rovná“ + vstup pre sumu v €. Funguje spolu s ostatnými filtrami (hra, farba/typ, edícia, text) a počet záznamov/ks sa okamžite prepočíta. Pri rovnosti sa porovnáva na centy, ceny v USD sa prepočítajú na EUR a karty bez ceny sa do kladného cenového filtra nezapočítajú.",
+    "Testy: browserový test overil všetky tri porovnania, hraničné hodnoty, prázdnu sumu aj kopírovanie filtrovaných kariet; 134 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
