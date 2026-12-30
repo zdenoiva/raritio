@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.28] - 2026-12-30
+
+- **Chýbajúce ceny z CSV:** kórejské karty (napr. SV6a) už dostanú cenu cez zodpovedajúci japonský TCGdex print (Cardmarket, EUR). Pre anglické karty, ktorým TCGdex neuvádza cenu (napr. Blaine’s Last Stand z Dragon Majesty), je pridaný záložný zdroj TCGCSV (TCGplayer, USD, prepočet na EUR). Karty z Pokémon TCG Pocket (Genetic Apex, Mega Rising) a čínske súpravy CSV5C/CSV8C zostávajú bez ceny, pretože ich Cardmarket ani TCGplayer nepredáva/neindexuje.
+- **Tlačidlo „Nahor“:** pri scrollovaní v zozname kariet sa v strede nad spodnou navigáciou zobrazí polopriehľadné tlačidlo v farbe aktuálnej témy; klik vráti na začiatok (so `smooth` scrollom, pri redukovanom pohybe skokom).
+- **Štart bez bliknutia prázdneho balíka:** kým Flutter nenačíta uložený stav, zobrazuje sa spinner „Načítavam karty…“; prázdny stav „Žiadne karty“ sa ukáže až po načítaní (alebo keď je balík naozaj prázdny). Hlavička a ovládacie prvky tiež čakajú na načítanie.
+- Testy: 135 Flutter testov, `flutter analyze` bez chýb (42 pôvodných info lintov); browserový test overil načítavanie, skrytie prázdneho stavu, tlačidlo Nahor, zoradenie zero-price kariet na začiatok refresh fronty a zdroj/cenu zo záložného zdroja.
 ## [0.9.27] - 2026-12-30
 
 - **Cenový filter v presune/kopírovaní:** pri „Cena je menej alebo rovnako (≤)“ sa teraz zahrnú aj karty bez ceny (počítajú sa ako 0 €). Pri „viac alebo rovnako“ a „rovná sa“ s kladnou sumou sa karty bez ceny naďalej nezapočítavajú. Hranice na centy zostávajú.

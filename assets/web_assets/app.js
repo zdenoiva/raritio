@@ -1510,9 +1510,37 @@ document.addEventListener('visibilitychange', () => {
     document.body.classList.toggle('app-hidden', document.hidden === true);
 });
 
+function setBinderLoading(visible) {
+    const loading = document.getElementById('binder-loading');
+    if (loading) loading.classList.toggle('hidden', !visible);
+}
+
+function updateScrollTopButton() {
+    const button = document.getElementById('scroll-top-btn');
+    if (!button) return;
+    const threshold = Math.max(420, (window.innerHeight || 800) * 0.75);
+    const show = stateHydrated &&
+        libraryView !== 'decks' &&
+        !document.body.classList.contains('onboarding-open') &&
+        window.scrollY > threshold;
+    button.classList.toggle('visible', show);
+    button.setAttribute('aria-hidden', show ? 'false' : 'true');
+}
+
+function scrollToTop() {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    } catch (_) {
+        window.scrollTo(0, 0);
+    }
+    updateScrollTopButton();
+}
+
 // Mark active binder scrolling so expensive per-card animations pause and
 // scrolling stays smooth even with many cards.
 window.addEventListener('scroll', () => {
+    updateScrollTopButton();
     if (!document.body.classList.contains('is-scrolling')) {
         document.body.classList.add('is-scrolling');
     }
@@ -2856,6 +2884,7 @@ function chooseThemedSelectOption(index) {
 function renderBinder(preserveScroll = false) {
     if (libraryView === 'decks' && typeof renderDeckView === 'function') {
         renderDeckView(preserveScroll);
+        updateScrollTopButton();
         return;
     }
     if (typeof hideDeckViewPanels === 'function') hideDeckViewPanels();
@@ -2885,6 +2914,22 @@ function renderBinder(preserveScroll = false) {
     const emptyState = document.getElementById('empty-state');
     if (!grid || !emptyState) return;
     cancelPendingPriceTileUpdates();
+    const loading = document.getElementById('binder-loading');
+    if (!stateHydrated) {
+        // Keep the loading placeholder until Flutter hydrates the saved state;
+        // never flash "Žiadne karty" before the real binders arrive.
+        grid.innerHTML = '';
+        grid.classList.add('hidden');
+        emptyState.classList.add('hidden');
+        if (loading) loading.classList.remove('hidden');
+        const loadingControls = document.getElementById('binder-controls');
+        if (loadingControls) loadingControls.classList.add('hidden');
+        cardNodes = new Map();
+        updateScrollTopButton();
+        return;
+    }
+    if (loading) loading.classList.add('hidden');
+    requestAnimationFrame(updateScrollTopButton);
 
     // Small binders (fewer than 5 cards in total) stay clean: the search /
     // sort / filter row is hidden until the fifth card is added.
@@ -7298,8 +7343,9 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
     state.binders.forEach(binder => {
         binder.cards.forEach(card => {
             if (!card || !card.id) return;
-            // Chinese/Korean dataset cards have no price endpoint in TCGdex/Scryfall.
-            if (card.source === 'ptcg-chs' || card.source === 'ptcg-kr') return;
+            // Chinese dataset cards are not priced by TCGdex/Scryfall. Korean
+            // cards are kept: the native side maps them to Japanese TCGdex.
+            if (card.source === 'ptcg-chs') return;
             // Automatic startup refresh: skip cards whose price was fetched
             // recently, so reopening the app with a big binder does not fire
             // dozens of Scryfall requests and trigger an IP rate limit.
@@ -7345,6 +7391,7 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
             game: card.game,
             name: card.name,
             set: card.set || '',
+            setId: card.setId || '',
             number: card.number || '',
             source: card.source || 'tcgdex',
             language: normalizeLanguage(card.language),
@@ -7372,7 +7419,7 @@ function manualRefreshPrices() {
     }, 15000);
 }
 
-function updatePriceInUI(cardId, price, language = null, game = null, variantId = '', finish = '') {
+function updatePriceInUI(cardId, price, language = null, game = null, variantId = '', finish = '', source = '', currency = '') {
     // Any response from the native price worker counts as progress, even if
     // the card was removed from the binder while the queue was running.
     if (priceRefreshInFlight) armPriceRefreshSafetyTimer();
@@ -7390,7 +7437,10 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
                 cardMatchesVariant(card, variantId, finish)) {
                 card.currentPrice = price;
                 card.lastUpdated = new Date().toISOString();
-                if (!card.priceSource || card.priceSource === 'tcgdex' || card.priceSource === 'pricecharting') {
+                if (source) {
+                    card.priceSource = source;
+                    card.priceCurrency = currency || (source === 'cardmarket' ? 'EUR' : 'USD');
+                } else if (!card.priceSource || card.priceSource === 'tcgdex' || card.priceSource === 'pricecharting') {
                     card.priceSource = String(card.game || '').toLowerCase() === 'mtg'
                         ? 'scryfall'
                         : 'cardmarket';
@@ -8280,6 +8330,7 @@ function updateNav(activeId) {
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     const active = document.getElementById(activeId);
     if (active) active.classList.add('active');
+    updateScrollTopButton();
 }
 
 function closeModal(event) {
@@ -9188,8 +9239,16 @@ function init() {
     applySettings();
     requestExchangeRate();
     requestGradingConfig();
-    renderBinderSelector();
-    renderBinder();
+    if (window.flutterBridge) {
+        // Flutter calls hydrateState() as soon as the page finishes loading.
+        // Keep the loading placeholder visible instead of rendering an empty
+        // default binder for a frame.
+        setBinderLoading(true);
+    } else {
+        setBinderLoading(false);
+        renderBinderSelector();
+        renderBinder();
+    }
     updateSearchClearVisibility();
 
     const grid = document.getElementById('card-grid');

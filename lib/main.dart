@@ -36,6 +36,7 @@ import 'package:raritio/services/price_service.dart';
 import 'package:raritio/services/search_query_expander.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/services/state_service.dart';
+import 'package:raritio/services/tcgcsv_price_service.dart';
 import 'package:raritio/services/update_service.dart';
 import 'package:raritio/services/visual_match_service.dart';
 import 'package:raritio/utils/notification_text.dart';
@@ -101,6 +102,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   final ChineseCardService _chineseCardService = ChineseCardService();
   final KoreanCardService _koreanCardService = KoreanCardService();
   final PriceChartingService _priceChartingService = PriceChartingService();
+  final TcgCsvPriceService _tcgCsvPriceService = TcgCsvPriceService();
   final BinderExportService _binderExportService = BinderExportService();
   final ExchangeRateService _exchangeRateService = ExchangeRateService();
   final CardGradingService _gradingService = CardGradingService();
@@ -2871,38 +2873,96 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final cardName = data['name'] as String? ?? '';
       final language = data['language'] as String? ?? 'en';
       final set = data['set'] as String? ?? '';
+      final setId = data['setId'] as String? ?? '';
       final number = data['number'] as String? ?? '';
       final variantId = data['variantId'] as String? ?? '';
       final finish = data['finish'] as String? ?? '';
+      final source = data['source'] as String? ?? 'tcgdex';
       final existingUrl = data['priceChartingUrl'] as String? ?? '';
 
       if (cardId.isEmpty) return false;
 
-      double price = 0.0;
-      if (game == 'mtg') {
-        price = await _priceService.getMtgPrice(
-          cardName,
-          finish: finish,
-          cardId: cardId,
-        );
-      } else {
-        // Always query TCGdex for Pokemon because its Cardmarket pricing is
-        // the primary source. PriceCharting remains a last-resort fallback.
-        price = await _priceService.getPokemonPrice(
-          cardId,
-          language: language,
-          variantId: variantId.isEmpty ? null : variantId,
-          finish: finish.isEmpty ? null : finish,
+      void sendPrice(
+        double value, {
+        String priceSource = '',
+        String priceCurrency = '',
+      }) {
+        final sourceArgs = priceSource.isEmpty
+            ? ''
+            : ', ${jsonEncode(priceSource)}, ${jsonEncode(priceCurrency)}';
+        _controller.runJavaScript(
+          'updatePriceInUI(${jsonEncode(cardId)}, $value, '
+          '${jsonEncode(language)}, ${jsonEncode(game)}, '
+          '${jsonEncode(variantId)}, ${jsonEncode(finish)}$sourceArgs)',
         );
       }
 
+      final isKorean = language == 'ko' || source == 'ptcg-kr';
+      double price = 0.0;
+      if (!isKorean && source != 'ptcg-chs') {
+        if (game == 'mtg') {
+          price = await _priceService.getMtgPrice(
+            cardName,
+            finish: finish,
+            cardId: cardId,
+          );
+        } else {
+          // Always query TCGdex for Pokemon because its Cardmarket pricing is
+          // the primary source. PriceCharting remains a last-resort fallback.
+          price = await _priceService.getPokemonPrice(
+            cardId,
+            language: language,
+            variantId: variantId.isEmpty ? null : variantId,
+            finish: finish.isEmpty ? null : finish,
+          );
+        }
+      }
+
       if (price > 0) {
-        _controller.runJavaScript(
-          'updatePriceInUI(${jsonEncode(cardId)}, $price, '
-          '${jsonEncode(language)}, ${jsonEncode(game)}, '
-          '${jsonEncode(variantId)}, ${jsonEncode(finish)})',
-        );
+        sendPrice(price);
         return true;
+      }
+
+      // Korean cards are not indexed by Cardmarket/TCGplayer directly. Their
+      // set codes and card numbers usually match the Japanese TCGdex printing,
+      // which does have a Cardmarket market price.
+      if (isKorean) {
+        final localNumber = number.split('/').first.trim();
+        if (setId.trim().isNotEmpty && localNumber.isNotEmpty) {
+          price = await _priceService.getPokemonPrice(
+            '${setId.trim()}-$localNumber',
+            language: 'ja',
+          );
+          if (price > 0) {
+            sendPrice(price, priceSource: 'cardmarket', priceCurrency: 'EUR');
+            return true;
+          }
+        }
+      }
+
+      // TCGdex sometimes has a card record with an empty pricing object (for
+      // example Dragon Majesty's Blaine's Last Stand). TCGCSV mirrors the
+      // TCGplayer market prices in USD and fills that gap for English cards.
+      if (language == 'en' &&
+          (game == 'pokemon' || game.isEmpty) &&
+          cardName.trim().isNotEmpty &&
+          set.trim().isNotEmpty) {
+        final csvPrice = await _tcgCsvPriceService.getPrice(
+          game: 'pokemon',
+          setName: set,
+          cardName: cardName,
+          number: number,
+          finish: finish,
+        );
+        final fallbackPrice = (csvPrice?['price'] as num?)?.toDouble() ?? 0;
+        if (csvPrice != null && fallbackPrice > 0) {
+          sendPrice(
+            fallbackPrice,
+            priceSource: (csvPrice['source'] ?? 'tcgplayer').toString(),
+            priceCurrency: (csvPrice['currency'] ?? 'USD').toString(),
+          );
+          return true;
+        }
       }
 
       // A missing standard price is exactly where PriceCharting helps most.

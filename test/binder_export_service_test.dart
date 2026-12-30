@@ -58,9 +58,7 @@ void main() {
     expect(file.existsSync(), isTrue);
     expect(bytes.length, greaterThan(1000));
     expect(raw.startsWith('%PDF-'), isTrue);
-    expect(RegExp(r'/Type\s*/Page\b').allMatches(raw).length,
-        equals(2));
+    expect(RegExp(r'/Type\s*/Page\b').allMatches(raw).length, equals(2));
     expect(progress.last, equals(13));
   });
-
 }

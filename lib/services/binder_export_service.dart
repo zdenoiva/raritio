@@ -108,12 +108,7 @@ class BinderExportService {
             ),
           );
         } else {
-          cells.add(
-            pw.SizedBox(
-              width: _cellWidth,
-              height: _cellHeight,
-            ),
-          );
+          cells.add(pw.SizedBox(width: _cellWidth, height: _cellHeight));
         }
         if (i % _columns != _columns - 1) {
           cells.add(pw.SizedBox(width: _gapX));
@@ -242,10 +237,7 @@ class BinderExportService {
     );
   }
 
-  pw.Widget _cardCell(
-    Map<String, dynamic> card,
-    Uint8List? imageBytes,
-  ) {
+  pw.Widget _cardCell(Map<String, dynamic> card, Uint8List? imageBytes) {
     final number = _safeText((card['number'] ?? '').toString());
     final rawName = _safeText((card['name'] ?? '').toString());
     final name = rawName.isNotEmpty

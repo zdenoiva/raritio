@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.28",
+    "date": "2026-12-30",
+    "changes": [
+      "Chýbajúce ceny z CSV: kórejské karty (napr. SV6a) už dostanú cenu cez zodpovedajúci japonský TCGdex print (Cardmarket, EUR). Pre anglické karty, ktorým TCGdex neuvádza cenu (napr. Blaine’s Last Stand z Dragon Majesty), je pridaný záložný zdroj TCGCSV (TCGplayer, USD, prepočet na EUR). Karty z Pokémon TCG Pocket (Genetic Apex, Mega Rising) a čínske súpravy CSV5C/CSV8C zostávajú bez ceny, pretože ich Cardmarket ani TCGplayer nepredáva/neindexuje.",
+      "Tlačidlo „Nahor“: pri scrollovaní v zozname kariet sa v strede nad spodnou navigáciou zobrazí polopriehľadné tlačidlo v farbe aktuálnej témy; klik vráti na začiatok (so smooth scrollom, pri redukovanom pohybe skokom).",
+      "Štart bez bliknutia prázdneho balíka: kým Flutter nenačíta uložený stav, zobrazuje sa spinner „Načítavam karty…“; prázdny stav „Žiadne karty“ sa ukáže až po načítaní (alebo keď je balík naozaj prázdny). Hlavička a ovládacie prvky tiež čakajú na načítanie.",
+      "Testy: 135 Flutter testov, flutter analyze bez chýb (42 pôvodných info lintov); browserový test overil načítavanie, skrytie prázdneho stavu, tlačidlo Nahor, zoradenie zero-price kariet na začiatok refresh fronty a zdroj/cenu zo záložného zdroja."
+    ]
+  },
+  {
     "version": "0.9.27",
     "date": "2026-12-30",
     "changes": [
