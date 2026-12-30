@@ -2881,7 +2881,7 @@
             border-radius: 999px;
             letter-spacing: 0.2px;
             white-space: nowrap;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
         }
 
         .badge-game {
@@ -3741,7 +3741,7 @@
             background: var(--surface-light);
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
             transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-            transition: transform 0.06s linear;
+            transition: none;
             transform-style: preserve-3d;
         }
 
@@ -3791,11 +3791,11 @@
         .holo-card.fx-holo::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(99,179,237,.28), transparent 68%); }
 
         /* REVERSE HOLO */
-        .holo-card.fx-reverse .holo-shine { opacity: 1; background: linear-gradient(120deg, transparent 6%, rgba(186,245,255,.62) 22%, rgba(255,255,255,.82) 36%, rgba(255,160,255,.46) 48%, rgba(120,255,230,.54) 60%, rgba(125,211,252,.46) 72%, transparent 90%); background-size: 200% 200%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); -webkit-mask: radial-gradient(ellipse 59% 53% at 50% 47%, transparent 61%, #000 79%); mask: radial-gradient(ellipse 59% 53% at 50% 47%, transparent 61%, #000 79%); }
-        .holo-card.fx-reverse .holo-grain { opacity: 1; mix-blend-mode: screen; background: repeating-linear-gradient(60deg, rgba(255,255,255,.34) 0 1px, transparent 1px 4px), repeating-linear-gradient(-60deg, rgba(196,246,255,.3) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgba(255,160,255,.18) 0 1px, transparent 1px 5px); -webkit-mask: radial-gradient(ellipse 60% 54% at 50% 47%, transparent 63%, #000 81%); mask: radial-gradient(ellipse 60% 54% at 50% 47%, transparent 63%, #000 81%); }
-        .holo-card.fx-reverse .holo-rim { opacity: 1; box-shadow: inset 0 0 0 2px rgba(207,250,254,.58), inset 0 0 28px rgba(56,189,248,.34), 0 0 20px rgba(56,189,248,.3); }
-        .holo-card.fx-reverse .holo-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; background: conic-gradient(from calc(var(--mx,50)*3.6deg), rgba(125,211,252,0), rgba(186,230,253,.95) 18%, rgba(255,255,255,.9) 30%, rgba(244,114,182,.65) 44%, rgba(94,234,212,.8) 60%, rgba(125,211,252,0) 82%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 6px rgba(125,211,252,.6)); }
-        .holo-card.fx-reverse::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(125,211,252,.36), transparent 68%); }
+        .holo-card.fx-reverse .holo-shine { opacity: .86; background: linear-gradient(118deg, transparent 14%, rgba(90,210,255,.34) 32%, rgba(255,255,255,.66) 45%, rgba(255,105,225,.36) 56%, rgba(255,224,130,.28) 65%, transparent 82%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
+        .holo-card.fx-reverse .holo-grain { opacity: .52; mix-blend-mode: overlay; background: repeating-linear-gradient(60deg, rgba(255,255,255,.24) 0 1px, transparent 1px 4px), repeating-linear-gradient(-60deg, rgba(140,235,255,.22) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgba(255,160,255,.12) 0 1px, transparent 1px 5px); -webkit-mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 58%, #000 80%); mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 58%, #000 80%); }
+        .holo-card.fx-reverse .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(207,250,254,.44), inset 0 0 18px rgba(56,189,248,.18); }
+        .holo-card.fx-reverse .holo-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: conic-gradient(from calc(var(--mx,50)*3.6deg), rgba(125,211,252,0), rgba(186,230,253,.78) 20%, rgba(255,255,255,.7) 32%, rgba(244,114,182,.46) 46%, rgba(94,234,212,.58) 62%, rgba(125,211,252,0) 84%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 4px rgba(125,211,252,.38)); }
+        .holo-card.fx-reverse::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(125,211,252,.26), transparent 68%); }
 
         /* POKE BALL REVERSE */
         .holo-card.fx-pokeball .holo-shine { opacity: .9; background: linear-gradient(118deg, transparent 16%, rgba(255,90,110,.34) 32%, rgba(255,255,255,.56) 45%, rgba(255,90,110,.3) 58%, transparent 82%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); -webkit-mask: radial-gradient(ellipse 57% 51% at 50% 47%, transparent 71%, #000 87%); mask: radial-gradient(ellipse 57% 51% at 50% 47%, transparent 71%, #000 87%); }
@@ -3956,7 +3956,7 @@
             .holo-card .holo-shine,
             .holo-card .holo-grain,
             .holo-card .holo-stars,
-            .holo-card .holo-rim,
+            .holo-card .holo-rim {
                 animation: none !important;
             }
             .holo-card-inner {
@@ -4028,9 +4028,8 @@
             --focus-ring: rgba(227, 53, 13, 0.24);
             --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffcb05' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
             background:
-                radial-gradient(circle at 14% 0%, rgba(227, 53, 13, 0.25), transparent 36%),
-                radial-gradient(circle at 90% 4%, rgba(255, 203, 5, 0.14), transparent 34%),
-                repeating-linear-gradient(118deg, transparent 0 28px, rgba(255, 203, 5, 0.028) 28px 30px),
+                radial-gradient(circle at 14% 0%, rgba(227, 53, 13, 0.22), transparent 38%),
+                radial-gradient(circle at 90% 4%, rgba(255, 203, 5, 0.12), transparent 36%),
                 linear-gradient(180deg, #0b1220, #101b31 70%, #0b1220);
         }
 
@@ -4091,10 +4090,8 @@
             --focus-ring: rgba(125, 211, 252, 0.22);
             --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9fbff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
             background:
-                radial-gradient(circle at 8% 4%, rgba(125, 211, 252, 0.2), transparent 32%),
-                radial-gradient(circle at 92% 2%, rgba(192, 132, 252, 0.2), transparent 34%),
-                radial-gradient(circle at 55% 48%, rgba(244, 114, 182, 0.09), transparent 38%),
-                radial-gradient(circle at 12% 86%, rgba(94, 234, 212, 0.1), transparent 34%),
+                radial-gradient(circle at 12% 2%, rgba(125, 211, 252, 0.18), transparent 40%),
+                radial-gradient(circle at 90% 6%, rgba(192, 132, 252, 0.16), transparent 42%),
                 linear-gradient(180deg, #0a0e15, #101827 56%, #0a0e15);
         }
 
@@ -4141,7 +4138,7 @@
             background:
                 linear-gradient(var(--surface), var(--surface)) padding-box,
                 linear-gradient(135deg, #c9a227, #6d4a1d 30%, #e8c967 52%, #5a3b16 72%, #c9a227) border-box;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.32);
         }
 
         body[data-theme="poke"] .card-item {
@@ -4163,18 +4160,6 @@
                 linear-gradient(135deg, #d8b44a, #6d4a1d 22%, #e8c967 45%, #5a3b16 64%, #c9a227 84%, #7a5622) border-box;
         }
 
-        body[data-theme="poke"] .card-item::before,
-        body[data-theme="magic"] .card-item::before,
-        body[data-theme="stone"] .card-item::before {
-            content: '';
-            position: absolute;
-            inset: 4px;
-            border-radius: calc(var(--radius) - 4px);
-            border: 1px solid rgba(201, 162, 39, 0.28);
-            pointer-events: none;
-            z-index: 2;
-        }
-
         body[data-theme="poke"] .card-item::before { border-color: rgba(255, 203, 5, 0.25); }
         body[data-theme="stone"] .card-item::before { border-color: rgba(45, 212, 191, 0.38); }
 
@@ -4193,7 +4178,7 @@
 
         body[data-theme="poke"] .card-info {
             padding: 9px 5px 7px;
-            background: linear-gradient(180deg, rgba(19, 28, 46, 0.96), rgba(11, 18, 32, 0.98));
+            background: #111b2f;
         }
         body[data-theme="magic"] .card-info { background: linear-gradient(180deg, rgba(8, 31, 44, 0.98), rgba(6, 23, 36, 1)); }
         body[data-theme="stone"] .card-info {
@@ -4323,7 +4308,7 @@
         body[data-theme="poke"] .card-item.rarity-ultra {
             background: linear-gradient(var(--surface), var(--surface)) padding-box,
                 linear-gradient(135deg, #e3350d, #ffcb05 48%, #e3350d) border-box;
-            box-shadow: 0 0 14px rgba(255, 203, 5, 0.2), 0 8px 20px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 0 9px rgba(255, 203, 5, 0.2), 0 3px 8px rgba(0, 0, 0, 0.3);
         }
         body[data-theme="poke"] .card-item.rarity-illustration,
         body[data-theme="poke"] .card-item.rarity-secret {
@@ -4469,23 +4454,9 @@
         }
 
         body[data-theme="glass"] .card-item {
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            background:
-                linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.045));
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.4),
-                inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-                0 10px 28px rgba(0, 0, 0, 0.32);
-        }
-
-        body[data-theme="glass"] .card-item::before {
-            content: '';
-            position: absolute;
-            inset: 3px;
-            border-radius: calc(var(--radius) - 3px);
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            pointer-events: none;
-            z-index: 2;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04)), #0e1624;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 10px rgba(0, 0, 0, 0.28);
         }
 
         body[data-theme="glass"] .card-image-wrap {
@@ -4494,7 +4465,7 @@
         }
 
         body[data-theme="glass"] .card-info {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
+            background: rgba(255, 255, 255, 0.055);
         }
 
         body[data-theme="glass"] .card-name {
@@ -4503,49 +4474,26 @@
             width: calc(100% - 4px);
             box-sizing: border-box;
             border-radius: 8px;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.075));
-            border: 1px solid rgba(255, 255, 255, 0.38);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.45),
-                0 4px 12px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.07));
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
             color: #ffffff;
-            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.32);
+            text-shadow: none;
         }
 
         body[data-theme="glass"] .card-set { color: rgba(226, 240, 255, 0.72); }
         body[data-theme="glass"] .card-price { color: #d9fbff; }
 
-        body[data-theme="glass"] .card-item.rarity-common {
-            border-color: rgba(226, 232, 240, 0.55);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 22px rgba(0, 0, 0, 0.28);
-        }
-        body[data-theme="glass"] .card-item.rarity-uncommon {
-            border-color: rgba(94, 234, 212, 0.72);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 18px rgba(45, 212, 191, 0.16), 0 8px 22px rgba(0, 0, 0, 0.28);
-        }
-        body[data-theme="glass"] .card-item.rarity-rare {
-            border-color: rgba(96, 165, 250, 0.78);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 20px rgba(96, 165, 250, 0.18), 0 8px 22px rgba(0, 0, 0, 0.28);
-        }
-        body[data-theme="glass"] .card-item.rarity-holo {
-            border-color: rgba(240, 171, 252, 0.78);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 22px rgba(240, 171, 252, 0.2), 0 8px 22px rgba(0, 0, 0, 0.28);
-        }
+        body[data-theme="glass"] .card-item.rarity-common { border-color: rgba(226, 232, 240, 0.55); }
+        body[data-theme="glass"] .card-item.rarity-uncommon { border-color: rgba(94, 234, 212, 0.72); }
+        body[data-theme="glass"] .card-item.rarity-rare { border-color: rgba(96, 165, 250, 0.78); }
+        body[data-theme="glass"] .card-item.rarity-holo { border-color: rgba(240, 171, 252, 0.78); }
         body[data-theme="glass"] .card-item.rarity-ultra,
         body[data-theme="glass"] .card-item.rarity-mythic,
-        body[data-theme="glass"] .card-item.rarity-legendary {
-            border-color: rgba(251, 191, 36, 0.78);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 0 24px rgba(251, 191, 36, 0.2), 0 8px 22px rgba(0, 0, 0, 0.3);
-        }
-        body[data-theme="glass"] .card-item.rarity-promo {
-            border-color: rgba(251, 113, 133, 0.78);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 20px rgba(251, 113, 133, 0.18), 0 8px 22px rgba(0, 0, 0, 0.28);
-        }
+        body[data-theme="glass"] .card-item.rarity-legendary { border-color: rgba(251, 191, 36, 0.78); }
+        body[data-theme="glass"] .card-item.rarity-promo { border-color: rgba(251, 113, 133, 0.78); }
         body[data-theme="glass"] .card-item.rarity-illustration,
-        body[data-theme="glass"] .card-item.rarity-secret {
-            border-color: rgba(240, 171, 252, 0.72);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 20px rgba(192, 132, 252, 0.15), 0 8px 22px rgba(0, 0, 0, 0.28);
-        }
+        body[data-theme="glass"] .card-item.rarity-secret { border-color: rgba(240, 171, 252, 0.72); }
 
         body[data-theme="glass"] .card-item.rarity-illustration .card-name,
         body[data-theme="glass"] .card-item.rarity-secret .card-name {
@@ -4754,10 +4702,7 @@
             background:
                 linear-gradient(145deg, rgba(96, 165, 250, 0.2), rgba(240, 171, 252, 0.08)) padding-box,
                 linear-gradient(135deg, #60a5fa, #a78bfa 38%, #f0abfc 64%, #60a5fa) border-box;
-            box-shadow:
-                0 0 0 1px rgba(96, 165, 250, 0.24),
-                0 0 26px rgba(139, 92, 246, 0.32),
-                0 0 58px rgba(240, 171, 252, 0.16);
+            box-shadow: 0 0 14px rgba(139, 92, 246, 0.32);
         }
 
         body[data-theme="classic"] .card-item.glow .card-name { color: #eef2ff; }
@@ -4767,10 +4712,7 @@
             background:
                 linear-gradient(145deg, rgba(255, 203, 5, 0.2), rgba(227, 53, 13, 0.08)) padding-box,
                 linear-gradient(135deg, #ffcb05, #e3350d 48%, #ffcb05) border-box;
-            box-shadow:
-                0 0 0 2px rgba(255, 203, 5, 0.55),
-                0 0 26px rgba(227, 53, 13, 0.4),
-                0 0 52px rgba(255, 203, 5, 0.2);
+            box-shadow: 0 0 14px rgba(255, 203, 5, 0.32);
         }
 
         body[data-theme="poke"] .card-item.glow::after {
@@ -4794,10 +4736,7 @@
             background:
                 linear-gradient(145deg, rgba(232, 201, 103, 0.2), rgba(45, 212, 191, 0.08)) padding-box,
                 linear-gradient(135deg, #e8c967, #2dd4bf 50%, #c9a227) border-box;
-            box-shadow:
-                0 0 0 2px rgba(232, 201, 103, 0.55),
-                0 0 26px rgba(45, 212, 191, 0.34),
-                0 0 54px rgba(201, 162, 39, 0.2);
+            box-shadow: 0 0 14px rgba(45, 212, 191, 0.28);
         }
 
         body[data-theme="magic"] .card-item.glow::after {
@@ -4824,10 +4763,7 @@
             background:
                 linear-gradient(145deg, rgba(255, 224, 138, 0.2), rgba(120, 83, 45, 0.12)) padding-box,
                 linear-gradient(135deg, #d8b44a, #6d4a1d 20%, #ffe08a 44%, #7a5622 68%, #e8c967) border-box;
-            box-shadow:
-                0 0 0 2px rgba(232, 201, 103, 0.48),
-                0 0 28px rgba(201, 162, 39, 0.36),
-                0 0 58px rgba(120, 83, 45, 0.24);
+            box-shadow: 0 0 14px rgba(201, 162, 39, 0.3);
         }
 
         body[data-theme="stone"] .card-item.glow .card-name {
@@ -4896,12 +4832,9 @@
         body[data-theme="glass"] .card-item.glow {
             border: 2px solid transparent;
             background:
-                linear-gradient(145deg, rgba(240, 171, 252, 0.18), rgba(125, 211, 252, 0.1)) padding-box,
+                linear-gradient(145deg, rgba(240, 171, 252, 0.16), rgba(125, 211, 252, 0.08)) padding-box,
                 conic-gradient(from 130deg, #7dd3fc, #c084fc, #f0abfc, #fbbf24, #5eead4, #7dd3fc) border-box;
-            box-shadow:
-                0 0 0 2px rgba(255, 255, 255, 0.42),
-                0 0 30px rgba(125, 211, 252, 0.34),
-                0 0 64px rgba(192, 132, 252, 0.24);
+            box-shadow: 0 0 14px rgba(125, 211, 252, 0.3);
         }
 
         body[data-theme="glass"] .holo-card.glow {
@@ -4947,10 +4880,11 @@
         body[data-theme="stone"] .card-item.glow .card-set { color: #f2d995; }
         body[data-theme="stone"] .card-item.glow .card-price { color: #ffe08a; }
 
-        body[data-theme="poke"] .card-item.glow::after,
-        body[data-theme="magic"] .card-item.glow::after,
-        body[data-theme="stone"] .card-item.glow::after {
-            will-change: transform, opacity;
+        body.is-scrolling .card-item,
+        body.is-scrolling .card-item.glow,
+        body.is-scrolling .card-item.glow::after {
+            animation-play-state: paused !important;
+            transition: none !important;
         }
 
         body[data-theme="glass"] .glow-caption { color: #d9fbff; }
@@ -6587,7 +6521,7 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.19</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.20</span></p>
         </div>
     </div>
 

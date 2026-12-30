@@ -1,6 +1,17 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.20",
+    "date": "2026-12-30",
+    "changes": [
+      "Oprava rozloženia nastavení: chýbajúca zátvorka v CSS spôsobila, že sa témy v Nastaveniach zobrazovali v jednom stĺpci. Obnovené pôvodné dvojstĺpcové usporiadanie (Klasika | Poke, Magic | Stone, Glass na celú šírku) a poradie tém. Z popisu Glass odstránená zmienka o iPhone („Priesvitný sklenený vzhľad“).",
+      "Plynulejšie skrolovanie pri veľa kartách: zjednodušené pozadia tém Glass a Poke, znížený počet a veľkosť tieňov na kartách, odstránené prekryvné pseudo-vrstvy a zbytočné will-change na kartách. Glass karty majú kompaktnejší nepriehľadný základ a počas aktívneho skrolovania sa pozastavia dekoratívne animácie kariet.",
+      "Oprava skákania karty v detaile: natáčanie už nepoužíva Eulerove uhly beta/gamma (ktoré pri kolmo držanom mobile trpia gimbal lockom), ale relatívnu orientáciu cez kvaternióny. Pridaná mŕtva zóna proti chveniu ruky a plynulé vyhladzovanie cez requestAnimationFrame; odstránený CSS transform transition, ktorý spôsoboval oneskorené/trhavé prechody.",
+      "Reverse Holo jemnejší: hlavný holografický lesk je opäť cez celú kartu ako pri Holo (aby neprekážal pri čítaní karty) a jemná geometrická štruktúra zostala len po krajoch, stlmená a bez výrazného bieleho rámu.",
+      "Testy: 128 Flutter testov; browserové overenie obnoveného gridu tém, mapovania efektov aj stability náklonu pri beta=90°."
+    ]
+  },
+  {
     "version": "0.9.19",
     "date": "2026-12-29",
     "changes": [

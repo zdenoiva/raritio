@@ -33,7 +33,7 @@ const THEMES = [
     { id: 'poke', label: 'Poke', hint: 'Trainer energia', colors: ['#0b1220', '#e3350d', '#ffcb05'] },
     { id: 'magic', label: 'Magic', hint: 'MTG card back', colors: ['#061724', '#c9a227', '#2dd4bf'] },
     { id: 'stone', label: 'Stone', hint: 'Hearthstone rám', colors: ['#16120f', '#c9a227', '#7c4a1c'] },
-    { id: 'glass', label: 'Glass', hint: 'Priesvitný iPhone vzhľad', colors: ['#0a0e15', '#7dd3fc', '#c084fc'] },
+    { id: 'glass', label: 'Glass', hint: 'Priesvitný sklenený vzhľad', colors: ['#0a0e15', '#7dd3fc', '#c084fc'] },
 ];
 
 function createDefaultState() {
@@ -98,9 +98,12 @@ let autoBackupRequested = false;
 const priceChartingRequests = new Set();
 let holoTiltBound = false;
 let holoTiltFrame = null;
-let holoTiltBase = { beta: null, gamma: null };
+let holoTiltBase = { beta: null, gamma: null, quat: null };
 let holoLastOrientation = { beta: 0, gamma: 0, known: false, at: 0 };
 let holoCalibrating = false;
+let holoTiltTarget = { rx: 0, ry: 0, mx: 50, my: 50 };
+let holoTiltCurrent = { rx: 0, ry: 0, mx: 50, my: 50 };
+let binderScrollTimer = null;
 let lastBinderLikesAt = {};
 let lastScanTargetName = null;
 let lastBinderLikesSignature = {};
@@ -1253,6 +1256,19 @@ function openSharedBinderFromPicker(sharedId) {
 document.addEventListener('visibilitychange', () => {
     document.body.classList.toggle('app-hidden', document.hidden === true);
 });
+
+// Mark active binder scrolling so expensive per-card animations pause and
+// scrolling stays smooth even with many cards.
+window.addEventListener('scroll', () => {
+    if (!document.body.classList.contains('is-scrolling')) {
+        document.body.classList.add('is-scrolling');
+    }
+    if (binderScrollTimer) clearTimeout(binderScrollTimer);
+    binderScrollTimer = setTimeout(() => {
+        document.body.classList.remove('is-scrolling');
+        binderScrollTimer = null;
+    }, 140);
+}, { passive: true });
 
 function normalizeCard(card) {
     const price = Number(card.currentPrice ?? card.price ?? 0);
@@ -5754,7 +5770,53 @@ function handlePriceChartingError(cardId, language = null, game = null) {
     }
 }
 
-function applyHoloTilt(rotateX, rotateY, shineX, shineY) {
+const HOLO_DEG_TO_RAD = Math.PI / 180;
+const HOLO_RAD_TO_DEG = 180 / Math.PI;
+
+function holoQuatMultiply(a, b) {
+    const aw = a[0], ax = a[1], ay = a[2], az = a[3];
+    const bw = b[0], bx = b[1], by = b[2], bz = b[3];
+    return [
+        aw * bw - ax * bx - ay * by - az * bz,
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw
+    ];
+}
+
+function holoQuatConjugate(q) {
+    return [q[0], -q[1], -q[2], -q[3]];
+}
+
+// W3C device orientation (Z-X'-Y'') as a quaternion. Quaternions avoid the
+// Euler gimbal-lock jumps that happen when the phone is held vertically
+// (beta around 90 degrees).
+function holoOrientationQuaternion(alpha, beta, gamma) {
+    const a = alpha * HOLO_DEG_TO_RAD * 0.5;
+    const b = beta * HOLO_DEG_TO_RAD * 0.5;
+    const g = gamma * HOLO_DEG_TO_RAD * 0.5;
+    const qz = [Math.cos(a), 0, 0, Math.sin(a)];
+    const qx = [Math.cos(b), Math.sin(b), 0, 0];
+    const qy = [Math.cos(g), 0, Math.sin(g), 0];
+    return holoQuatMultiply(holoQuatMultiply(qz, qx), qy);
+}
+
+function holoRelativeTiltDegrees(baseQuat, currentQuat) {
+    let [w, x, y, z] = holoQuatMultiply(holoQuatConjugate(baseQuat), currentQuat);
+    if (w < 0) {
+        w = -w;
+        x = -x;
+        y = -y;
+        z = -z;
+    }
+    const sinHalf = Math.hypot(x, y, z);
+    if (sinHalf < 1e-6) return { x: 0, y: 0, z: 0 };
+    const angle = 2 * Math.atan2(sinHalf, w);
+    const scale = angle / sinHalf * HOLO_RAD_TO_DEG;
+    return { x: x * scale, y: y * scale, z: z * scale };
+}
+
+function writeHoloTilt(rotateX, rotateY, shineX, shineY) {
     const card = document.querySelector('#card-detail-content .holo-card');
     if (!card) return;
     card.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`);
@@ -5765,43 +5827,91 @@ function applyHoloTilt(rotateX, rotateY, shineX, shineY) {
     card.style.setProperty('--my', shineY.toFixed(1));
 }
 
+function applyHoloTilt(rotateX, rotateY, shineX, shineY) {
+    if (holoTiltFrame) {
+        cancelAnimationFrame(holoTiltFrame);
+        holoTiltFrame = null;
+    }
+    holoTiltTarget = { rx: rotateX, ry: rotateY, mx: shineX, my: shineY };
+    holoTiltCurrent = { rx: rotateX, ry: rotateY, mx: shineX, my: shineY };
+    writeHoloTilt(rotateX, rotateY, shineX, shineY);
+}
+
+// Low-pass filtered, frame-synced tilt updates: sensor noise and tiny hand
+// tremors no longer make the card jump around.
+function queueHoloTilt(rotateX, rotateY, shineX, shineY) {
+    holoTiltTarget = { rx: rotateX, ry: rotateY, mx: shineX, my: shineY };
+    if (holoTiltFrame) return;
+    const step = () => {
+        const t = holoTiltTarget;
+        const c = holoTiltCurrent;
+        const k = 0.22;
+        c.rx += (t.rx - c.rx) * k;
+        c.ry += (t.ry - c.ry) * k;
+        c.mx += (t.mx - c.mx) * k;
+        c.my += (t.my - c.my) * k;
+        const settled = Math.abs(t.rx - c.rx) < 0.04 &&
+            Math.abs(t.ry - c.ry) < 0.04 &&
+            Math.abs(t.mx - c.mx) < 0.06 &&
+            Math.abs(t.my - c.my) < 0.06;
+        if (settled) {
+            c.rx = t.rx;
+            c.ry = t.ry;
+            c.mx = t.mx;
+            c.my = t.my;
+            holoTiltFrame = null;
+            writeHoloTilt(c.rx, c.ry, c.mx, c.my);
+            return;
+        }
+        writeHoloTilt(c.rx, c.ry, c.mx, c.my);
+        holoTiltFrame = requestAnimationFrame(step);
+    };
+    holoTiltFrame = requestAnimationFrame(step);
+}
+
 function ensureHoloOrientationListener() {
     if (holoTiltBound) return;
     holoTiltBound = true;
     window.addEventListener('deviceorientation', event => {
-        const beta = Number(event.beta) || 0;
+        if (event.beta === null || event.beta === undefined) return;
+        const beta = Number(event.beta);
         const gamma = Number(event.gamma) || 0;
+        const alpha = Number(event.alpha) || 0;
+        if (!Number.isFinite(beta)) return;
         holoLastOrientation = { beta, gamma, known: true, at: Date.now() };
 
         if (!state.settings.holoEffect) return;
         const modal = document.getElementById('card-modal');
         if (!modal || !modal.classList.contains('active')) return;
 
+        const currentQuat = holoOrientationQuaternion(alpha, beta, gamma);
         // Always calibrate to the phone's current pose on the first event
         // after opening the detail. When lying down or holding the phone at
         // an angle the card therefore starts straight, and only movement
         // relative to that pose tilts it.
-        if (holoCalibrating || holoTiltBase.beta === null || holoTiltBase.gamma === null) {
-            holoTiltBase = { beta, gamma };
+        if (holoCalibrating || !holoTiltBase.quat) {
+            holoTiltBase = { beta, gamma, quat: currentQuat };
             holoCalibrating = false;
             applyHoloTilt(0, 0, 50, 50);
             return;
         }
 
-        const relativeBeta = beta - holoTiltBase.beta;
-        const relativeGamma = gamma - holoTiltBase.gamma;
-        // The card follows the phone in the opposite direction to the
-        // previous version. The highlight keeps its original response.
-        const rotateX = Math.max(-26, Math.min(26, relativeBeta / 3.1));
-        const rotateY = Math.max(-30, Math.min(30, -relativeGamma / 2.9));
-        const shineX = Math.max(0, Math.min(100, 50 + relativeGamma * 2.8));
-        const shineY = Math.max(0, Math.min(100, 50 + relativeBeta * 2.4));
-        if (holoTiltFrame) {
-            cancelAnimationFrame(holoTiltFrame);
-            holoTiltFrame = null;
-        }
-        // Apply directly: orientation events already arrive at display rate.
-        applyHoloTilt(rotateX, rotateY, shineX, shineY);
+        const relative = holoRelativeTiltDegrees(holoTiltBase.quat, currentQuat);
+        // Small dead zone suppresses hand tremor while keeping larger tilts
+        // responsive, even when the phone is upright (the old Euler values
+        // jumped at that angle).
+        const deadZone = 0.8;
+        const effX = Math.abs(relative.x) < deadZone
+            ? 0
+            : relative.x - Math.sign(relative.x) * deadZone;
+        const effY = Math.abs(relative.y) < deadZone
+            ? 0
+            : relative.y - Math.sign(relative.y) * deadZone;
+        const rotateX = Math.max(-22, Math.min(22, effX / 3.2));
+        const rotateY = Math.max(-26, Math.min(26, -effY / 3.1));
+        const shineX = Math.max(0, Math.min(100, 50 + effY * 2.3));
+        const shineY = Math.max(0, Math.min(100, 50 + effX * 2.0));
+        queueHoloTilt(rotateX, rotateY, shineX, shineY);
     }, true);
 }
 
@@ -5814,13 +5924,13 @@ function beginHoloTilt() {
     // Recalibrate on the first orientation event of this opening instead of
     // reusing an old pose from a previous detail view.
     holoCalibrating = true;
-    holoTiltBase = { beta: null, gamma: null };
+    holoTiltBase = { beta: null, gamma: null, quat: null };
     applyHoloTilt(0, 0, 50, 50);
 }
 
 function resetHoloTilt() {
     holoCalibrating = false;
-    applyHoloTilt(0, 0, 50, 50);
+    queueHoloTilt(0, 0, 50, 50);
 }
 
 function attachHoloTilt() {
@@ -5837,7 +5947,7 @@ function attachHoloTilt() {
         const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
         const rotateY = (x - 0.5) * 42;
         const rotateX = (0.5 - y) * 36;
-        applyHoloTilt(rotateX, rotateY, x * 100, y * 100);
+        queueHoloTilt(rotateX, rotateY, x * 100, y * 100);
     }, { passive: true });
     card.addEventListener('pointerleave', resetHoloTilt);
 }
