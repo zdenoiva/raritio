@@ -73,8 +73,8 @@ class MainActivity : FlutterActivity() {
             if (call.method == "openUrl") {
                 val url = call.argument<String>("url")
                 val uri = url?.let { Uri.parse(it) }
-                if (uri == null || (uri.scheme != "http" && uri.scheme != "https")) {
-                    result.error("ARG_ERROR", "A valid http(s) URL is required", null)
+                if (uri == null || uri.scheme != "https" || uri.host.isNullOrBlank()) {
+                    result.error("ARG_ERROR", "A valid https URL is required", null)
                     return@setMethodCallHandler
                 }
                 try {

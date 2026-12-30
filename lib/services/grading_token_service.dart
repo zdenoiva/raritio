@@ -2,28 +2,24 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Ximilar (Card Grader) API token.
 ///
-/// The token can be supplied by the release build (`--dart-define`) or saved
-/// from the app settings. The free Ximilar plan includes 1,000 credits/month;
-/// one full front+back grading costs 100 credits, i.e. ten free gradings.
+/// The token is stored only on this device in Android Keystore-backed secure
+/// storage and is never baked into the APK from a build secret. It is included
+/// in PIN-encrypted backups so grading can be restored on a new device.
 class GradingTokenService {
   static const String _storageKey = 'ximilar_card_grader_token';
-  static const String buildToken = String.fromEnvironment(
-    'XIMILAR_API_TOKEN',
-    defaultValue: '',
-  );
 
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  GradingTokenService({FlutterSecureStorage? storage})
+    : _storage = storage ?? const FlutterSecureStorage();
 
-  bool get hasBuildToken => buildToken.trim().isNotEmpty;
+  final FlutterSecureStorage _storage;
 
   Future<String> getToken() async {
     try {
-      final stored = (await _storage.read(key: _storageKey))?.trim() ?? '';
-      if (stored.isNotEmpty) return stored;
+      return (await _storage.read(key: _storageKey))?.trim() ?? '';
     } catch (_) {
       // Secure storage may be unavailable on a freshly reset device.
+      return '';
     }
-    return buildToken.trim();
   }
 
   Future<bool> isConfigured() async {

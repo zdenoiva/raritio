@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' hide appBuildNumber;
 import 'package:http/http.dart' as http;
+import 'package:cryptography/cryptography.dart' show SecretKey;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,6 +22,8 @@ import 'package:raritio/screens/external_browser_screen.dart';
 import 'package:raritio/screens/notifications_screen.dart';
 import 'package:raritio/screens/shared_binder_detail_screen.dart';
 import 'package:raritio/screens/shared_binders_screen.dart';
+import 'package:raritio/services/app_pin_service.dart';
+import 'package:raritio/services/app_security_controller.dart';
 import 'package:raritio/services/backup_crypto_service.dart';
 import 'package:raritio/services/binder_export_service.dart';
 import 'package:raritio/services/bridge_service.dart';
@@ -43,6 +46,9 @@ import 'package:raritio/utils/notification_text.dart';
 import 'package:raritio/utils/card_match.dart';
 import 'package:raritio/utils/url_guard.dart';
 import 'package:raritio/screens/receive_binder_screen.dart';
+import 'package:raritio/theme/app_theme_palette.dart';
+import 'package:raritio/widgets/app_lock_screen.dart';
+import 'package:raritio/widgets/pin_dialogs.dart';
 import 'package:raritio/widgets/send_binder_sheet.dart';
 import 'package:raritio/widgets/share_binder_sheet.dart';
 
@@ -61,8 +67,55 @@ Future<void> main() async {
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.anonKey,
   );
-  runApp(
-    MaterialApp(
+  final security = AppLockController(AppPinService());
+  await security.initialize();
+  try {
+    final initialState = await StateService().loadState();
+    final theme = initialState?['settings']?['theme'];
+    if (theme is String && theme.trim().isNotEmpty) {
+      security.setThemeId(theme.trim());
+    }
+  } catch (_) {
+    // The default Glass palette is a safe fallback for the lock screen.
+  }
+  runApp(RaritioApp(security: security));
+}
+
+class RaritioApp extends StatefulWidget {
+  const RaritioApp({super.key, required this.security});
+
+  final AppLockController security;
+
+  @override
+  State<RaritioApp> createState() => _RaritioAppState();
+}
+
+class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      widget.security.onAppPaused();
+    } else if (state == AppLifecycleState.resumed) {
+      widget.security.onAppResumed();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
       title: 'Raritio',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
@@ -79,13 +132,46 @@ Future<void> main() async {
           contentTextStyle: TextStyle(color: Color(0xFFF8FAFC)),
         ),
       ),
-      home: const RaritioTCG(),
-    ),
-  );
+      home: RaritioTCG(security: widget.security),
+      builder: (context, child) => _AppLockGate(
+        controller: widget.security,
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class _AppLockGate extends StatelessWidget {
+  const _AppLockGate({required this.controller, required this.child});
+
+  final AppLockController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        if (!controller.ready) {
+          return const ColoredBox(color: Color(0xFF0A0A0C));
+        }
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            if (controller.locked)
+              Positioned.fill(child: AppLockScreen(controller: controller)),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class RaritioTCG extends StatefulWidget {
-  const RaritioTCG({super.key});
+  const RaritioTCG({super.key, required this.security});
+
+  final AppLockController security;
 
   @override
   State<RaritioTCG> createState() => _RaritioTCGState();
@@ -134,6 +220,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
   double _glowThreshold = 20;
   StreamSubscription<Uri>? _linkSubscription;
   String _lastHandledLink = '';
+  bool _webViewLoaded = false;
+  bool _deepLinksInitialized = false;
+
+  AppLockController get _security => widget.security;
 
   final List<Map<String, dynamic>> _priceQueue = [];
   bool _priceWorkerRunning = false;
@@ -155,7 +245,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
             if (isAllowedAppAssetUrl(request.url)) {
               return NavigationDecision.navigate;
             }
-            if (isHttpUrl(request.url)) {
+            if (isHttpsUrl(request.url)) {
               unawaited(_openExternal(request.url));
             }
             return NavigationDecision.prevent;
@@ -167,22 +257,52 @@ class _RaritioTCGState extends State<RaritioTCG> {
         onMessageReceived: (JavaScriptMessage message) {
           _handleMessage(message.message);
         },
-      )
-      ..loadFlutterAsset('assets/web_assets/index.html');
-    unawaited(_initDeepLinks());
+      );
+    _security.addListener(_onSecurityChanged);
+    _onSecurityChanged();
     unawaited(_loadLastScanGame());
+  }
+
+  void _onSecurityChanged() {
+    if (!mounted) return;
+    if (_security.ready && !_security.locked) {
+      _ensureWebViewLoaded();
+    }
+  }
+
+  void _ensureWebViewLoaded() {
+    if (_webViewLoaded || !_security.ready || _security.locked) return;
+    _webViewLoaded = true;
+    unawaited(_controller.loadFlutterAsset('assets/web_assets/index.html'));
+    if (!_deepLinksInitialized) {
+      _deepLinksInitialized = true;
+      unawaited(_initDeepLinks());
+    }
   }
 
   @override
   void dispose() {
+    _security.removeListener(_onSecurityChanged);
     _notificationTimer?.cancel();
     _linkSubscription?.cancel();
     super.dispose();
   }
 
   void _handleMessage(String message) {
+    // While the native lock overlay is up, scripts in the WebView must not be
+    // able to open screens, dialogs or native file pickers on top of it.
+    if (_security.locked) return;
     if (message.startsWith('scanCard:')) {
       _handleScanAction();
+    } else if (message.startsWith('securityState:') ||
+        message.startsWith('requestSecurityState:')) {
+      unawaited(_sendSecurityState());
+    } else if (message.startsWith('setupPin:')) {
+      unawaited(_handleSetupPin(message));
+    } else if (message.startsWith('setAppLock:')) {
+      unawaited(_handleSetAppLock(message));
+    } else if (message.startsWith('changePin:')) {
+      unawaited(_handleChangePin());
     } else if (message.startsWith('openExternal:')) {
       try {
         final data = jsonDecode(message.substring('openExternal:'.length));
@@ -194,7 +314,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
       try {
         final data = jsonDecode(message.substring('openSystemBrowser:'.length));
         if (data is Map) {
-          unawaited(_openSystemBrowser((data['url'] ?? '').toString()));
+          final url = (data['url'] ?? '').toString();
+          if (isHttpsUrl(url)) {
+            unawaited(_openSystemBrowser(url));
+          }
         }
       } catch (_) {}
     } else if (message.startsWith('searchCards:')) {
@@ -281,6 +404,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         final data = jsonDecode(message.substring('setAppTheme:'.length));
         if (data is Map) {
           _appTheme = (data['theme'] ?? 'classic').toString();
+          _security.setThemeId(_appTheme);
         }
       } catch (_) {}
     } else if (message.startsWith('trackTheme:')) {
@@ -330,6 +454,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
       print('State load error: $e');
       await _controller.runJavaScript('hydrateState(null, false, true)');
     }
+    unawaited(_sendSecurityState());
     unawaited(_refreshSharedBinderSummaries());
     unawaited(_maybeCheckForUpdates());
     unawaited(_resumePendingGrading());
@@ -349,7 +474,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   /// Raritio has no push service: while the app is open, new likes, interests
   /// and messages arrive as a banner in the WebView and as badges in Zdieľané.
   Future<void> _pollNotifications({bool notify = true}) async {
-    if (!mounted || _notificationPollRunning) return;
+    if (!mounted || _notificationPollRunning || _security.locked) return;
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
     }
@@ -381,7 +506,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   }
 
   Future<void> _openExternal(String rawUrl) async {
-    if (!isHttpUrl(rawUrl)) return;
+    if (!isHttpsUrl(rawUrl)) return;
     final uri = Uri.tryParse(rawUrl.trim());
     if (uri == null) return;
     if (!mounted) return;
@@ -394,7 +519,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   }
 
   Future<void> _openSystemBrowser(String rawUrl) async {
-    if (!isHttpUrl(rawUrl)) return;
+    if (!isHttpsUrl(rawUrl)) return;
     final uri = Uri.tryParse(rawUrl.trim());
     if (uri == null) return;
     try {
@@ -2355,8 +2480,214 @@ class _RaritioTCGState extends State<RaritioTCG> {
     final configured = await _gradingTokens.isConfigured();
     if (!mounted) return;
     _controller.runJavaScript(
-      'handleGradingConfig(${jsonEncode({'configured': configured, 'buildToken': _gradingTokens.hasBuildToken})})',
+      'handleGradingConfig(${jsonEncode({'configured': configured})})',
     );
+  }
+
+  AppThemePalette get _currentPalette => AppThemePalette.forName(_appTheme);
+
+  Future<void> _sendSecurityState() async {
+    if (!mounted) return;
+    try {
+      await _controller.runJavaScript(
+        'handleSecurityState(${jsonEncode({
+          'hasPin': _security.hasPin,
+          'appLockEnabled': _security.appLockEnabled,
+          'backupKeyReady': _security.backupKeyReady,
+        })})',
+      );
+    } catch (_) {
+      // The page may still be loading; hydrateState sends the state again.
+    }
+  }
+
+  Future<void> _handleSetupPin(String message) async {
+    var enableAppLock = false;
+    try {
+      final payload = jsonDecode(message.substring('setupPin:'.length));
+      if (payload is Map) {
+        enableAppLock = payload['enableAppLock'] == true;
+      }
+    } catch (_) {}
+
+    if (_security.hasPin) {
+      if (enableAppLock && !_security.appLockEnabled) {
+        await _security.setAppLockEnabled(true);
+      }
+      await _sendSecurityState();
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handlePinSetupResult(${jsonEncode({
+          'success': true,
+          'hasPin': true,
+          'appLockEnabled': _security.appLockEnabled,
+        })})',
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    final pin = await showCreatePinDialog(
+      context,
+      title: 'Nastav PIN',
+      subtitle:
+          'PIN chráni zálohy a pri obnove na novom zariadení ho budeš potrebovať. Zapamätaj si ho – nedá sa obnoviť.',
+      palette: _currentPalette,
+    );
+    if (!mounted) return;
+    if (pin == null) {
+      await _controller.runJavaScript(
+        'handlePinSetupResult(${jsonEncode({
+          'success': false,
+          'cancelled': true,
+          'hasPin': _security.hasPin,
+          'appLockEnabled': _security.appLockEnabled,
+        })})',
+      );
+      return;
+    }
+
+    try {
+      await _security.createPin(pin, enableAppLock: enableAppLock);
+      if (!mounted) return;
+      await _sendSecurityState();
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handlePinSetupResult(${jsonEncode({
+          'success': true,
+          'hasPin': true,
+          'appLockEnabled': _security.appLockEnabled,
+        })})',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handlePinSetupResult(${jsonEncode({
+          'success': false,
+          'hasPin': _security.hasPin,
+          'appLockEnabled': _security.appLockEnabled,
+          'message': e.toString().replaceFirst('FormatException: ', ''),
+        })})',
+      );
+    }
+  }
+
+  Future<void> _handleSetAppLock(String message) async {
+    var enabled = false;
+    try {
+      final payload = jsonDecode(message.substring('setAppLock:'.length));
+      if (payload is Map) enabled = payload['enabled'] == true;
+    } catch (_) {}
+    try {
+      if (enabled) {
+        if (!_security.hasPin) {
+          await _handleSetupPin(
+            'setupPin:${jsonEncode({'enableAppLock': true})}',
+          );
+          return;
+        }
+        await _security.setAppLockEnabled(true);
+        await _sendSecurityState();
+        if (!mounted) return;
+        await _controller.runJavaScript(
+          'handleAppLockResult(${jsonEncode({'success': true, 'enabled': true})})',
+        );
+        return;
+      }
+
+      if (!_security.hasPin) {
+        await _security.setAppLockEnabled(false);
+        await _sendSecurityState();
+        if (!mounted) return;
+        await _controller.runJavaScript(
+          'handleAppLockResult(${jsonEncode({'success': true, 'enabled': false})})',
+        );
+        return;
+      }
+
+      if (!mounted) return;
+      final verified = await showVerifyPinDialog(
+        context,
+        title: 'Vypnúť ochranu aplikácie',
+        subtitle: 'Na vypnutie ochrany zadaj svoj PIN.',
+        palette: _currentPalette,
+        verify: _security.verifyPin,
+      );
+      if (!mounted) return;
+      if (!verified) {
+        await _controller.runJavaScript(
+          'handleAppLockResult(${jsonEncode({
+            'success': false,
+            'cancelled': true,
+            'enabled': _security.appLockEnabled,
+          })})',
+        );
+        return;
+      }
+      await _security.setAppLockEnabled(false);
+      await _sendSecurityState();
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handleAppLockResult(${jsonEncode({'success': true, 'enabled': false})})',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handleAppLockResult(${jsonEncode({
+          'success': false,
+          'enabled': _security.appLockEnabled,
+          'message': e.toString(),
+        })})',
+      );
+    }
+  }
+
+  Future<void> _handleChangePin() async {
+    if (!_security.hasPin || !mounted) return;
+    final verified = await showVerifyPinDialog(
+      context,
+      title: 'Zmeniť PIN',
+      subtitle: 'Najprv zadaj svoj súčasný PIN.',
+      palette: _currentPalette,
+      verify: _security.verifyPin,
+    );
+    if (!mounted) return;
+    if (!verified) {
+      await _controller.runJavaScript(
+        'handleChangePinResult(${jsonEncode({'success': false, 'cancelled': true})})',
+      );
+      return;
+    }
+    final newPin = await showCreatePinDialog(
+      context,
+      title: 'Nový PIN',
+      subtitle:
+          'Nový PIN bude chrániť nové zálohy. Zálohy vytvorené pred zmenou PINu si vyžiadajú starý PIN, ak ich chceš obnoviť.',
+      palette: _currentPalette,
+    );
+    if (!mounted) return;
+    if (newPin == null) {
+      await _controller.runJavaScript(
+        'handleChangePinResult(${jsonEncode({'success': false, 'cancelled': true})})',
+      );
+      return;
+    }
+    try {
+      await _security.replaceVerifiedPin(newPin);
+      await _sendSecurityState();
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handleChangePinResult(${jsonEncode({'success': true})})',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await _controller.runJavaScript(
+        'handleChangePinResult(${jsonEncode({
+          'success': false,
+          'message': e.toString().replaceFirst('FormatException: ', ''),
+        })})',
+      );
+    }
   }
 
   Future<void> _handleSaveGradingToken(String message) async {
@@ -2761,7 +3092,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   }
 
   Future<void> _handleDeepLink(Uri uri) async {
-    if (uri.scheme != 'raritio') return;
+    if (uri.scheme != 'raritio' || _security.locked) return;
     final key = uri.toString();
     if (key == _lastHandledLink) return;
     _lastHandledLink = key;
@@ -3187,27 +3518,45 @@ class _RaritioTCGState extends State<RaritioTCG> {
     }
   }
 
-  Future<Map<String, dynamic>?> _backupAccountData({
-    bool includeTokens = true,
-  }) async {
+  Future<Map<String, dynamic>?> _backupAccountData() async {
     try {
       final profile =
           await _sharedBinderService.getProfile() ??
           await _sharedBinderService.ensureProfile();
       final session = Supabase.instance.client.auth.currentSession;
+      // The whole backup is encrypted with the user's PIN, so manual and
+      // automatic backups both carry the session needed to restore sharing
+      // on a new device.
       return <String, dynamic>{
         'userId': profile.id,
         'nickname': profile.nickname,
         'friendCode': profile.friendCode,
-        // Automatic backups land in Downloads without an explicit user
-        // action, so they must not carry the long-lived session refresh
-        // token. Manual backups still restore the account on a new device.
-        if (includeTokens) 'accessToken': session?.accessToken ?? '',
-        if (includeTokens) 'refreshToken': session?.refreshToken ?? '',
+        'accessToken': session?.accessToken ?? '',
+        'refreshToken': session?.refreshToken ?? '',
       };
     } catch (_) {
       return null;
     }
+  }
+
+  Future<Map<String, dynamic>> _backupSecrets() async {
+    final ximilarToken = await _gradingTokens.getToken();
+    return <String, dynamic>{
+      if (ximilarToken.isNotEmpty) 'ximilarToken': ximilarToken,
+      'appLockEnabled': _security.appLockEnabled,
+    };
+  }
+
+  Future<({SecretKey key, List<int> salt, int iterations})?>
+  _pinBackupMaterial() async {
+    final key = _security.service.backupKey;
+    final salt = _security.service.salt;
+    if (!_security.hasPin || key == null || salt == null) return null;
+    return (
+      key: key,
+      salt: salt,
+      iterations: _security.service.activeIterations,
+    );
   }
 
   Future<void> _handleBackupState(String message) async {
@@ -3215,9 +3564,26 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final stateJson = message.substring('backupState:'.length);
       jsonDecode(stateJson); // validate before wrapping
 
+      final material = await _pinBackupMaterial();
+      if (material == null) {
+        await _controller.runJavaScript(
+          'onBackupResult(false, ${jsonEncode("Najprv si nastav PIN. Bez PINu sa záloha nedá vytvoriť.")})',
+        );
+        return;
+      }
       final account = await _backupAccountData();
-      final backup = _stateService.createBackup(stateJson, account: account);
-      final encrypted = await _backupCrypto.encryptWithAppKey(backup);
+      final secrets = await _backupSecrets();
+      final backup = _stateService.createBackup(
+        stateJson,
+        account: account,
+        secrets: secrets,
+      );
+      final encrypted = await _backupCrypto.encryptWithPinKey(
+        backup,
+        key: material.key,
+        salt: material.salt,
+        iterations: material.iterations,
+      );
       final path = await _stateService.saveBackup(encrypted);
       _controller.runJavaScript(
         'onBackupResult(true, ${jsonEncode("Záloha uložená: $path")})',
@@ -3234,14 +3600,40 @@ class _RaritioTCGState extends State<RaritioTCG> {
     try {
       final stateJson = message.substring('autoBackup:'.length);
       jsonDecode(stateJson); // validate before wrapping
-      final account = await _backupAccountData(includeTokens: false);
-      final backup = _stateService.createBackup(stateJson, account: account);
-      final encrypted = await _backupCrypto.encryptWithAppKey(backup);
+      final material = await _pinBackupMaterial();
+      if (material == null) {
+        throw StateError('Nie je nastavený PIN.');
+      }
+      final account = await _backupAccountData();
+      final secrets = await _backupSecrets();
+      final backup = _stateService.createBackup(
+        stateJson,
+        account: account,
+        secrets: secrets,
+      );
+      final encrypted = await _backupCrypto.encryptWithPinKey(
+        backup,
+        key: material.key,
+        salt: material.salt,
+        iterations: material.iterations,
+      );
       final path = await _stateService.ensureDailyBackup(encrypted);
       if (path != null) {
         print('Automatic backup: $path');
       }
+      await _controller.runJavaScript(
+        'handleAutoBackupResult(${jsonEncode({'success': true, 'path': path ?? ''})})',
+      );
     } catch (e) {
+      final text = e
+          .toString()
+          .replaceFirst('Bad state: ', '')
+          .replaceFirst('Exception: ', '');
+      try {
+        await _controller.runJavaScript(
+          'handleAutoBackupResult(${jsonEncode({'success': false, 'message': text})})',
+        );
+      } catch (_) {}
       print('Automatic backup error: $e');
     }
   }
@@ -3264,6 +3656,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       final raw = utf8.decode(bytes, allowMalformed: true);
       String content = raw;
       var sessionRestored = false;
+      String? pinUsed;
+      PinBackupParameters? pinParams;
 
       if (_backupCrypto.isEncrypted(raw)) {
         final kind = _backupCrypto.encryptionKind(raw);
@@ -3282,6 +3676,32 @@ class _RaritioTCGState extends State<RaritioTCG> {
           } catch (_) {
             _controller.runJavaScript(
               'onRestoreResult(false, ${jsonEncode("Táto staršia záloha je viazaná na pôvodné zariadenie. Použi novšiu zálohu alebo manuálnu zálohu chránenú heslom.")})',
+            );
+            return;
+          }
+        } else if (kind == BackupCryptoService.pinKdf) {
+          if (!mounted) return;
+          final pin = await showPinEntryDialog(
+            context,
+            title: 'PIN k zálohe',
+            subtitle: 'Zadaj PIN, ktorým bola záloha zašifrovaná.',
+            helper:
+                'Po obnove sa tento PIN nastaví aj pre túto aplikáciu. Ak si PIN neskôr zmenil, staršie zálohy si vyžiadajú pôvodný PIN.',
+            palette: _currentPalette,
+          );
+          if (pin == null) {
+            _controller.runJavaScript(
+              'onRestoreResult(false, ${jsonEncode("Obnova bola zrušená.")})',
+            );
+            return;
+          }
+          try {
+            content = await _backupCrypto.decryptWithPin(raw, pin);
+            pinUsed = pin;
+            pinParams = _backupCrypto.pinParameters(raw);
+          } catch (_) {
+            _controller.runJavaScript(
+              'onRestoreResult(false, ${jsonEncode("Nesprávny PIN alebo poškodená záloha.")})',
             );
             return;
           }
@@ -3312,6 +3732,17 @@ class _RaritioTCGState extends State<RaritioTCG> {
         return;
       }
 
+      // A PIN-encrypted backup carries the PIN KDF parameters. Adopt the same
+      // PIN locally so future automatic backups use it and app lock keeps
+      // working on the new device.
+      if (pinUsed != null && pinParams != null) {
+        await _security.adoptPin(
+          pinUsed,
+          salt: pinParams.salt,
+          iterations: pinParams.iterations,
+        );
+      }
+
       final state = Map<String, dynamic>.from(envelope['state'] as Map);
       final account = envelope['account'];
       if (account is Map) {
@@ -3331,23 +3762,41 @@ class _RaritioTCGState extends State<RaritioTCG> {
         }
       }
 
+      // Restore device secrets (Ximilar token, app-lock preference). Legacy
+      // backups without a secrets block keep the current local token.
+      final secrets = envelope['secrets'];
+      if (secrets is Map) {
+        final token = (secrets['ximilarToken'] ?? '').toString().trim();
+        if (token.length >= 20) {
+          await _gradingTokens.saveToken(token);
+        } else {
+          await _gradingTokens.clearToken();
+        }
+        final lockFlag = secrets['appLockEnabled'];
+        if (lockFlag is bool) {
+          await _security.setAppLockEnabled(lockFlag && _security.hasPin);
+        }
+      }
+
       final stateJson = jsonEncode(state);
       _stateWriteChain = _stateWriteChain.then((_) {
         return _stateService.saveState(stateJson);
       });
       await _stateWriteChain;
 
-      _controller.runJavaScript(
+      await _controller.runJavaScript(
         'hydrateState(${jsonEncode(state)}, true, false)',
       );
       unawaited(_refreshSharedBinderSummaries());
+      await _sendSecurityState();
+      await _sendGradingConfig();
       if (sessionRestored) {
         _controller.runJavaScript(
-          'onRestoreResult(true, ${jsonEncode("Účet, zdieľania a lokálne dáta boli obnovené.")})',
+          'onRestoreResult(true, ${jsonEncode("Účet, zdieľania, Ximilar token a všetky lokálne dáta boli obnovené.")})',
         );
       } else {
         _controller.runJavaScript(
-          'onRestoreResult(true, ${jsonEncode("Lokálne dáta boli obnovené. Účet sa nepodarilo prihlásiť, vytvorí sa nový.")})',
+          'onRestoreResult(true, ${jsonEncode("Lokálne dáta a Ximilar token boli obnovené. Účet sa nepodarilo prihlásiť, vytvorí sa nový.")})',
         );
       }
     } catch (e) {
@@ -3387,6 +3836,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
   }
 
   Future<void> _handleAndroidBack() async {
+    if (_security.locked) {
+      await SystemNavigator.pop();
+      return;
+    }
     try {
       final result = await _controller.runJavaScriptReturningResult(
         'handleAndroidBack()',

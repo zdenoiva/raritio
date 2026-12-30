@@ -364,7 +364,9 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                       )
                     else ...[
                       ..._friends.map(
-                        (friend) => CheckboxListTile(
+                        (friend) => Material(
+                          type: MaterialType.transparency,
+                          child: CheckboxListTile(
                           value: _selectedFriendIds.contains(friend.id),
                           onChanged: (checked) {
                             setState(() {
@@ -387,11 +389,12 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          subtitle: Text(
-                            'Friend kód: ${friend.friendCode}',
-                            style: TextStyle(
-                              color: palette.muted,
-                              fontSize: 10,
+                            subtitle: Text(
+                              'Friend kód: ${friend.friendCode}',
+                              style: TextStyle(
+                                color: palette.muted,
+                                fontSize: 10,
+                              ),
                             ),
                           ),
                         ),

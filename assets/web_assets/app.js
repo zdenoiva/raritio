@@ -97,6 +97,13 @@ let sharedSyncTimer = null;
 let cardNodes = new Map();
 let valueSnapshotTimer = null;
 let autoBackupRequested = false;
+let autoBackupRetryTimer = null;
+let autoBackupFailureCount = 0;
+let securityState = { hasPin: false, appLockEnabled: false, backupKeyReady: false };
+let securityStateReceived = false;
+let pendingAutoBackupEnable = false;
+let pendingBackupAfterPin = false;
+let pendingAppLockEnable = false;
 let binderExportBusy = false;
 let binderExportStatusTimer = null;
 const PRICE_LOGIC_VERSION = '2';
@@ -136,6 +143,7 @@ let onboardingBinderFlow = false;
 let onboardingAddDemo = false;
 let onboardingPerformanceMode = '';
 let onboardingPerformanceTouched = false;
+let onboardingAppLockWanted = false;
 let detectedPerformance = { tier: 'full', totalMemGb: 0, cores: 0, lowRam: false, sdkInt: 0, source: 'estimate' };
 let performanceInfoResolved = false;
 let performanceDetectTimer = null;
@@ -225,9 +233,7 @@ function imageSource(uri) {
 function safeExternalUrl(value) {
     try {
         const url = new URL(String(value || ''), window.location.href);
-        return url.protocol === 'http:' || url.protocol === 'https:'
-            ? url.href
-            : '';
+        return url.protocol === 'https:' ? url.href : '';
     } catch (_) {
         return '';
     }
@@ -1748,7 +1754,6 @@ function hydrateState(raw, restored = false, firstRun = false) {
 
     // Persist the default state on first launch as well.
     saveState();
-    requestAutomaticBackup();
     applyAutoPerformanceIfNeeded();
     syncPerformanceSettingsUI();
 
@@ -1763,32 +1768,234 @@ function hydrateState(raw, restored = false, firstRun = false) {
 
 function requestAutomaticBackup() {
     if (autoBackupRequested) return;
-    if (!stateHydrated || !window.flutterBridge || !state.settings.autoBackup) return;
+    if (!stateHydrated || !window.flutterBridge) return;
+    if (!securityState.hasPin || !state.settings.autoBackup) return;
     autoBackupRequested = true;
-    const today = new Date().toISOString().slice(0, 10);
-    let last = '';
-    try {
-        last = localStorage.getItem('raritio_last_auto_backup') || '';
-    } catch (_) {}
-    if (last === today) return;
     try {
         window.flutterBridge.postMessage('autoBackup:' + JSON.stringify(serializableState()));
-        localStorage.setItem('raritio_last_auto_backup', today);
-    } catch (_) {}
+    } catch (_) {
+        autoBackupRequested = false;
+    }
+}
+
+function handleAutoBackupResult(result) {
+    const data = result && typeof result === 'object' ? result : {};
+    if (data.success) {
+        autoBackupRequested = true;
+        autoBackupFailureCount = 0;
+        if (autoBackupRetryTimer) {
+            clearTimeout(autoBackupRetryTimer);
+            autoBackupRetryTimer = null;
+        }
+        return;
+    }
+    // Do not remember a failed day: native only writes the daily marker after
+    // the backup file was saved, so a retry can still succeed.
+    autoBackupRequested = false;
+    if (autoBackupFailureCount < 2) {
+        autoBackupFailureCount += 1;
+        if (autoBackupRetryTimer) clearTimeout(autoBackupRetryTimer);
+        autoBackupRetryTimer = setTimeout(() => {
+            autoBackupRetryTimer = null;
+            requestAutomaticBackup();
+        }, 60000);
+    }
+}
+
+function requestSecurityState() {
+    if (window.flutterBridge) {
+        try { window.flutterBridge.postMessage('requestSecurityState:'); } catch (_) {}
+    }
+}
+
+function startPinSetup(enableAppLock = false) {
+    if (!window.flutterBridge) {
+        showErrorToast('Bridge nie je dostupný.');
+        return;
+    }
+    window.flutterBridge.postMessage('setupPin:' + JSON.stringify({
+        enableAppLock: !!enableAppLock
+    }));
+}
+
+function handleSecurityState(data) {
+    const next = data && typeof data === 'object' ? data : {};
+    const previous = securityState;
+    securityState = {
+        hasPin: !!next.hasPin,
+        appLockEnabled: !!next.appLockEnabled,
+        backupKeyReady: !!next.backupKeyReady
+    };
+    securityStateReceived = true;
+
+    if (!securityState.hasPin && stateHydrated && state.settings.autoBackup) {
+        const wasCompleted = state.settings.onboardingCompleted !== false;
+        state.settings.autoBackup = false;
+        pendingAutoBackupEnable = false;
+        saveState();
+        if (wasCompleted && !onboardingActive) {
+            showToast('Automatické zálohy sú pozastavené. Nastav PIN v Nastaveniach.');
+        }
+    }
+    if (!securityState.appLockEnabled) {
+        pendingAppLockEnable = false;
+    }
+
+    syncSettingsUI();
+    if (onboardingActive && onboardingStep === 5) renderOnboarding();
+
+    if (securityState.hasPin && state.settings.autoBackup) {
+        requestAutomaticBackup();
+    }
+    if (pendingBackupAfterPin && securityState.hasPin) {
+        pendingBackupAfterPin = false;
+        backupData();
+    }
+    if (!securityState.hasPin && previous.hasPin && state.settings.autoBackup) {
+        requestSecurityState();
+    }
+}
+
+function syncSecurityUI() {
+    const pinStatus = document.getElementById('security-pin-status');
+    if (pinStatus) {
+        pinStatus.innerText = securityState.hasPin
+            ? (securityState.appLockEnabled
+                ? 'PIN je nastavený. Ochrana aplikácie je zapnutá.'
+                : 'PIN je nastavený.')
+            : 'PIN nie je nastavený. Bez PINu sa automatické zálohy nespustia.';
+    }
+    const setupBtn = document.getElementById('btn-setup-pin');
+    if (setupBtn) setupBtn.classList.toggle('hidden', securityState.hasPin);
+    const changeBtn = document.getElementById('btn-change-pin');
+    if (changeBtn) changeBtn.classList.toggle('hidden', !securityState.hasPin);
+    const lock = document.getElementById('app-lock-switch');
+    if (lock) lock.checked = securityState.appLockEnabled;
+    const warning = document.getElementById('backup-pin-warning');
+    if (warning) warning.classList.toggle('hidden', securityState.hasPin);
+    const auto = document.querySelector('[data-setting="autoBackup"]');
+    if (auto) auto.checked = !!securityState.hasPin && !!state.settings.autoBackup;
+    const note = document.getElementById('backup-pin-note');
+    if (note) {
+        note.innerText = securityState.hasPin
+            ? 'Záloha je šifrovaná AES-256-GCM kľúčom odvodeným z tvojho PINu. Obsahuje všetky balíky, nastavenia, účet, Ximilar token a ochranu aplikácie. Obnovíš ju aj na inom zariadení po zadaní PINu.'
+            : 'Záloha je šifrovaná PINom. PIN zatiaľ nie je nastavený, preto sa zálohy nedajú vytvárať ani automaticky spúšťať.';
+    }
+}
+
+function handlePinSetupResult(result) {
+    const data = result && typeof result === 'object' ? result : {};
+    if (data.success) {
+        if (onboardingActive && onboardingStep === 5) {
+            state.settings.autoBackup = true;
+            saveStateDebounced();
+        }
+        if (pendingAutoBackupEnable) {
+            pendingAutoBackupEnable = false;
+            state.settings.autoBackup = true;
+            saveState();
+            requestAutomaticBackup();
+        }
+        if (pendingAppLockEnable && securityState.appLockEnabled) {
+            pendingAppLockEnable = false;
+        }
+        if (onboardingAppLockWanted && securityState.hasPin && !securityState.appLockEnabled) {
+            onboardingAppLockWanted = false;
+        }
+        showToast('PIN je nastavený.');
+        syncSettingsUI();
+        if (onboardingActive && onboardingStep === 5) renderOnboarding();
+        if (pendingBackupAfterPin) {
+            pendingBackupAfterPin = false;
+            backupData();
+        }
+        return;
+    }
+    pendingAutoBackupEnable = false;
+    pendingAppLockEnable = false;
+    pendingBackupAfterPin = false;
+    if (data.message) showErrorToast(data.message);
+    if (onboardingActive && onboardingStep === 5) onboardingAppLockWanted = false;
+    syncSettingsUI();
+    if (onboardingActive && onboardingStep === 5) renderOnboarding();
+}
+
+function handleAppLockResult(result) {
+    const data = result && typeof result === 'object' ? result : {};
+    pendingAppLockEnable = false;
+    if (data.success) {
+        showToast(data.enabled
+            ? 'Ochrana aplikácie je zapnutá. PIN budeš potrebovať po ďalšom spustení alebo návrate do appky.'
+            : 'Ochrana aplikácie je vypnutá.');
+    } else if (data.message) {
+        showErrorToast(data.message);
+    }
+    syncSettingsUI();
+    if (onboardingActive && onboardingStep === 5) renderOnboarding();
+}
+
+function handleChangePinResult(result) {
+    const data = result && typeof result === 'object' ? result : {};
+    if (data.success) {
+        showToast('PIN bol zmenený. Vytváram novú zálohu s novým PINom.');
+        if (securityState.hasPin && !dataBusy) backupData();
+    } else if (data.message) {
+        showErrorToast(data.message);
+    }
+}
+
+function toggleAppLock(checked) {
+    if (!window.flutterBridge) return;
+    if (!checked) {
+        window.flutterBridge.postMessage('setAppLock:' + JSON.stringify({ enabled: false }));
+        return;
+    }
+    if (!securityState.hasPin) {
+        pendingAppLockEnable = true;
+        startPinSetup(true);
+        return;
+    }
+    pendingAppLockEnable = true;
+    window.flutterBridge.postMessage('setAppLock:' + JSON.stringify({ enabled: true }));
+}
+
+function onboardingToggleAppLock(checked) {
+    if (securityState.hasPin) {
+        toggleAppLock(checked);
+        return;
+    }
+    onboardingAppLockWanted = !!checked;
+    renderOnboarding();
+}
+
+function changePin() {
+    if (!window.flutterBridge || !securityState.hasPin) return;
+    window.flutterBridge.postMessage('changePin:');
+}
+
+function setupBackupPin() {
+    startPinSetup(false);
 }
 
 function estimatePerformanceProfile() {
     const cores = Number(navigator.hardwareConcurrency) || 0;
     const memory = Number(navigator.deviceMemory) || 0;
+    if (window.RaritioPerf) {
+        return window.RaritioPerf.estimatePerformanceProfile(cores, memory);
+    }
     if ((memory > 0 && memory <= 3) || (cores > 0 && cores <= 4)) return 'low';
     if ((memory > 0 && memory <= 6) || (cores > 0 && cores < 8)) return 'balanced';
     return 'full';
 }
 
 function performanceTierFromInfo(info) {
+    const fallbackCores = Number(navigator.hardwareConcurrency) || 0;
+    if (window.RaritioPerf) {
+        return window.RaritioPerf.performanceTierFromInfo(info, fallbackCores);
+    }
     const totalMem = Number(info && info.totalMemBytes) || 0;
     const memGb = totalMem > 0 ? totalMem / (1024 * 1024 * 1024) : 0;
-    const cores = Number(info && info.cores) || Number(navigator.hardwareConcurrency) || 0;
+    const cores = Number(info && info.cores) || fallbackCores;
     const lowRam = !!(info && info.isLowRam);
     if (lowRam || (memGb > 0 && memGb <= 3.5) || (cores > 0 && cores <= 4 && memGb > 0 && memGb <= 4.5)) {
         return 'low';
@@ -1801,8 +2008,11 @@ detectedPerformance.tier = estimatePerformanceProfile();
 
 function currentPerformanceTier() {
     const mode = (state.settings && state.settings.performanceMode) || 'auto';
-    let tier = mode === 'auto' ? detectedPerformance.tier : mode;
-    if (tier === 'custom') return 'full';
+    if (window.RaritioPerf) {
+        return window.RaritioPerf.effectivePerformanceTier(mode, detectedPerformance.tier, adaptivePerformanceCap);
+    }
+    if (mode !== 'auto') return mode === 'custom' ? 'full' : mode;
+    let tier = detectedPerformance.tier || 'full';
     const rank = { low: 0, balanced: 1, full: 2 };
     if (adaptivePerformanceCap && rank[adaptivePerformanceCap] < rank[tier]) {
         tier = adaptivePerformanceCap;
@@ -1822,19 +2032,16 @@ function applyPerformanceProfile(mode, { markChosen = false, persist = true } = 
     if (markChosen) state.settings.performanceChosen = true;
     const tier = mode === 'auto' ? currentPerformanceTier() : mode;
     const effective = tier === 'low' ? 'low' : tier === 'balanced' ? 'balanced' : 'full';
-    if (effective === 'full') {
-        state.settings.glowEffect = true;
-        state.settings.holoEffect = true;
-        state.settings.gameEffects = true;
-    } else if (effective === 'balanced') {
-        state.settings.glowEffect = false;
-        state.settings.holoEffect = true;
-        state.settings.gameEffects = false;
-    } else {
-        state.settings.glowEffect = false;
-        state.settings.holoEffect = false;
-        state.settings.gameEffects = false;
-    }
+    const profile = window.RaritioPerf
+        ? window.RaritioPerf.profileForTier(effective)
+        : (effective === 'full'
+            ? { glowEffect: true, holoEffect: true, gameEffects: true }
+            : effective === 'balanced'
+                ? { glowEffect: false, holoEffect: true, gameEffects: false }
+                : { glowEffect: false, holoEffect: false, gameEffects: false });
+    state.settings.glowEffect = profile.glowEffect;
+    state.settings.holoEffect = profile.holoEffect;
+    state.settings.gameEffects = profile.gameEffects;
     applySettings();
     if (persist && stateHydrated && window.flutterBridge) saveState();
     if (stateHydrated) {
@@ -1965,11 +2172,12 @@ function performanceMonitorFrame(timestamp) {
 }
 
 function downgradePerformanceAdaptive() {
-    if (((state.settings && state.settings.performanceMode) || 'auto') !== 'auto') return;
+    const mode = (state.settings && state.settings.performanceMode) || 'auto';
+    if (mode !== 'auto') return;
     const current = currentPerformanceTier();
-    let next = '';
-    if (current === 'full') next = 'balanced';
-    else if (current === 'balanced') next = 'low';
+    const next = window.RaritioPerf
+        ? window.RaritioPerf.nextAdaptiveTier(mode, current)
+        : (current === 'full' ? 'balanced' : current === 'balanced' ? 'low' : '');
     if (!next) return;
     adaptivePerformanceCap = next;
     applyPerformanceProfile('auto', { persist: false });
@@ -6167,7 +6375,7 @@ function handleGradingConfig(data) {
     const status = document.getElementById('grading-token-status');
     if (status) {
         status.innerText = gradingConfigured
-            ? (data && data.buildToken ? 'Ximilar token je nastavený v builde.' : 'Ximilar token je uložený.')
+            ? 'Ximilar token je uložený v tomto zariadení.'
             : 'Token nie je nastavený. Free plán Ximilaru dáva 1 000 kreditov/mesiac = 10 hodnotení.';
     }
 }
@@ -8351,10 +8559,19 @@ function syncSettingsUI() {
         }
     });
     syncPerformanceSettingsUI();
+    syncSecurityUI();
 }
 
 function toggleSetting(key, checked) {
     if (!(key in DEFAULT_SETTINGS)) return;
+    if (key === 'autoBackup' && checked && !securityState.hasPin) {
+        const input = document.querySelector('[data-setting="autoBackup"]');
+        if (input) input.checked = false;
+        state.settings.autoBackup = false;
+        pendingAutoBackupEnable = true;
+        startPinSetup(false);
+        return;
+    }
     state.settings[key] = !!checked;
     if (['glowEffect', 'holoEffect', 'gameEffects'].includes(key)) {
         state.settings.performanceMode = 'custom';
@@ -8365,7 +8582,12 @@ function toggleSetting(key, checked) {
     applySettings();
     if (['glowEffect', 'holoEffect', 'gameEffects'].includes(key)) syncPerformanceSettingsUI();
     renderBinder();
-    if (key === 'autoBackup' && checked) requestAutomaticBackup();
+    if (key === 'autoBackup') {
+        if (checked) {
+            pendingAutoBackupEnable = false;
+            requestAutomaticBackup();
+        }
+    }
     if (previewCardId) {
         const cardModal = document.getElementById('card-modal');
         if (cardModal && cardModal.classList.contains('active')) {
@@ -8565,6 +8787,12 @@ function backupData() {
         setDataStatus('Bridge nie je dostupný.');
         return;
     }
+    if (!securityState.hasPin) {
+        pendingBackupAfterPin = true;
+        setDataStatus('Najprv si nastav PIN. Bez PINu sa záloha nedá vytvoriť.');
+        startPinSetup(false);
+        return;
+    }
     dataBusy = true;
     setDataStatus('Pripravujem zálohu...');
     window.flutterBridge.postMessage('backupState:' + JSON.stringify(serializableState()));
@@ -8600,6 +8828,7 @@ function onRestoreResult(success, message) {
         state.settings.onboardingCompleted = true;
         saveState();
     }
+    if (success) syncSettingsUI();
 }
 
 // --- UI Helpers ---
@@ -9177,6 +9406,7 @@ function startOnboarding(force = false) {
     onboardingProfile = null;
     onboardingAddDemo = false;
     onboardingPerformanceTouched = false;
+    onboardingAppLockWanted = securityState.appLockEnabled;
     const currentPerf = (state.settings && state.settings.performanceMode) || 'auto';
     onboardingPerformanceMode = (currentPerf === 'auto' || currentPerf === 'custom')
         ? detectedPerformance.tier
@@ -9194,10 +9424,13 @@ function onboardingToggleGameEffects(checked) {
 }
 
 function onboardingBackupInfoHtml() {
+    const backupOn = securityState.hasPin && state.settings.autoBackup !== false;
     return `
         <div class="onboarding-info-card">
-            <strong>Denná záloha je ${state.settings.autoBackup ? 'zapnutá' : 'vypnutá'}</strong>
-            <small>Bez hesla. Zálohu vie otvoriť iba Raritio, aj na inom zariadení.</small>
+            <strong>Denná záloha je ${backupOn ? 'zapnutá (chránená PINom)' : 'vypnutá'}</strong>
+            <small>${securityState.hasPin
+                ? 'Záloha je šifrovaná PINom a obsahuje balíky, nastavenia, účet, Ximilar token aj ochranu aplikácie.'
+                : 'Bez PINu sa automatické zálohy nespúšťajú. PIN môžeš nastaviť neskôr v Nastaveniach → Záloha a obnova.'}</small>
         </div>
         <div class="onboarding-info-card">
             <strong>Aktualizácie</strong>
@@ -9209,7 +9442,7 @@ function onboardingBackupInfoHtml() {
 function renderOnboarding() {
     const overlay = document.getElementById('onboarding-overlay');
     if (!overlay || !onboardingActive) return;
-    const dots = [1, 2, 3, 4, 5, 6].map(step =>
+    const dots = [1, 2, 3, 4, 5, 6, 7].map(step =>
         `<span class="onboarding-dot ${step <= onboardingStep ? 'on' : ''}"></span>`
     ).join('');
     let body = '';
@@ -9317,6 +9550,37 @@ function renderOnboarding() {
             <button class="onboarding-back" onclick="onboardingGo(3)">Späť</button>
         `;
     } else if (onboardingStep === 5) {
+        const pinReady = securityState.hasPin;
+        const lockWanted = pinReady ? securityState.appLockEnabled : onboardingAppLockWanted;
+        body = `
+            <div class="onboarding-heading">
+                <h1>🔐 PIN a zálohy</h1>
+                <p>PIN chráni zálohy, Ximilar token aj účet. Použiť ho môžeš aj na zamknutie aplikácie pri štarte.</p>
+            </div>
+            <div class="onboarding-info-card">
+                <strong>${pinReady ? 'PIN je nastavený ✓' : 'PIN zatiaľ nie je nastavený'}</strong>
+                <small>${pinReady
+                    ? (state.settings.autoBackup !== false
+                        ? 'Denná záloha je zapnutá. Zálohy sa ukladajú do Downloads/Raritio, maximálne 5.'
+                        : 'Denná záloha je vypnutá. Môžeš ju zapnúť v Nastaveniach.')
+                    : 'Bez PINu sa automatické zálohy nezapnú a záloha sa nedá vytvoriť. PIN si môžeš nastaviť aj neskôr v Nastaveniach.'}</small>
+            </div>
+            <label class="onboarding-toggle-row">
+                <div>
+                    <strong>Ochrana aplikácie PINom</strong>
+                    <small>Pri spustení a po návrate do appky budeš musieť zadať PIN. Predvolene vypnuté.</small>
+                </div>
+                <input type="checkbox" class="onboarding-switch" ${lockWanted ? 'checked' : ''}
+                       onchange="onboardingToggleAppLock(this.checked)">
+            </label>
+            ${onboardingError ? `<div class="onboarding-error">${escapeHtml(onboardingError)}</div>` : ''}
+            ${pinReady
+                ? `<button class="btn-primary onboarding-main-btn" onclick="onboardingContinueFromPin()">Pokračovať</button>`
+                : `<button class="btn-primary onboarding-main-btn" onclick="startPinSetup(onboardingAppLockWanted)">Nastaviť PIN</button>
+                   <button class="btn-secondary onboarding-main-btn" onclick="onboardingContinueFromPin()">Pokračovať bez PINu</button>`}
+            <button class="onboarding-back" onclick="onboardingGo(4)">Späť</button>
+        `;
+    } else if (onboardingStep === 6) {
         const guides = [
             ['scan', 'Skenovanie kariet', 'Namier kartu do rámika. Pri rámiku vidíš cieľ „→ Balík: …“ a karta sa uloží do aktuálneho balíka v Zbierke.'],
             ['binder', 'Balíky a ceny', 'Karty triediš do balíkov. Hodnota balíka sa prepočíta až po dokončení aktualizácie cien.'],
@@ -9340,8 +9604,8 @@ function renderOnboarding() {
                     </div>
                 `).join('')}
             </div>
-            <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(6)">Pokračovať</button>
-            <button class="onboarding-back" onclick="onboardingGo(4)">Späť</button>
+            <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(7)">Pokračovať</button>
+            <button class="onboarding-back" onclick="onboardingGo(5)">Späť</button>
         `;
     } else {
         const theme = THEMES.find(item => item.id === (state.settings.theme || 'glass')) || THEMES[4];
@@ -9361,6 +9625,7 @@ function renderOnboarding() {
                 <div><span>Prezývka</span><strong>${escapeHtml(nickname)}</strong></div>
                 <div><span>Krajina</span><strong>${onboardingFlag(onboardingCountry)} ${escapeHtml(onboardingCountryName(onboardingCountry))}</strong></div>
                 <div><span>Téma</span><strong>${escapeHtml(theme.label)}</strong></div>
+                <div><span>PIN a zálohy</span><strong>${securityState.hasPin ? 'Nastavený PIN' : 'Bez PINu'}</strong></div>
                 <div><span>Friend kód</span><strong>${escapeHtml(code)}</strong></div>
             </div>
             ${onboardingBackupInfoHtml()}
@@ -9389,9 +9654,20 @@ function renderOnboarding() {
 }
 
 function onboardingGo(step) {
-    if (step < 1 || step > 6) return;
+    if (step < 1 || step > 7) return;
     onboardingError = '';
     onboardingStep = step;
+    renderOnboarding();
+}
+
+function onboardingContinueFromPin() {
+    if (!securityState.hasPin) {
+        state.settings.autoBackup = false;
+        saveState();
+        syncSettingsUI();
+    }
+    onboardingError = '';
+    onboardingStep = 6;
     renderOnboarding();
 }
 
@@ -9472,6 +9748,7 @@ function onboardingSkip() {
     const overlay = document.getElementById('onboarding-overlay');
     if (overlay) overlay.classList.add('hidden');
     state.settings.onboardingCompleted = true;
+    if (!securityState.hasPin) state.settings.autoBackup = false;
     if (!state.settings.performanceChosen) {
         applyPerformanceProfile(onboardingPerformanceMode || detectedPerformance.tier, { markChosen: true, persist: false });
     }
@@ -9487,6 +9764,7 @@ function onboardingFinish(createBinder) {
     const overlay = document.getElementById('onboarding-overlay');
     if (overlay) overlay.classList.add('hidden');
     state.settings.onboardingCompleted = true;
+    if (!securityState.hasPin) state.settings.autoBackup = false;
     if (!state.settings.performanceChosen) {
         applyPerformanceProfile(onboardingPerformanceMode || detectedPerformance.tier, { markChosen: true, persist: false });
     }
@@ -9497,6 +9775,7 @@ function onboardingFinish(createBinder) {
         if (!createBinder) state.currentBinderId = demoBinder.id;
     }
     saveState();
+    if (securityState.hasPin && state.settings.autoBackup) requestAutomaticBackup();
     if (createBinder) {
         setTimeout(openFirstBinderFromOnboarding, 120);
     } else {
@@ -9544,7 +9823,7 @@ function init() {
         } catch (_) {
             return;
         }
-        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        if (url.protocol !== 'https:') {
             event.preventDefault();
             event.stopPropagation();
             return;
@@ -9570,6 +9849,7 @@ function init() {
     requestExchangeRate();
     requestGradingConfig();
     requestDevicePerformance();
+    requestSecurityState();
     if (window.flutterBridge) {
         // Flutter calls hydrateState() as soon as the page finishes loading.
         // Keep the loading placeholder visible instead of rendering an empty

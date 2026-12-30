@@ -128,14 +128,24 @@ class StateService {
   }
 
   /// Wraps the state in a versioned backup envelope.
-  String createBackup(String stateJson, {Map<String, dynamic>? account}) {
+  ///
+  /// [account] carries the Supabase session needed to restore sharing on a
+  /// new device. [secrets] carries device secrets that belong to the user
+  /// (the Ximilar API token and the app-lock preference). The whole envelope is
+  /// encrypted with the backup PIN before it leaves the app.
+  String createBackup(
+    String stateJson, {
+    Map<String, dynamic>? account,
+    Map<String, dynamic>? secrets,
+  }) {
     final state = jsonDecode(stateJson);
     final envelope = <String, dynamic>{
       'app': 'raritio',
-      'version': 2,
+      'version': 3,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'state': state,
-      if (account != null) 'account': account,
+      'account': ?account,
+      'secrets': ?secrets,
     };
     return const JsonEncoder.withIndent('  ').convert(envelope);
   }

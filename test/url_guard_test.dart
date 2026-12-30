@@ -43,18 +43,18 @@ void main() {
     });
   });
 
-  group('HTTP URL guard', () {
-    test('accepts http(s) URLs with a host', () {
-      expect(isHttpUrl('https://zdenoiva.github.io/raritio/'), isTrue);
-      expect(isHttpUrl('http://example.com/path?q=1'), isTrue);
+  group('HTTPS URL guard', () {
+    test('accepts https URLs with a host and rejects cleartext', () {
+      expect(isHttpsUrl('https://zdenoiva.github.io/raritio/'), isTrue);
+      expect(isHttpsUrl('http://example.com/path?q=1'), isFalse);
     });
 
-    test('rejects non-http schemes and missing hosts', () {
-      expect(isHttpUrl('javascript:alert(1)'), isFalse);
-      expect(isHttpUrl('file:///etc/passwd'), isFalse);
-      expect(isHttpUrl('intent://x'), isFalse);
-      expect(isHttpUrl('https://'), isFalse);
-      expect(isHttpUrl(''), isFalse);
+    test('rejects non-https schemes and missing hosts', () {
+      expect(isHttpsUrl('javascript:alert(1)'), isFalse);
+      expect(isHttpsUrl('file:///etc/passwd'), isFalse);
+      expect(isHttpsUrl('intent://x'), isFalse);
+      expect(isHttpsUrl('https://'), isFalse);
+      expect(isHttpsUrl(''), isFalse);
     });
   });
 

@@ -1,12 +1,13 @@
 /// URL validation helpers shared by the app WebView and the update downloader.
 library;
 
-/// True only for http(s) URLs with a non-empty host.
-bool isHttpUrl(String rawUrl) {
+/// True only for https URLs with a non-empty host.
+///
+/// Cleartext links are rejected everywhere: the WebView, the isolated
+/// in-app browser and the system browser hand-off.
+bool isHttpsUrl(String rawUrl) {
   final uri = Uri.tryParse(rawUrl.trim());
-  return uri != null &&
-      (uri.scheme == 'http' || uri.scheme == 'https') &&
-      uri.host.isNotEmpty;
+  return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
 }
 
 /// True only for the bundled Raritio page loaded into the main WebView.

@@ -21,6 +21,10 @@ class _ExternalBrowserScreenState extends State<ExternalBrowserScreen> {
   @override
   void initState() {
     super.initState();
+    final initial = Uri.tryParse(widget.url.trim());
+    final allowed =
+        initial != null && initial.scheme == 'https' && initial.host.isNotEmpty;
+    _error = allowed ? null : 'Externé odkazy sa otvárajú iba cez zabezpečené HTTPS.';
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF0A0A0C))
@@ -39,14 +43,14 @@ class _ExternalBrowserScreenState extends State<ExternalBrowserScreen> {
           onNavigationRequest: (request) {
             final uri = Uri.tryParse(request.url);
             if (uri == null) return NavigationDecision.prevent;
-            if (uri.scheme == 'http' || uri.scheme == 'https') {
+            if (uri.scheme == 'https') {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.prevent;
           },
         ),
-      )
-      ..loadRequest(Uri.parse(widget.url));
+      );
+    if (allowed) _controller.loadRequest(initial);
   }
 
   @override

@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **0.9.31** (beta)
+- **1.0.0**
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -20,7 +20,9 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 - Vlastné balíky, moderné radenie, presúvanie kariet
 - Zdieľané balíky priamo vo výbere balíkov
 - Celoobrazovkový skener s orezom karty pre lepšie OCR
-- Bezheslové zálohy do `Downloads/Raritio`, šifrované app kľúčom, maximálne 5 súborov
+- PINom šifrované zálohy do `Downloads/Raritio`, maximálne 5 súborov; na novom telefóne obnovia všetko vrátane účtu, Ximilar tokenu a ochrany aplikácie
+- Voliteľná ochrana aplikácie 6-miestnym PINom pri spustení a po návrate z pozadia (predvolene vypnutá)
+- PIN v sprievodcovi pri prvom spustení; bez PINu sa automatické zálohy nespustia
 - Vlastné fotky kariet s badge **Custom**
 - Zdieľané balíky cez Supabase (read-only pre kamošov)
 - Zdieľanie konkrétnym kamošom bez skenovania
@@ -46,7 +48,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 Ohodnotenie kariet používa **Ximilar Card Grader**. Free plán Ximilaru má 1 000 kreditov mesačne a jedno hodnotenie prednej + zadnej strany stojí 100 kreditov, teda **10 hodnotení zdarma**.
 
-Token sa dá vložiť priamo v appke: **Nastavenia → AI ohodnotenie kariet**. Pre release build sa dá nastaviť aj GitHub Actions secret `XIMILAR_API_TOKEN` a workflow ho odovzdá cez `--dart-define`.
+Token sa vkladá iba priamo v appke: **Nastavenia → AI ohodnotenie kariet**. Ukladá sa v Android Keystore-backed secure storage a je súčasťou PINom chránenej zálohy, takže sa pri obnove na novom zariadení prenesie spolu s ostatnými dátami. Do APK sa nikdy nevkladá cez build.
 
 Výsledok je AI odhad (PSA-style), nie oficiálna známka PSA/BGS/CGC.
 
@@ -60,11 +62,26 @@ Zdieľanie používa **Supabase** (Auth, Postgres, RLS). Pred použitím je potr
 
 V appke: **Spravovať balík → Zdieľať balík**. Kamoš naskenuje QR alebo zadá kód v **Zdieľané**.
 
-> Beta používa anonymný Supabase účet viazaný na zariadenie. Pri preinštalovaní sa karty zo zálohy obnovia, ale prístup k zdieľaným balíkom sa môže stratiť. Neskôr môžeme doplniť emailové prihlásenie.
+Raritio používa anonymný Supabase účet. PINom chránená záloha obsahuje aj prihlasovaciu session, takže po obnove na novom zariadení sa obnoví prístup k zdieľaným balíkom. Ak session medzičasom vyprší, vytvorí sa nový účet.
+
+## Zálohy, PIN a ochrana aplikácie
+
+- PIN má 6 číslic a nastavuje sa v sprievodcovi pri prvom spustení alebo v **Nastaveniach → PIN a ochrana aplikácie**. Dá sa preskočiť, ale bez PINu sa automatické zálohy nespustia a manuálna záloha sa nedá vytvoriť.
+- Záloha je šifrovaná AES-256-GCM kľúčom odvodeným z PINu (PBKDF2-SHA256). Obsahuje balíky, karty a vlastné fotky, decky, históriu, nastavenia, Supabase účet, Ximilar token a voľbu ochrany aplikácie. PIN sa nikde neukladá.
+- Obnova na novom zariadení: **Sprievodca → Mám zálohu**, vybrať súbor a zadať PIN. Obnoví sa všetko vrátane účtu, Ximilar tokenu a ochrany aplikácie; PIN sa zároveň nastaví pre ďalšie zálohy.
+- Staré zálohy (`app`, `device`, heslo) sa dajú iba obnoviť; nové zálohy sa vytvárajú vždy s PINom.
+- Po zmene PINu nové zálohy používajú nový PIN. Staršie zálohy vytvorené pred zmenou si vyžiadajú pôvodný PIN.
+- Ochrana aplikácie je predvolene vypnutá. Po zapnutí sa PIN vyžaduje pri studenom štarte a po návrate z pozadia po viac ako 60 sekundách. PIN sa nedá obnoviť; pri zabudnutí pomôže iba vymazanie dát appky.
 
 ## Aktualizácie
 
 Appka pri štarte maximálne raz za 24 hodín skontroluje [`latest.json`](latest.json) a ponúkne novšiu verziu. APK sa stiahne z GitHub Releases, overí sa SHA256 a otvorí sa systémový Android installer.
+
+## Súkromie a disclaimer
+
+Raritio je neoficiálna fanúšikovská aplikácia. Nie je spojená s Nintendo, The Pokémon Company, Creatures, GAME FREAK ani s Wizards of the Coast. Názvy a obrázky kariet patria ich vlastníkom. Aplikácia je bezplatná a bez reklám.
+
+Zbierka a nastavenia sú v zariadení a v PINom chránených zálohách. Zdieľané balíky, profil a upozornenia sa ukladajú v Supabase. Fotky kariet pri AI hodnotení sa posielajú do Ximilaru; výsledok je iba odhad, nie oficiálna známka.
 
 ## Build
 
@@ -78,7 +95,7 @@ Release podpis vyžaduje `android/key.properties` a keystore mimo repozitára. S
 ## Release proces
 
 1. Zvýšiť verziu v `pubspec.yaml` a `lib/app_version.dart`.
-2. Doplniť `CHANGELOG.md` a `latest.json`.
+2. Doplniť `CHANGELOG.md` a vygenerovať `assets/web_assets/changelog.js` (`python tool/generate_changelog_js.py`). `latest.json` aktualizuje CI.
 3. Commitnúť a pushnúť.
 4. Vytvoriť tag `v<verzia>` a pushnúť ho.
 5. GitHub Actions postaví APK, podpíše ho, vytvorí Release a aktualizuje `latest.json`.

@@ -221,7 +221,7 @@
         <a class="btn btn-ghost" href="#funkcie">Funkcie</a>
       </div>
       <div class="meta">
-        <span class="badge" id="version">verzia 0.9.31</span>
+        <span class="badge" id="version">verzia 1.0.0</span>
         <span class="badge hidden" id="downloads">stiahnutí</span>
         <span class="gold">Prvá slovenská appka na skenovanie kariet</span>
       </div>
@@ -300,13 +300,13 @@
       </div>
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
-        <h3>Zálohy bez hesla</h3>
-        <p>Denná záloha do Stiahnuté/Raritio. Obnovíš ju na novom telefóne vrátane zdieľaní.</p>
+        <h3>Zálohy s PINom</h3>
+        <p>Denná záloha do Stiahnuté/Raritio, šifrovaná PINom. Na novom telefóne obnovíš všetko vrátane účtu a Ximilar tokenu.</p>
       </div>
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
         <h3>Prvý sprievodca</h3>
-        <p>Pri prvom spustení nastavíš profil, krajinu a tému. Nováčik má Glass tému a všetko zapnuté.</p>
+        <p>Pri prvom spustení nastavíš profil, krajinu, tému a PIN k zálohám. Obnovu zo zálohy nájdeš hneď na prvom kroku.</p>
       </div>
     </div>
   </section>
@@ -317,7 +317,7 @@
     <div class="steps">
       <div class="step"><div class="n">1</div><div><b>Stiahni APK</b><p>Klikni na „Stiahnuť APK“ alebo otvor Releases na GitHube.</p></div></div>
       <div class="step"><div class="n">2</div><div><b>Povoľ inštaláciu</b><p>Android sa spýta na povolenie inštalovať z prehliadača. Je to štandardné potvrdenie.</p></div></div>
-      <div class="step"><div class="n">3</div><div><b>Prejdi sprievodcom</b><p>Prezývka, krajina, téma a prvý balík. Aktualizácie ti appka ponúkne sama.</p></div></div>
+      <div class="step"><div class="n">3</div><div><b>Prejdi sprievodcom</b><p>Prezývka, krajina, téma, PIN a prvý balík. Máš staršiu zálohu? Obnov ju hneď na prvom kroku. Aktualizácie ti appka ponúkne sama.</p></div></div>
     </div>
 
     <div class="help" id="pomoc">
@@ -334,7 +334,7 @@
         <summary>Pri analýze balíka sa vyskytol problém</summary>
         <div class="answer">
           <p>Táto hláška znamená, že Android nevie balík spracovať. <strong>Odinštalovať netreba.</strong> Najčastejšie sú dve príčiny:</p>
-          <p><strong>1. Poškodené alebo nedokončené APK.</strong> Skontroluj veľkosť: má mať <strong id="apk-size">približne 114 MB</strong> (<span id="apk-bytes">119 973 500</span> B). Ak má menej, sťahovanie sa prerušilo — zmaž súbor a stiahni znova v Chrome, nie z chat aplikácie a nie cez „Uložiť odkaz“.</p>
+          <p><strong>1. Poškodené alebo nedokončené APK.</strong> Skontroluj veľkosť: má mať <strong id="apk-size">približne 160 MB</strong> (<span id="apk-bytes">167 000 000</span> B). Ak má menej, sťahovanie sa prerušilo — zmaž súbor a stiahni znova v Chrome, nie z chat aplikácie a nie cez „Uložiť odkaz“.</p>
           <p><strong>2. Málo voľného miesta.</strong> Rovnakú hlášku dá Android aj vtedy, keď je súbor v poriadku, ale telefón nemá kam inštalovať. Uvoľni aspoň <strong>1 GB</strong> v internom úložišti (nie na SD karte) a skús inštaláciu znova.</p>
         </div>
       </details>
@@ -342,8 +342,8 @@
         <summary>Aplikácia sa nedá nainštalovať (konflikt / iný podpis)</summary>
         <div class="answer">
           <p>Stáva sa, keď je Raritio z iného zdroja alebo s iným podpisom. Riešenie: <strong>záloha → odinštalovať → nainštalovať</strong>.</p>
-          <p>Pred odinštalovaním: appka → Nastavenia → Zálohy → <strong>Vytvoriť zálohu</strong>. Súbor sa uloží do <strong>Stiahnuté/Raritio</strong> a odinštalovanie ho nezmaže (denná záloha sa ukladá tam tiež).</p>
-          <p>Po inštalácii: Nastavenia → Zálohy → Obnoviť.</p>
+          <p>Pred odinštalovaním: appka → Nastavenia → Záloha a obnova → <strong>Zálohovať teraz</strong>. Súbor sa uloží do <strong>Stiahnuté/Raritio</strong> a odinštalovanie ho nezmaže (denná záloha sa ukladá tam tiež).</p>
+          <p>Po inštalácii: Sprievodca → <strong>Mám zálohu</strong>, alebo Nastavenia → Záloha a obnova → <strong>Obnoviť zo súboru</strong>. Na obnovu potrebuješ PIN, ktorým bola záloha vytvorená.</p>
         </div>
       </details>
       <details>
@@ -358,6 +358,7 @@
 
   <footer>
     <span>© <span id="year">2026</span> Raritio · Vyvinuté v Prievidzi</span>
+    <span style="display:block;max-width:680px;margin:10px auto 0;font-size:12px;line-height:1.5;opacity:.72">Raritio je neoficiálna fanúšikovská aplikácia. Nie je spojená s Nintendo, The Pokémon Company, Creatures, GAME FREAK ani s Wizards of the Coast. Názvy a obrázky kariet patria ich vlastníkom.</span>
     <span>
       <a href="https://github.com/zdenoiva/raritio">GitHub</a> ·
       <a href="https://github.com/zdenoiva/raritio/releases">Releases</a> ·

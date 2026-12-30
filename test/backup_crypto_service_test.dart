@@ -39,4 +39,47 @@ void main() {
       throwsA(anything),
     );
   });
+
+  test('encrypts a v3 backup with PIN KDF header and decrypts it', () async {
+    const plain = '{"app":"raritio","state":{"binders":[]}}';
+    final encrypted = await service.encryptWithPin(
+      plain,
+      '246813',
+      iterations: BackupCryptoService.minPinIterations,
+    );
+    final header = jsonDecode(encrypted) as Map<String, dynamic>;
+    expect(header['version'], 3);
+    expect(header['kdf'], BackupCryptoService.pinKdf);
+    expect(encrypted, isNot(contains('binders')));
+    expect(service.encryptionKind(encrypted), BackupCryptoService.pinKdf);
+    final params = service.pinParameters(encrypted);
+    expect(params, isNotNull);
+    expect(params!.iterations, BackupCryptoService.minPinIterations);
+    expect(params.salt.length, 16);
+    expect(await service.decryptWithPin(encrypted, '246813'), plain);
+    expect(
+      () => service.decryptWithPin(encrypted, '111111'),
+      throwsA(anything),
+    );
+  });
+
+  test('rejects tampered or too-weak PIN KDF headers', () async {
+    const plain = '{"app":"raritio"}';
+    final encrypted = await service.encryptWithPin(
+      plain,
+      '246813',
+      iterations: BackupCryptoService.minPinIterations,
+    );
+    final map = jsonDecode(encrypted) as Map<String, dynamic>;
+    map['iterations'] = 5;
+    expect(
+      () => service.decryptWithPin(jsonEncode(map), '246813'),
+      throwsA(anything),
+    );
+    map['iterations'] = 999999999;
+    expect(
+      () => service.decryptWithPin(jsonEncode(map), '246813'),
+      throwsA(anything),
+    );
+  });
 }

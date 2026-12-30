@@ -1,6 +1,20 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.0.0",
+    "date": "2026-12-30",
+    "changes": [
+      "🔐 PIN na zálohy – zálohy sú šifrované 6-miestnym PINom. Bez PINu sa automatické zálohy nespustia. PIN si môžeš nastaviť v sprievodcovi alebo neskôr v Nastaveniach.",
+      "📦 Úplná obnova na novom telefóne – po zadaní správneho PINu sa obnovia balíky, karty, vlastné fotky, decky, nastavenia, účet, Ximilar token aj ochrana aplikácie. Obnovu zo zálohy nájdeš už na prvom kroku sprievodcu.",
+      "🛡️ Ochrana aplikácie – voliteľný PIN pri spustení a po návrate do appky. Predvolene vypnutá.",
+      "🔑 Ximilar token – už nie je súčasťou APK; ukladá sa iba v telefóne a v PINom chránenej zálohe.",
+      "🧹 Menšie a čistejšie APK – optimalizovaný build, novší podpis a menej zbytočných povolení.",
+      "✅ Spoľahlivejšie vydania – každé vydanie pred buildom prejde testami, vrátane testov tém a výkonových profilov.",
+      "🔗 Iba bezpečné odkazy – externé odkazy sa otvárajú iba cez HTTPS.",
+      "ℹ️ O aplikácii a súkromí – v Nastaveniach pribudlo vysvetlenie, že Raritio je neoficiálna fanúšikovská aplikácia a čo sa deje s dátami."
+    ]
+  },
+  {
     "version": "0.9.31",
     "date": "2026-12-30",
     "changes": [

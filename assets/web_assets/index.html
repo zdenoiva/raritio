@@ -6842,7 +6842,7 @@
                 <label class="setting-row">
                     <span class="setting-copy">
                         <strong>Automatická denná záloha</strong>
-                        <small>Raz denne uloží zálohu bez výberu miesta.</small>
+                        <small>Vyžaduje PIN. Raz denne uloží úplnú zálohu bez výberu miesta.</small>
                     </span>
                     <input type="checkbox" class="setting-switch" data-setting="autoBackup" onchange="toggleSetting('autoBackup', this.checked)">
                     <span class="switch-track" aria-hidden="true"></span>
@@ -6854,6 +6854,7 @@
                 <p class="settings-note">
                     Ximilar Free dáva 1 000 kreditov/mesiac. Jedno hodnotenie prednej a zadnej strany stojí 100 kreditov, teda 10 hodnotení zdarma.
                     Token získaš v <a href="https://app.ximilar.com/my-plan/settings" target="_blank" data-system-browser="true">Ximilar App → Settings → Token</a>.
+                    Ukladá sa iba v tomto zariadení a je súčasťou PINom chránenej zálohy, takže sa prenesie aj na nové zariadenie.
                 </p>
                 <input id="grading-token-input" class="grading-token-input" type="password"
                        placeholder="Ximilar API token" autocomplete="off" spellcheck="false">
@@ -6883,12 +6884,35 @@
             </div>
 
             <div class="settings-section">
+                <div class="settings-section-title">PIN a ochrana aplikácie</div>
+                <p id="security-pin-status" class="settings-note">PIN nie je nastavený. Bez PINu sa automatické zálohy nespustia.</p>
+                <label class="setting-row">
+                    <span class="setting-copy">
+                        <strong>Ochrana aplikácie</strong>
+                        <small>Pri spustení a po návrate z pozadia budeš musieť zadať PIN. Predvolene vypnuté.</small>
+                    </span>
+                    <input type="checkbox" class="setting-switch" id="app-lock-switch" onchange="toggleAppLock(this.checked)">
+                    <span class="switch-track" aria-hidden="true"></span>
+                </label>
+                <div class="settings-action-row">
+                    <button class="btn-primary" id="btn-setup-pin" onclick="setupBackupPin()">Nastaviť PIN</button>
+                    <button class="btn-secondary" id="btn-change-pin" onclick="changePin()">Zmeniť PIN</button>
+                </div>
+            </div>
+
+            <div class="settings-section">
                 <div class="settings-section-title">Záloha a obnova</div>
+                <p id="backup-pin-note" class="settings-note">
+                    Záloha je šifrovaná PINom. PIN zatiaľ nie je nastavený, preto sa zálohy nedajú vytvárať ani automaticky spúšťať.
+                </p>
+                <p id="backup-pin-warning" class="settings-note">
+                    PIN nie je nastavený. Automatické zálohy sú vypnuté, kým si PIN nenastavíš.
+                </p>
                 <p class="settings-note">
-                    Záloha je šifrovaná app kľúčom, takže ju vie otvoriť iba Raritio.
-                    Nevyžaduje heslo a obnovíš ju aj na inom zariadení. Ukladá sa do
-                    <strong>Downloads/Raritio</strong> a držíme maximálne 5 záloh.
-                    Pri obnove sa aktuálne dáta nahradia obsahom súboru.
+                    Záloha obsahuje všetky balíky, karty a vlastné fotky, decky, históriu, nastavenia, účet, Ximilar token
+                    aj voľbu ochrany aplikácie. Ukladá sa do <strong>Downloads/Raritio</strong>, držíme maximálne 5 záloh.
+                    Pri obnove na novom zariadení zadáš PIN a obnoví sa všetko vrátane prihlásenia a Ximilar tokenu.
+                    PIN sa nedá obnoviť – bez neho zálohu neotvoríš.
                 </p>
                 <button class="btn-primary" onclick="backupData()">Zálohovať teraz</button>
                 <button class="btn-secondary" onclick="restoreData()">Obnoviť zo súboru</button>
@@ -6917,7 +6941,21 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.31</span></p>
+
+            <div class="settings-section">
+                <div class="settings-section-title">O aplikácii a súkromí</div>
+                <p class="settings-note">
+                    Raritio je neoficiálna fanúšikovská aplikácia. Nie je spojená s Nintendo, The Pokémon Company,
+                    Creatures, GAME FREAK ani Wizards of the Coast. Názvy a obrázky kariet patria ich vlastníkom.
+                    Aplikácia je bezplatná a bez reklám.
+                </p>
+                <p class="settings-note">
+                    Zbierka a nastavenia sú uložené v tomto zariadení a v PINom chránených zálohách. Zdieľané balíky
+                    a profil sa ukladajú v Supabase. Fotky kariet pri AI hodnotení sa posielajú službe Ximilar;
+                    výsledok je iba odhad, nie oficiálna známka.
+                </p>
+            </div>
+            <p class="settings-version">Verzia <span id="app-version">1.0.0</span></p>
         </div>
     </div>
 
@@ -7224,6 +7262,7 @@
     <div id="toast" onclick="this.style.display='none'" style="position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:#1E1E24; color:#fff; padding:12px 20px; border-radius:12px; display:none; z-index:300; box-shadow:0 6px 20px rgba(0,0,0,0.65); font-size:0.9rem; font-weight:600; line-height:1.35; text-align:center; width:86%; max-width:440px; cursor:pointer; border:1px solid rgba(255,138,128,0.85);"></div>
 
     <script src="changelog.js"></script>
+    <script src="perf_logic.js"></script>
     <script src="deck_builder.js"></script>
     <script src="app.js"></script>
 </body>
