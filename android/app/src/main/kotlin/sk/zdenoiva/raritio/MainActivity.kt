@@ -1,7 +1,9 @@
 package sk.zdenoiva.raritio
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.ContentResolver
+import android.content.Context
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
@@ -30,6 +32,7 @@ class MainActivity : FlutterActivity() {
     private val securityChannel = "sk.zdenoiva.raritio/security"
     private val externalBrowserChannel = "sk.zdenoiva.raritio/external"
     private val sfxChannel = "sk.zdenoiva.raritio/sfx"
+    private val performanceChannel = "sk.zdenoiva.raritio/performance"
     private val storagePermissionRequest = 1002
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -99,6 +102,32 @@ class MainActivity : FlutterActivity() {
                     result.success(apkSignerSha256(path))
                 } catch (e: Exception) {
                     result.error("SIGNATURE_ERROR", e.message, null)
+                }
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            performanceChannel,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "getDeviceInfo") {
+                try {
+                    val activityManager =
+                        getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                    val memoryInfo = ActivityManager.MemoryInfo()
+                    activityManager.getMemoryInfo(memoryInfo)
+                    result.success(
+                        mapOf(
+                            "totalMemBytes" to memoryInfo.totalMem,
+                            "isLowRam" to activityManager.isLowRamDevice,
+                            "cores" to Runtime.getRuntime().availableProcessors(),
+                            "sdkInt" to Build.VERSION.SDK_INT,
+                        ),
+                    )
+                } catch (e: Exception) {
+                    result.error("PERF_ERROR", e.message, null)
                 }
             } else {
                 result.notImplemented()

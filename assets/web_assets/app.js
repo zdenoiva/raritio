@@ -25,6 +25,8 @@ const DEFAULT_SETTINGS = {
     glowThreshold: 20,
     deckMaxCardPrice: 0,
     theme: 'classic',
+    performanceMode: 'auto',
+    performanceChosen: false,
     onboardingCompleted: true
 };
 
@@ -132,6 +134,17 @@ let onboardingDiscoverable = true;
 let onboardingProfile = null;
 let onboardingBinderFlow = false;
 let onboardingAddDemo = false;
+let onboardingPerformanceMode = '';
+let onboardingPerformanceTouched = false;
+let detectedPerformance = { tier: 'full', totalMemGb: 0, cores: 0, lowRam: false, sdkInt: 0, source: 'estimate' };
+let performanceInfoResolved = false;
+let performanceDetectTimer = null;
+let adaptivePerformanceCap = null;
+let perfMonitorActive = false;
+let perfMonitorLast = 0;
+let perfMonitorFrames = 0;
+let perfMonitorTotal = 0;
+let perfMonitorSlow = 0;
 
 // --- Helpers ---
 function getCurrentBinder() {
@@ -239,6 +252,11 @@ function normalizeSettings(raw) {
         } else if (key === 'theme') {
             const value = String(safe[key] || '');
             if (THEMES.some(theme => theme.id === value)) settings.theme = value;
+        } else if (key === 'performanceMode') {
+            const value = String(safe[key] || '');
+            if (['auto', 'full', 'balanced', 'low', 'custom'].includes(value)) {
+                settings.performanceMode = value;
+            }
         } else if (typeof safe[key] === 'boolean') {
             settings[key] = safe[key];
         }
@@ -1545,6 +1563,7 @@ window.addEventListener('scroll', () => {
     if (!document.body.classList.contains('is-scrolling')) {
         document.body.classList.add('is-scrolling');
     }
+    startPerformanceMonitor();
     if (binderScrollTimer) clearTimeout(binderScrollTimer);
     binderScrollTimer = setTimeout(() => {
         document.body.classList.remove('is-scrolling');
@@ -1730,6 +1749,8 @@ function hydrateState(raw, restored = false, firstRun = false) {
     // Persist the default state on first launch as well.
     saveState();
     requestAutomaticBackup();
+    applyAutoPerformanceIfNeeded();
+    syncPerformanceSettingsUI();
 
     const repriceHolo = priceLogicNeedsRefresh();
     if (repriceHolo) markPriceLogicVersion();
@@ -1756,6 +1777,209 @@ function requestAutomaticBackup() {
     } catch (_) {}
 }
 
+function estimatePerformanceProfile() {
+    const cores = Number(navigator.hardwareConcurrency) || 0;
+    const memory = Number(navigator.deviceMemory) || 0;
+    if ((memory > 0 && memory <= 3) || (cores > 0 && cores <= 4)) return 'low';
+    if ((memory > 0 && memory <= 6) || (cores > 0 && cores < 8)) return 'balanced';
+    return 'full';
+}
+
+function performanceTierFromInfo(info) {
+    const totalMem = Number(info && info.totalMemBytes) || 0;
+    const memGb = totalMem > 0 ? totalMem / (1024 * 1024 * 1024) : 0;
+    const cores = Number(info && info.cores) || Number(navigator.hardwareConcurrency) || 0;
+    const lowRam = !!(info && info.isLowRam);
+    if (lowRam || (memGb > 0 && memGb <= 3.5) || (cores > 0 && cores <= 4 && memGb > 0 && memGb <= 4.5)) {
+        return 'low';
+    }
+    if ((memGb > 0 && memGb < 6.5) || (cores > 0 && cores < 8)) return 'balanced';
+    return 'full';
+}
+
+detectedPerformance.tier = estimatePerformanceProfile();
+
+function currentPerformanceTier() {
+    const mode = (state.settings && state.settings.performanceMode) || 'auto';
+    let tier = mode === 'auto' ? detectedPerformance.tier : mode;
+    if (tier === 'custom') return 'full';
+    const rank = { low: 0, balanced: 1, full: 2 };
+    if (adaptivePerformanceCap && rank[adaptivePerformanceCap] < rank[tier]) {
+        tier = adaptivePerformanceCap;
+    }
+    return tier;
+}
+
+function performanceTierLabel(tier) {
+    if (tier === 'low') return 'úsporný';
+    if (tier === 'balanced') return 'vyvážený';
+    return 'plný';
+}
+
+function applyPerformanceProfile(mode, { markChosen = false, persist = true } = {}) {
+    if (!['auto', 'full', 'balanced', 'low'].includes(mode)) mode = 'auto';
+    state.settings.performanceMode = mode;
+    if (markChosen) state.settings.performanceChosen = true;
+    const tier = mode === 'auto' ? currentPerformanceTier() : mode;
+    const effective = tier === 'low' ? 'low' : tier === 'balanced' ? 'balanced' : 'full';
+    if (effective === 'full') {
+        state.settings.glowEffect = true;
+        state.settings.holoEffect = true;
+        state.settings.gameEffects = true;
+    } else if (effective === 'balanced') {
+        state.settings.glowEffect = false;
+        state.settings.holoEffect = true;
+        state.settings.gameEffects = false;
+    } else {
+        state.settings.glowEffect = false;
+        state.settings.holoEffect = false;
+        state.settings.gameEffects = false;
+    }
+    applySettings();
+    if (persist && stateHydrated && window.flutterBridge) saveState();
+    if (stateHydrated) {
+        renderBinder(true);
+        if (document.getElementById('overview-modal')?.classList.contains('active')) {
+            renderOverview();
+        }
+    }
+}
+
+function syncPerformanceSettingsUI() {
+    const select = document.getElementById('performance-mode-select');
+    if (select) select.value = (state.settings && state.settings.performanceMode) || 'auto';
+    const info = document.getElementById('performance-detected');
+    if (!info) return;
+    const tier = detectedPerformance.tier;
+    let detail = performanceTierLabel(tier) + ' výkon';
+    if (detectedPerformance.totalMemGb > 0) {
+        detail += ' • ' + detectedPerformance.totalMemGb.toLocaleString('sk-SK', { maximumFractionDigits: 1 }) + ' GB RAM';
+    }
+    if (detectedPerformance.cores > 0) {
+        detail += ' • ' + detectedPerformance.cores + ' jadier';
+    }
+    info.innerText = `Zistené zariadenie: ${detail}. Odporúčaný profil: ${performanceTierLabel(tier)}.`;
+}
+
+function setPerformanceMode(mode) {
+    if (!['auto', 'full', 'balanced', 'low'].includes(mode)) return;
+    adaptivePerformanceCap = null;
+    applyPerformanceProfile(mode, { markChosen: true, persist: true });
+    syncPerformanceSettingsUI();
+}
+
+function applyAutoPerformanceIfNeeded() {
+    if (!stateHydrated || onboardingActive || !performanceInfoResolved) return;
+    if ((state.settings.performanceMode || 'auto') !== 'auto') return;
+    if (!state.settings.performanceChosen) {
+        if (state.settings.onboardingCompleted === false) return;
+        applyPerformanceProfile('auto', { markChosen: true, persist: true });
+    } else {
+        applyPerformanceProfile('auto', { persist: false });
+        saveStateDebounced();
+    }
+    syncPerformanceSettingsUI();
+}
+
+function requestDevicePerformance() {
+    if (window.flutterBridge) {
+        try { window.flutterBridge.postMessage('getDevicePerformance:'); } catch (_) {}
+        if (performanceDetectTimer) clearTimeout(performanceDetectTimer);
+        performanceDetectTimer = setTimeout(() => {
+            performanceDetectTimer = null;
+            if (!performanceInfoResolved) {
+                performanceInfoResolved = true;
+                applyAutoPerformanceIfNeeded();
+            }
+        }, 1500);
+    } else {
+        performanceInfoResolved = true;
+        applyAutoPerformanceIfNeeded();
+    }
+}
+
+function setDevicePerformance(info) {
+    if (performanceDetectTimer) {
+        clearTimeout(performanceDetectTimer);
+        performanceDetectTimer = null;
+    }
+    performanceInfoResolved = true;
+    const data = info && typeof info === 'object' ? info : {};
+    const totalMemBytes = Number(data.totalMemBytes) || 0;
+    const cores = Number(data.cores) || Number(navigator.hardwareConcurrency) || 0;
+    const lowRam = data.isLowRam === true || data.isLowRam === 'true';
+    const tier = performanceTierFromInfo({
+        totalMemBytes,
+        cores,
+        isLowRam: lowRam
+    });
+    detectedPerformance = {
+        tier,
+        totalMemGb: totalMemBytes > 0 ? totalMemBytes / (1024 * 1024 * 1024) : 0,
+        cores,
+        lowRam,
+        sdkInt: Number(data.sdkInt) || 0,
+        source: 'native'
+    };
+    if (onboardingActive && !onboardingPerformanceTouched) {
+        onboardingPerformanceMode = tier;
+        if (onboardingStep === 4) renderOnboarding();
+    }
+    syncPerformanceSettingsUI();
+    applyAutoPerformanceIfNeeded();
+}
+
+function startPerformanceMonitor() {
+    if (perfMonitorActive) return;
+    perfMonitorActive = true;
+    perfMonitorLast = 0;
+    perfMonitorFrames = 0;
+    perfMonitorTotal = 0;
+    perfMonitorSlow = 0;
+    requestAnimationFrame(performanceMonitorFrame);
+}
+
+function performanceMonitorFrame(timestamp) {
+    if (!document.body.classList.contains('is-scrolling') || document.hidden) {
+        perfMonitorActive = false;
+        return;
+    }
+    if (perfMonitorLast > 0) {
+        const dt = timestamp - perfMonitorLast;
+        if (dt > 0 && dt < 200) {
+            perfMonitorFrames += 1;
+            perfMonitorTotal += dt;
+            if (dt > 34) perfMonitorSlow += 1;
+        }
+    }
+    perfMonitorLast = timestamp;
+    if (perfMonitorFrames >= 45) {
+        const avg = perfMonitorTotal / perfMonitorFrames;
+        const slow = perfMonitorSlow;
+        perfMonitorFrames = 0;
+        perfMonitorTotal = 0;
+        perfMonitorSlow = 0;
+        if (avg > 30 && slow >= 22) downgradePerformanceAdaptive();
+    }
+    requestAnimationFrame(performanceMonitorFrame);
+}
+
+function downgradePerformanceAdaptive() {
+    if (((state.settings && state.settings.performanceMode) || 'auto') !== 'auto') return;
+    const current = currentPerformanceTier();
+    let next = '';
+    if (current === 'full') next = 'balanced';
+    else if (current === 'balanced') next = 'low';
+    if (!next) return;
+    adaptivePerformanceCap = next;
+    applyPerformanceProfile('auto', { persist: false });
+    saveStateDebounced();
+    syncPerformanceSettingsUI();
+    showToast(next === 'balanced'
+        ? 'Zapol som vyvážený výkon pre plynulejšie skrolovanie.'
+        : 'Zapol som úsporný režim pre plynulejšie skrolovanie.');
+}
+
 function applySettings() {
     const settings = state.settings || DEFAULT_SETTINGS;
     const gameEffects = settings.gameEffects !== false;
@@ -1766,6 +1990,9 @@ function applySettings() {
     document.body.classList.toggle('hide-holo', !settings.holoEffect);
     document.body.classList.toggle('game-effects', gameEffects);
     document.body.classList.toggle('hide-game-effects', !gameEffects);
+    const perfTier = currentPerformanceTier();
+    document.body.classList.toggle('perf-balanced', perfTier === 'balanced');
+    document.body.classList.toggle('perf-low', perfTier === 'low');
     if (window.flutterBridge) {
         try {
             window.flutterBridge.postMessage('setGameEffects:' + JSON.stringify({
@@ -8123,13 +8350,20 @@ function syncSettingsUI() {
             input.checked = settings[key] !== false;
         }
     });
+    syncPerformanceSettingsUI();
 }
 
 function toggleSetting(key, checked) {
     if (!(key in DEFAULT_SETTINGS)) return;
     state.settings[key] = !!checked;
+    if (['glowEffect', 'holoEffect', 'gameEffects'].includes(key)) {
+        state.settings.performanceMode = 'custom';
+        state.settings.performanceChosen = true;
+        adaptivePerformanceCap = null;
+    }
     saveState();
     applySettings();
+    if (['glowEffect', 'holoEffect', 'gameEffects'].includes(key)) syncPerformanceSettingsUI();
     renderBinder();
     if (key === 'autoBackup' && checked) requestAutomaticBackup();
     if (previewCardId) {
@@ -8942,6 +9176,11 @@ function startOnboarding(force = false) {
     onboardingDiscoverable = true;
     onboardingProfile = null;
     onboardingAddDemo = false;
+    onboardingPerformanceTouched = false;
+    const currentPerf = (state.settings && state.settings.performanceMode) || 'auto';
+    onboardingPerformanceMode = (currentPerf === 'auto' || currentPerf === 'custom')
+        ? detectedPerformance.tier
+        : currentPerf;
     document.body.classList.add('onboarding-open');
     overlay.classList.remove('hidden');
     renderOnboarding();
@@ -8970,7 +9209,7 @@ function onboardingBackupInfoHtml() {
 function renderOnboarding() {
     const overlay = document.getElementById('onboarding-overlay');
     if (!overlay || !onboardingActive) return;
-    const dots = [1, 2, 3, 4, 5].map(step =>
+    const dots = [1, 2, 3, 4, 5, 6].map(step =>
         `<span class="onboarding-dot ${step <= onboardingStep ? 'on' : ''}"></span>`
     ).join('');
     let body = '';
@@ -9044,6 +9283,40 @@ function renderOnboarding() {
             <button class="onboarding-back" onclick="onboardingGo(2)">Späť</button>
         `;
     } else if (onboardingStep === 4) {
+        const recommended = onboardingPerformanceMode || detectedPerformance.tier;
+        const perfOptions = [
+            ['full', '🚀', 'Plný výkon', 'Všetky efekty, animácie a sklenený vzhľad. Najlepšie pre výkonné telefóny.'],
+            ['balanced', '⚖️', 'Vyvážený', 'Holo detail zostáva, ale animované žiary v zozname a časť efektov sú vypnuté.'],
+            ['low', '🪶', 'Úsporný', 'Bez náročných animácií, žiar a holo efektov. Ideálny pre slabšie alebo staršie telefóny.']
+        ];
+        body = `
+            <div class="onboarding-heading">
+                <h1>⚡ Výkon</h1>
+                <p>Vyber, ako má Raritio vyzerať a behať na tvojom telefóne. Neskôr to zmeníš v Nastaveniach → Výkon.</p>
+            </div>
+            <div class="onboarding-info-card">
+                <strong>Odporúčame: ${performanceTierLabel(detectedPerformance.tier)} výkon</strong>
+                <small>${detectedPerformance.totalMemGb > 0
+                    ? `Zistené: ${detectedPerformance.totalMemGb.toLocaleString('sk-SK', { maximumFractionDigits: 1 })} GB RAM${detectedPerformance.cores ? ` • ${detectedPerformance.cores} jadier` : ''}.`
+                    : 'Automaticky sme odhadli výkon vášho telefónu.'}</small>
+            </div>
+            <div class="onboarding-performance-list">
+                ${perfOptions.map(([id, emoji, title, desc]) => `
+                    <button type="button" class="onboarding-performance-option ${recommended === id ? 'active' : ''}"
+                            onclick="onboardingSetPerformance('${id}')">
+                        <span class="onboarding-performance-emoji" aria-hidden="true">${emoji}</span>
+                        <span class="onboarding-performance-copy">
+                            <strong>${title}${detectedPerformance.tier === id ? ' <em>• odporúčané</em>' : ''}</strong>
+                            <small>${desc}</small>
+                        </span>
+                        <span class="onboarding-performance-check" aria-hidden="true">✓</span>
+                    </button>
+                `).join('')}
+            </div>
+            <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(5)">Pokračovať</button>
+            <button class="onboarding-back" onclick="onboardingGo(3)">Späť</button>
+        `;
+    } else if (onboardingStep === 5) {
         const guides = [
             ['scan', 'Skenovanie kariet', 'Namier kartu do rámika. Pri rámiku vidíš cieľ „→ Balík: …“ a karta sa uloží do aktuálneho balíka v Zbierke.'],
             ['binder', 'Balíky a ceny', 'Karty triediš do balíkov. Hodnota balíka sa prepočíta až po dokončení aktualizácie cien.'],
@@ -9067,8 +9340,8 @@ function renderOnboarding() {
                     </div>
                 `).join('')}
             </div>
-            <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(5)">Pokračovať</button>
-            <button class="onboarding-back" onclick="onboardingGo(3)">Späť</button>
+            <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(6)">Pokračovať</button>
+            <button class="onboarding-back" onclick="onboardingGo(4)">Späť</button>
         `;
     } else {
         const theme = THEMES.find(item => item.id === (state.settings.theme || 'glass')) || THEMES[4];
@@ -9116,9 +9389,17 @@ function renderOnboarding() {
 }
 
 function onboardingGo(step) {
-    if (step < 1 || step > 5) return;
+    if (step < 1 || step > 6) return;
     onboardingError = '';
     onboardingStep = step;
+    renderOnboarding();
+}
+
+function onboardingSetPerformance(mode) {
+    if (!['full', 'balanced', 'low'].includes(mode)) return;
+    onboardingPerformanceMode = mode;
+    onboardingPerformanceTouched = true;
+    applyPerformanceProfile(mode, { markChosen: false, persist: false });
     renderOnboarding();
 }
 
@@ -9191,6 +9472,9 @@ function onboardingSkip() {
     const overlay = document.getElementById('onboarding-overlay');
     if (overlay) overlay.classList.add('hidden');
     state.settings.onboardingCompleted = true;
+    if (!state.settings.performanceChosen) {
+        applyPerformanceProfile(onboardingPerformanceMode || detectedPerformance.tier, { markChosen: true, persist: false });
+    }
     saveState();
     showBinder();
 }
@@ -9203,6 +9487,9 @@ function onboardingFinish(createBinder) {
     const overlay = document.getElementById('onboarding-overlay');
     if (overlay) overlay.classList.add('hidden');
     state.settings.onboardingCompleted = true;
+    if (!state.settings.performanceChosen) {
+        applyPerformanceProfile(onboardingPerformanceMode || detectedPerformance.tier, { markChosen: true, persist: false });
+    }
     let demoBinder = null;
     if (addDemo) {
         demoBinder = createDemoBinderObject();
@@ -9282,6 +9569,7 @@ function init() {
     applySettings();
     requestExchangeRate();
     requestGradingConfig();
+    requestDevicePerformance();
     if (window.flutterBridge) {
         // Flutter calls hydrateState() as soon as the page finishes loading.
         // Keep the loading placeholder visible instead of rendering an empty

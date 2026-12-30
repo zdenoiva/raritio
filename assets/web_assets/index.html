@@ -6183,6 +6183,270 @@
         gap: 8px;
     }
     .binder-receive-btn:active { border-color: var(--primary); color: #93c5fd; }
+
+        /* Theme consistency + copper delete + performance profiles */
+        :root {
+            --primary-foreground: #ffffff;
+            --accent-soft: rgba(59, 130, 246, 0.16);
+            --accent-border: rgba(59, 130, 246, 0.55);
+            --accent-text: #93c5fd;
+            --modal-bg: var(--surface);
+            --modal-border: var(--border);
+            --modal-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+            --selection-bg: #16161a;
+            --delete: #b86b3a;
+            --delete-hover: #9c5528;
+            --delete-soft: rgba(184, 107, 58, 0.15);
+            --delete-border: rgba(184, 107, 58, 0.5);
+            --delete-text: #f0b48a;
+            --delete-foreground: #1a1206;
+        }
+        body[data-theme="poke"] {
+            --primary-foreground: #ffffff;
+            --accent-soft: rgba(227, 53, 13, 0.2);
+            --accent-border: rgba(255, 203, 5, 0.55);
+            --accent-text: #ffcb05;
+            --modal-bg: #131c2e;
+            --modal-border: #2a3a57;
+            --modal-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            --selection-bg: #131c2e;
+        }
+        body[data-theme="magic"] {
+            --primary-foreground: #140f0a;
+            --accent-soft: rgba(201, 162, 39, 0.16);
+            --accent-border: rgba(201, 162, 39, 0.6);
+            --accent-text: #e8c967;
+            --modal-bg: #081f2c;
+            --modal-border: #2a4a58;
+            --modal-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            --selection-bg: #081f2c;
+        }
+        body[data-theme="stone"] {
+            --primary-foreground: #140f0a;
+            --accent-soft: rgba(201, 162, 39, 0.18);
+            --accent-border: rgba(201, 162, 39, 0.65);
+            --accent-text: #e8c967;
+            --modal-bg: #211912;
+            --modal-border: #4b3824;
+            --modal-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+            --selection-bg: #211912;
+        }
+        body[data-theme="glass"] {
+            --primary-foreground: #07111c;
+            --accent-soft: rgba(125, 211, 252, 0.14);
+            --accent-border: rgba(125, 211, 252, 0.55);
+            --accent-text: #a5e9ff;
+            --modal-bg: rgba(13, 19, 30, 0.86);
+            --modal-border: rgba(255, 255, 255, 0.16);
+            --modal-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            --selection-bg: rgba(8, 13, 22, 0.92);
+        }
+
+        .scroll-top-btn.visible { opacity: 0.48; }
+        .scroll-top-btn:active { opacity: 0.78; }
+
+        .btn-primary { color: var(--primary-foreground); }
+        .btn-danger {
+            background: var(--delete);
+            color: var(--delete-foreground);
+            border: 1px solid var(--delete-border);
+        }
+        .modal-content {
+            background: var(--modal-bg);
+            border: 1px solid var(--modal-border);
+            box-shadow: var(--modal-shadow);
+        }
+        body[data-theme="glass"] .modal-content {
+            background: var(--modal-bg);
+            border: 1px solid var(--modal-border);
+            box-shadow: var(--modal-shadow);
+        }
+        .close-btn { border: 1px solid var(--modal-border); }
+        .action-icon {
+            background: var(--accent-soft);
+            color: var(--accent-text);
+            border: 1px solid var(--accent-border);
+        }
+        .action-row:active { border-color: var(--accent-border); background: var(--surface); }
+        .action-row.danger {
+            border-color: var(--delete-border);
+            background: linear-gradient(135deg, var(--delete-soft), var(--surface-light) 72%);
+        }
+        .action-row.danger .action-icon {
+            background: var(--delete-soft);
+            color: var(--delete-text);
+            border-color: var(--delete-border);
+        }
+        .danger-section .settings-section-title { color: var(--delete-text); }
+        .binder-export-status { border-color: var(--accent-border); background: var(--accent-soft); }
+
+        .sort-option.active {
+            border-color: var(--accent-border);
+            background: linear-gradient(135deg, var(--accent-soft), var(--surface-light) 70%);
+        }
+        .sort-option-icon { color: var(--accent-text); }
+        .sort-option.active .sort-option-icon {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: var(--accent-text);
+        }
+        .sort-option.active .sort-option-check {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--primary-foreground);
+        }
+        .finish-option.active { border-color: var(--accent-border); background: var(--accent-soft); }
+        .finish-option-check { color: var(--accent-text); }
+        .binder-card.active {
+            background: linear-gradient(160deg, var(--accent-soft), var(--surface-light) 70%);
+            box-shadow: 0 0 0 1px var(--accent-border);
+        }
+        .binder-edit-btn:active { background: var(--accent-soft); }
+        .binder-current-badge { background: var(--accent-soft); color: var(--accent-text); }
+        .binder-create-btn {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: var(--accent-text);
+        }
+        .binder-create-btn:active { background: var(--accent-soft); filter: brightness(1.12); }
+        .binder-create-plus { color: var(--accent-text); }
+        .reorder-toggle.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: var(--accent-text);
+        }
+        .card-item.reorder-mode { outline-color: var(--accent-border); }
+        .overview-tab.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: var(--accent-text);
+        }
+        .overview-rank { background: var(--accent-soft); color: var(--accent-text); }
+        .grade-link, .grade-load-btn { color: var(--accent-text); }
+        .grading-badge-empty {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: var(--accent-text);
+        }
+        .grading-action { background: var(--primary); color: var(--primary-foreground); }
+        .card-selection-bar {
+            background: var(--selection-bg);
+            border-color: var(--border);
+            color: var(--text);
+        }
+        .card-selection-actions button { border-color: var(--border); }
+        .card-selection-primary { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+        .card-selection-secondary { background: var(--surface-light); color: var(--text); border-color: var(--border); }
+        .card-selection-danger { background: var(--delete); color: var(--delete-foreground); border-color: var(--delete-border); }
+        .deck-builder-actions .btn-primary { color: var(--primary-foreground); }
+        .deck-chip.active { color: var(--primary-foreground); }
+        .onboarding-guide-icon {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: var(--accent-text);
+        }
+        .binder-receive-btn:active { color: var(--accent-text); border-color: var(--accent-border); }
+
+        /* Performance profiles */
+        body.perf-low *, body.perf-low *::before, body.perf-low *::after {
+            animation: none !important;
+            transition: none !important;
+        }
+        body.perf-low .scroll-top-btn,
+        body.perf-balanced .scroll-top-btn {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        body.perf-low .modal-content,
+        body.perf-low .card-item,
+        body.perf-low .holo-card-inner {
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.26) !important;
+        }
+        body.perf-low .holo-card::before,
+        body.perf-low .card-item.glow::after { display: none !important; }
+        body.perf-low .holo-shine,
+        body.perf-low .holo-grain,
+        body.perf-low .holo-stars,
+        body.perf-low .holo-rim { display: none !important; }
+        body.perf-low .binder-loading-spinner { animation: binderLoadingSpin 0.9s linear infinite !important; }
+        body.perf-low[data-theme="glass"] {
+            --surface: #111a27;
+            --surface-light: #182436;
+            --modal-bg: #111a27;
+            --selection-bg: #0d141f;
+            --accent-soft: rgba(125, 211, 252, 0.10);
+        }
+        body.perf-balanced .card-item { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+        body.perf-balanced .modal-content { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+
+        .onboarding-performance-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 10px 0 4px;
+        }
+        .onboarding-performance-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            width: 100%;
+            padding: 11px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--surface-light);
+            color: var(--text);
+            text-align: left;
+            font: inherit;
+            cursor: pointer;
+        }
+        .onboarding-performance-option.active {
+            border-color: var(--accent-border, var(--primary));
+            background: linear-gradient(135deg, var(--accent-soft, rgba(59, 130, 246, 0.16)), var(--surface-light) 75%);
+            box-shadow: 0 0 0 1px var(--accent-border, var(--primary));
+        }
+        .onboarding-performance-emoji {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 auto;
+            display: grid;
+            place-items: center;
+            border-radius: 10px;
+            background: var(--accent-soft, rgba(59, 130, 246, 0.14));
+            border: 1px solid var(--accent-border, rgba(59, 130, 246, 0.35));
+            font-size: 1.05rem;
+        }
+        .onboarding-performance-copy {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .onboarding-performance-copy strong { font-size: 0.78rem; color: var(--text); }
+        .onboarding-performance-copy strong em {
+            font-style: normal;
+            color: var(--accent-text, var(--primary));
+            font-size: 0.62rem;
+            font-weight: 800;
+        }
+        .onboarding-performance-copy small { font-size: 0.65rem; color: var(--text-muted); line-height: 1.35; }
+        .onboarding-performance-check {
+            width: 22px;
+            height: 22px;
+            flex: 0 0 auto;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            display: grid;
+            place-items: center;
+            color: transparent;
+            font-size: 0.7rem;
+            font-weight: 900;
+        }
+        .onboarding-performance-option.active .onboarding-performance-check {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--primary-foreground);
+        }
 </style>
 </head>
 <body>
@@ -6477,6 +6741,24 @@
             </div>
 
             <div class="settings-section">
+                <div class="settings-section-title">Výkon</div>
+                <label class="setting-row" style="display:block;">
+                    <span class="setting-copy">
+                        <strong>Režim výkonu</strong>
+                        <small>Automaticky prispôsobí efekty výkonu telefónu. Zmena platí hneď.</small>
+                    </span>
+                    <select id="performance-mode-select" class="text-input" style="margin-top:8px;" onchange="setPerformanceMode(this.value)">
+                        <option value="auto">Automaticky (odporúčané)</option>
+                        <option value="full">Plný výkon – všetky efekty</option>
+                        <option value="balanced">Vyvážený – menej animácií</option>
+                        <option value="low">Úsporný – pre slabšie telefóny</option>
+                        <option value="custom">Vlastné nastavenie</option>
+                    </select>
+                </label>
+                <p id="performance-detected" class="settings-note"></p>
+            </div>
+
+            <div class="settings-section">
                 <div class="settings-section-title">Vzhľad kariet</div>
 
                 <label class="setting-row">
@@ -6635,7 +6917,7 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.29</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.30</span></p>
         </div>
     </div>
 

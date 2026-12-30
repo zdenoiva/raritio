@@ -95,6 +95,9 @@ class _RaritioTCGState extends State<RaritioTCG> {
   static const MethodChannel _externalBrowserChannel = MethodChannel(
     'sk.zdenoiva.raritio/external',
   );
+  static const MethodChannel _performanceChannel = MethodChannel(
+    'sk.zdenoiva.raritio/performance',
+  );
   late final WebViewController _controller;
   final BridgeService _bridge = BridgeService();
   final PriceService _priceService = PriceService();
@@ -247,6 +250,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       unawaited(_handleStopShared(message));
     } else if (message.startsWith('requestExchangeRate:')) {
       unawaited(_sendExchangeRate());
+    } else if (message.startsWith('getDevicePerformance:')) {
+      unawaited(_sendDevicePerformance());
     } else if (message.startsWith('fetchPublicStats:')) {
       unawaited(_handlePublicStats());
     } else if (message.startsWith('setScanTarget:')) {
@@ -1606,6 +1611,21 @@ class _RaritioTCGState extends State<RaritioTCG> {
       }
     }
     return card;
+  }
+
+  Future<void> _sendDevicePerformance() async {
+    try {
+      final info = await _performanceChannel.invokeMethod<Map<Object?, Object?>>(
+        'getDeviceInfo',
+      );
+      if (!mounted || info == null) return;
+      final payload = <String, dynamic>{
+        for (final entry in info.entries) entry.key.toString(): entry.value,
+      };
+      _controller.runJavaScript('setDevicePerformance(${jsonEncode(payload)})');
+    } catch (_) {
+      // Web fallback estimates the profile from hardwareConcurrency/memory.
+    }
   }
 
   Future<void> _sendExchangeRate() async {

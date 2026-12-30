@@ -72,6 +72,28 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
 
+      - name: Prepare friendly release notes
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ['VERSION']
+          text = Path('CHANGELOG.md').read_text(encoding='utf-8')
+          section = re.search(
+              rf'^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)',
+              text,
+              re.MULTILINE | re.DOTALL,
+          )
+          notes = section.group(1).strip() if section else ''
+          if not notes:
+              notes = '✨ Menšie opravy a vylepšenia.'
+          Path('release-notes.md').write_text(notes + '\n', encoding='utf-8')
+          PY
+
       - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -84,11 +106,11 @@ jobs:
             gh release upload "$TAG" "raritio-$VERSION.apk" --clobber
             gh release edit "$TAG" \
               --title "Raritio $VERSION" \
-              --notes-file CHANGELOG.md
+              --notes-file release-notes.md
           else
             gh release create "$TAG" "raritio-$VERSION.apk" \
               --title "Raritio $VERSION" \
-              --notes-file CHANGELOG.md
+              --notes-file release-notes.md
           fi
 
       - name: Update latest.json on main
