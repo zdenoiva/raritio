@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:raritio/services/shared_binder_service.dart';
+import 'package:raritio/theme/app_theme_palette.dart';
 
 /// "Poslať balík": sends a private copy of the binder. The copy has no
 /// sender name, no likes and no link back to the sender's binder.
@@ -14,6 +15,7 @@ Future<void> showSendBinderSheet(
   required int cardCount,
   required double totalValue,
   required SharedBinderService service,
+  String theme = 'classic',
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -25,6 +27,7 @@ Future<void> showSendBinderSheet(
       cardCount: cardCount,
       totalValue: totalValue,
       service: service,
+      theme: theme,
     ),
   );
 }
@@ -36,6 +39,7 @@ class _SendBinderSheet extends StatefulWidget {
     required this.cardCount,
     required this.totalValue,
     required this.service,
+    required this.theme,
   });
 
   final String name;
@@ -43,6 +47,7 @@ class _SendBinderSheet extends StatefulWidget {
   final int cardCount;
   final double totalValue;
   final SharedBinderService service;
+  final String theme;
 
   @override
   State<_SendBinderSheet> createState() => _SendBinderSheetState();
@@ -116,9 +121,9 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
     if (_token.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: _token));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Kód balíka je skopírovaný.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Kód balíka je skopírovaný.')));
   }
 
   Future<void> _copyLink() async {
@@ -134,7 +139,8 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
 
   Future<void> _share() async {
     if (_token.isEmpty) return;
-    final text = 'Posielam ti balík „${widget.name}“ v Raritio.\n'
+    final text =
+        'Posielam ti balík „${widget.name}“ v Raritio.\n'
         'Kód: $_token\n${widget.service.receiveLink(_token)}';
     await SharePlus.instance.share(
       ShareParams(text: text, subject: 'Raritio - ${widget.name}'),
@@ -181,13 +187,15 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).padding.bottom;
+    final palette = AppThemePalette.forName(widget.theme);
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.92,
       ),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0F0F13),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      decoration: BoxDecoration(
+        color: palette.background,
+        border: Border(top: BorderSide(color: palette.border)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
       ),
       padding: EdgeInsets.fromLTRB(18, 12, 18, 18 + bottom),
       child: SingleChildScrollView(
@@ -200,7 +208,7 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3F3F46),
+                  color: palette.border,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -212,14 +220,12 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-                    ),
+                    gradient: LinearGradient(colors: palette.accentGradient),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.send_rounded,
-                    color: Colors.white,
+                    color: palette.onAccent,
                     size: 21,
                   ),
                 ),
@@ -228,10 +234,10 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Poslať balík',
                         style: TextStyle(
-                          color: Color(0xFFF8FAFC),
+                          color: palette.text,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -241,10 +247,7 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                         '${widget.name} · ${widget.cardCount} kariet · ${_money(widget.totalValue)}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -252,19 +255,24 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Kamoš dostane kópiu celého balíka bez tvojho mena. Po prijatí si ju uloží ako vlastný balík — môže ho upravovať presne ako svoj.',
               style: TextStyle(
-                color: Color(0xFF94A3B8),
+                color: palette.muted,
                 fontSize: 12,
                 height: 1.42,
               ),
             ),
             const SizedBox(height: 14),
             if (_creating)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 30),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 30),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: palette.accent,
+                  ),
+                ),
               )
             else if (_token.isNotEmpty) ...[
               Center(
@@ -302,23 +310,23 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                     vertical: 11,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF16161A),
+                    color: palette.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF2D2D35)),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.vpn_key_rounded,
                         size: 18,
-                        color: Color(0xFF60A5FA),
+                        color: palette.accent,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: SelectableText(
                           _token,
-                          style: const TextStyle(
-                            color: Color(0xFFF8FAFC),
+                          style: TextStyle(
+                            color: palette.text,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4,
                             fontFamily: 'monospace',
@@ -326,21 +334,17 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.copy_rounded,
-                        size: 18,
-                        color: Color(0xFF94A3B8),
-                      ),
+                      Icon(Icons.copy_rounded, size: 18, color: palette.muted),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Platí 7 dní · jednorazový kód. Kamoš ho zadá v Balíky → Prijať balík alebo naskenuje QR.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF7C8CA5),
+                  color: palette.muted,
                   fontSize: 10.5,
                   height: 1.35,
                 ),
@@ -351,6 +355,8 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                 icon: const Icon(Icons.android_rounded, size: 18),
                 label: const Text('Poslať cez aplikácie'),
                 style: FilledButton.styleFrom(
+                  backgroundColor: palette.accent,
+                  foregroundColor: palette.onAccent,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
               ),
@@ -362,6 +368,12 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                       onPressed: _copyCode,
                       icon: const Icon(Icons.copy_rounded, size: 17),
                       label: const Text('Kopírovať kód'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.accent,
+                        side: BorderSide(
+                          color: palette.accent.withValues(alpha: 0.6),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -370,6 +382,12 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                       onPressed: _copyLink,
                       icon: const Icon(Icons.link_rounded, size: 17),
                       label: const Text('Kopírovať odkaz'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.accent,
+                        side: BorderSide(
+                          color: palette.accent.withValues(alpha: 0.6),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -399,39 +417,42 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF16161A),
+                  color: palette.surface,
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: const Color(0xFF2D2D35)),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Poslať kamošovi v Raritio',
                       style: TextStyle(
-                        color: Color(0xFFF8FAFC),
+                        color: palette.text,
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
                     ),
                     const SizedBox(height: 3),
-                    const Text(
+                    Text(
                       'Kamoš dostane upozornenie v appke. Po kliknutí sa mu rovno otvorí obrazovka na prijatie balíka.',
                       style: TextStyle(
-                        color: Color(0xFF94A3B8),
+                        color: palette.muted,
                         fontSize: 11,
                         height: 1.38,
                       ),
                     ),
                     const SizedBox(height: 6),
                     if (_loadingFriends)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 10),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                         child: Center(
                           child: SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.accent,
+                            ),
                           ),
                         ),
                       )
@@ -444,10 +465,10 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                         ),
                       )
                     else if (_friends.isEmpty)
-                      const Text(
+                      Text(
                         'Zatiaľ nemáš kamošov. Pridaj si ich v Zdieľané → Kamoši.',
                         style: TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: palette.muted,
                           fontSize: 11,
                           height: 1.35,
                         ),
@@ -468,20 +489,20 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: const Color(0xFF3B82F6),
-                          checkColor: Colors.white,
+                          activeColor: palette.accent,
+                          checkColor: palette.onAccent,
                           title: Text(
                             friend.nickname,
-                            style: const TextStyle(
-                              color: Color(0xFFF8FAFC),
+                            style: TextStyle(
+                              color: palette.text,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: Text(
                             'Friend kód: ${friend.friendCode}',
-                            style: const TextStyle(
-                              color: Color(0xFF94A3B8),
+                            style: TextStyle(
+                              color: palette.muted,
                               fontSize: 10,
                             ),
                           ),
@@ -491,24 +512,33 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed: _selectedFriendIds.isEmpty ||
-                                  _sendingFriends
+                          onPressed:
+                              _selectedFriendIds.isEmpty || _sendingFriends
                               ? null
                               : _sendToFriends,
                           icon: _sendingFriends
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 16,
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
+                                    color: palette.onAccent,
                                   ),
                                 )
-                              : const Icon(Icons.notifications_active_rounded,
-                                  size: 18),
+                              : const Icon(
+                                  Icons.notifications_active_rounded,
+                                  size: 18,
+                                ),
                           label: Text(
                             _sendingFriends
                                 ? 'Posielam…'
                                 : 'Poslať kamošom (${_selectedFriendIds.length})',
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: palette.accent,
+                            foregroundColor: palette.onAccent,
+                            disabledBackgroundColor: palette.surfaceAlt,
+                            disabledForegroundColor: palette.muted,
                           ),
                         ),
                       ),
@@ -521,8 +551,8 @@ class _SendBinderSheetState extends State<_SendBinderSheet> {
             OutlinedButton(
               onPressed: () => Navigator.pop(context),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFF8FAFC),
-                side: const BorderSide(color: Color(0xFF2D2D35)),
+                foregroundColor: palette.text,
+                side: BorderSide(color: palette.border),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
               child: const Text('Zavrieť'),

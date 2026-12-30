@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.31",
+    "date": "2026-12-30",
+    "changes": [
+      "🎨 Zdieľanie a posielanie balíka v téme – natívne obrazovky „Zdieľať balík“ a „Poslať balík“ už používajú farbu zvolenej témy vrátane tlačidiel, QR kódu a zoznamu kamošov; zrušenie zdieľania má medený akcent.",
+      "⚙️ Nastavenia: sekcia Výkon je posunutá nižšie, tesne nad Zálohu a obnovu."
+    ]
+  },
+  {
     "version": "0.9.30",
     "date": "2026-12-30",
     "changes": [

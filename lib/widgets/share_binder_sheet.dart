@@ -4,20 +4,20 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:raritio/services/shared_binder_service.dart';
+import 'package:raritio/theme/app_theme_palette.dart';
 
 Future<bool?> showShareBinderSheet(
   BuildContext context, {
   required SharedBinderSummary summary,
   required SharedBinderService service,
+  String theme = 'classic',
 }) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => _ShareBinderSheet(
-      summary: summary,
-      service: service,
-    ),
+    builder: (context) =>
+        _ShareBinderSheet(summary: summary, service: service, theme: theme),
   );
 }
 
@@ -25,10 +25,12 @@ class _ShareBinderSheet extends StatefulWidget {
   const _ShareBinderSheet({
     required this.summary,
     required this.service,
+    required this.theme,
   });
 
   final SharedBinderSummary summary;
   final SharedBinderService service;
+  final String theme;
 
   @override
   State<_ShareBinderSheet> createState() => _ShareBinderSheetState();
@@ -102,13 +104,11 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
   Future<void> _share() async {
     final token = widget.summary.shareToken;
     final link = widget.service.shareLink(token);
-    final text = 'Pridaj si môj balík „${widget.summary.name}“ v Raritio.\n'
+    final text =
+        'Pridaj si môj balík „${widget.summary.name}“ v Raritio.\n'
         'Kód: $token\n$link';
     await SharePlus.instance.share(
-      ShareParams(
-        text: text,
-        subject: 'Raritio – ${widget.summary.name}',
-      ),
+      ShareParams(text: text, subject: 'Raritio – ${widget.summary.name}'),
     );
   }
 
@@ -138,11 +138,15 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
   @override
   Widget build(BuildContext context) {
     final link = widget.service.shareLink(widget.summary.shareToken);
+    final palette = AppThemePalette.forName(widget.theme);
+    const deleteAccent = Color(0xFFB86B3A);
+    const deleteText = Color(0xFFF0B48A);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF0F0F13),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      decoration: BoxDecoration(
+        color: palette.background,
+        border: Border(top: BorderSide(color: palette.border)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
       ),
       padding: EdgeInsets.fromLTRB(
         20,
@@ -158,7 +162,7 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
               width: 42,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFF3F3F46),
+                color: palette.border,
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
@@ -169,22 +173,20 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-                    ),
+                    gradient: LinearGradient(colors: palette.accentGradient),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(Icons.ios_share_rounded, color: Colors.white),
+                  child: Icon(Icons.ios_share_rounded, color: palette.onAccent),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Zdieľať balík',
                         style: TextStyle(
-                          color: Color(0xFFF8FAFC),
+                          color: palette.text,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -194,10 +196,7 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                         widget.summary.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: palette.muted, fontSize: 13),
                       ),
                     ],
                   ),
@@ -229,14 +228,10 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Kamoš môže naskenovať QR bežnou kamerou. Ak Raritio ešte nemá, otvorí sa jednoduchá stránka s tlačidlom na stiahnutie.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 12,
-                height: 1.4,
-              ),
+              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 14),
             InkWell(
@@ -244,30 +239,35 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF16161A),
+                  color: palette.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF2D2D35)),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.vpn_key_rounded,
-                        size: 18, color: Color(0xFF60A5FA)),
+                    Icon(
+                      Icons.vpn_key_rounded,
+                      size: 18,
+                      color: palette.accent,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: SelectableText(
                         widget.summary.shareToken,
-                        style: const TextStyle(
-                          color: Color(0xFFF8FAFC),
+                        style: TextStyle(
+                          color: palette.text,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
                           fontFamily: 'monospace',
                         ),
                       ),
                     ),
-                    const Icon(Icons.copy_rounded,
-                        size: 18, color: Color(0xFF94A3B8)),
+                    Icon(Icons.copy_rounded, size: 18, color: palette.muted),
                   ],
                 ),
               ),
@@ -280,6 +280,8 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                 icon: const Icon(Icons.android_rounded),
                 label: const Text('Zdieľať cez Android'),
                 style: FilledButton.styleFrom(
+                  backgroundColor: palette.accent,
+                  foregroundColor: palette.onAccent,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
@@ -289,20 +291,20 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF16161A),
+                  color: palette.surface,
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: const Color(0xFF2D2D35)),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Zdieľať kamošom',
                             style: TextStyle(
-                              color: Color(0xFFF8FAFC),
+                              color: palette.text,
                               fontWeight: FontWeight.w800,
                               fontSize: 13,
                             ),
@@ -311,8 +313,8 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                         if (_selectedFriendIds.isNotEmpty)
                           Text(
                             '${_selectedFriendIds.length} vybraní',
-                            style: const TextStyle(
-                              color: Color(0xFF93C5FD),
+                            style: TextStyle(
+                              color: palette.accent,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -320,23 +322,26 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Kamoši, ktorí už majú Raritio, uvidia balík hneď po obnovení.',
                       style: TextStyle(
-                        color: Color(0xFF94A3B8),
+                        color: palette.muted,
                         fontSize: 11,
                         height: 1.35,
                       ),
                     ),
                     const SizedBox(height: 8),
                     if (_loadingFriends)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Center(
                           child: SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.accent,
+                            ),
                           ),
                         ),
                       )
@@ -349,10 +354,10 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                         ),
                       )
                     else if (_friends.isEmpty)
-                      const Text(
+                      Text(
                         'Zatiaľ nemáš kamošov. Pridaj si ich v Zdieľané → Kamoši.',
                         style: TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: palette.muted,
                           fontSize: 11,
                           height: 1.35,
                         ),
@@ -372,20 +377,20 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                           },
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          activeColor: const Color(0xFF3B82F6),
-                          checkColor: Colors.white,
+                          activeColor: palette.accent,
+                          checkColor: palette.onAccent,
                           title: Text(
                             friend.nickname,
-                            style: const TextStyle(
-                              color: Color(0xFFF8FAFC),
+                            style: TextStyle(
+                              color: palette.text,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: Text(
                             'Friend kód: ${friend.friendCode}',
-                            style: const TextStyle(
-                              color: Color(0xFF94A3B8),
+                            style: TextStyle(
+                              color: palette.muted,
                               fontSize: 10,
                             ),
                           ),
@@ -396,16 +401,19 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                         child: OutlinedButton(
                           onPressed: _savingFriends ? null : _saveFriends,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF93C5FD),
-                            side: const BorderSide(color: Color(0x663B82F6)),
+                            foregroundColor: palette.accent,
+                            side: BorderSide(
+                              color: palette.accent.withValues(alpha: 0.6),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
                           child: _savingFriends
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
+                                    color: palette.accent,
                                   ),
                                 )
                               : const Text('Uložiť výber kamošov'),
@@ -424,15 +432,18 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                     child: OutlinedButton(
                       onPressed: _stopping ? null : _stopSharing,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFFCA5A5),
-                        side: const BorderSide(color: Color(0x66EF4444)),
+                        foregroundColor: deleteText,
+                        side: const BorderSide(color: Color(0x80B86B3A)),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: _stopping
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: deleteAccent,
+                              ),
                             )
                           : const Text('Zrušiť zdieľanie'),
                     ),
@@ -443,8 +454,8 @@ class _ShareBinderSheetState extends State<_ShareBinderSheet> {
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFF8FAFC),
-                      side: const BorderSide(color: Color(0xFF2D2D35)),
+                      foregroundColor: palette.text,
+                      side: BorderSide(color: palette.border),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     child: const Text('Zavrieť'),

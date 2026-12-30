@@ -1615,9 +1615,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
   Future<void> _sendDevicePerformance() async {
     try {
-      final info = await _performanceChannel.invokeMethod<Map<Object?, Object?>>(
-        'getDeviceInfo',
-      );
+      final info = await _performanceChannel
+          .invokeMethod<Map<Object?, Object?>>('getDeviceInfo');
       if (!mounted || info == null) return;
       final payload = <String, dynamic>{
         for (final entry in info.entries) entry.key.toString(): entry.value,
@@ -2578,6 +2577,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         context,
         summary: summary,
         service: _sharedBinderService,
+        theme: _appTheme,
       );
       if (stopped == true && mounted) {
         _controller.runJavaScript(
@@ -2612,6 +2612,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
         cardCount: cardCount,
         totalValue: totalValue,
         service: _sharedBinderService,
+        theme: _appTheme,
       );
     } catch (e) {
       if (!mounted) return;

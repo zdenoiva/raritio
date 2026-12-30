@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.31] - 2026-12-30
+
+- 🎨 **Zdieľanie a posielanie balíka v téme** – natívne obrazovky „Zdieľať balík“ a „Poslať balík“ už používajú farbu zvolenej témy vrátane tlačidiel, QR kódu a zoznamu kamošov; zrušenie zdieľania má medený akcent.
+- ⚙️ **Nastavenia:** sekcia Výkon je posunutá nižšie, tesne nad Zálohu a obnovu.
+
 ## [0.9.30] - 2026-12-30
 
 - 🎨 **Jednotné témy v oknách a tlačidlách** – všetky okná, aktívne voľby, ikony a tlačidlá používajú farbu zvolenej témy. Mazanie má namiesto červenej medený akcent.

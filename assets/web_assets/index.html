@@ -6741,24 +6741,6 @@
             </div>
 
             <div class="settings-section">
-                <div class="settings-section-title">Výkon</div>
-                <label class="setting-row" style="display:block;">
-                    <span class="setting-copy">
-                        <strong>Režim výkonu</strong>
-                        <small>Automaticky prispôsobí efekty výkonu telefónu. Zmena platí hneď.</small>
-                    </span>
-                    <select id="performance-mode-select" class="text-input" style="margin-top:8px;" onchange="setPerformanceMode(this.value)">
-                        <option value="auto">Automaticky (odporúčané)</option>
-                        <option value="full">Plný výkon – všetky efekty</option>
-                        <option value="balanced">Vyvážený – menej animácií</option>
-                        <option value="low">Úsporný – pre slabšie telefóny</option>
-                        <option value="custom">Vlastné nastavenie</option>
-                    </select>
-                </label>
-                <p id="performance-detected" class="settings-note"></p>
-            </div>
-
-            <div class="settings-section">
                 <div class="settings-section-title">Vzhľad kariet</div>
 
                 <label class="setting-row">
@@ -6882,7 +6864,25 @@
                 <p id="grading-token-status" class="settings-note">Token nie je nastavený.</p>
             </div>
 
-<div class="settings-section">
+            <div class="settings-section">
+                <div class="settings-section-title">Výkon</div>
+                <label class="setting-row" style="display:block;">
+                    <span class="setting-copy">
+                        <strong>Režim výkonu</strong>
+                        <small>Automaticky prispôsobí efekty výkonu telefónu. Zmena platí hneď.</small>
+                    </span>
+                    <select id="performance-mode-select" class="text-input" style="margin-top:8px;" onchange="setPerformanceMode(this.value)">
+                        <option value="auto">Automaticky (odporúčané)</option>
+                        <option value="full">Plný výkon – všetky efekty</option>
+                        <option value="balanced">Vyvážený – menej animácií</option>
+                        <option value="low">Úsporný – pre slabšie telefóny</option>
+                        <option value="custom">Vlastné nastavenie</option>
+                    </select>
+                </label>
+                <p id="performance-detected" class="settings-note"></p>
+            </div>
+
+            <div class="settings-section">
                 <div class="settings-section-title">Záloha a obnova</div>
                 <p class="settings-note">
                     Záloha je šifrovaná app kľúčom, takže ju vie otvoriť iba Raritio.
@@ -6917,7 +6917,7 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.30</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.31</span></p>
         </div>
     </div>
 
