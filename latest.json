@@ -1,16 +1,16 @@
 {
-  "version": "0.9.21",
-  "versionCode": 921,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.21/raritio-0.9.21.apk",
-  "sha256": "ac7267b570e9876ea3367ee62f80ebc24519ec6a4a5fa5aae7021c25749abdac",
-  "size": 171804109,
-  "publishedAt": "2026-12-30T13:02:54Z",
+  "version": "0.9.22",
+  "versionCode": 922,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.22/raritio-0.9.22.apk",
+  "sha256": "4b1a339564c95f2a21df2bbf3d1f8ceb68231ff5a0b73ce5b554a2e29c7d2b42",
+  "size": 171886661,
+  "publishedAt": "2026-12-30T13:42:20Z",
   "changelog": [
-    "**Oprava kórejskej karty (땅을기는날개 SV6a 026/064):** parser názvu teraz odstráni kórejské/čínske/japonské štítky fázy a vzoru zlepené s titulkom (`기본`, `1진화`, `2진화`, `고대`, `미래`, `테라`, `たねポケモン`, `基礎`…). Kórejská katalógová služba skúša aj varianty názvu bez týchto štítkov a pri hľadaní len podľa názvu overuje presnú zhodu mena karty, takže nezobrazí nesúvisiace výsledky.",
-    "**Spoľahlivejšie kórejské vyhľadávanie:** pri chýbajúcom sete/čísle už name-only hľadanie nevracia prázdne pole, ale presné zhody (napr. viac tlačí karty 땅을기는날개); pri známom sete+čísle sa vracia hneď presná tlač.",
-    "**Záložná cesta cez japonský katalóg:** ak kórejská databáza kartu neobsahuje, appka skúsi rovnaký setový kód + číslo v japonskom TCGdex (zdieľané kódy ako `SV6a`); `resolveSetId` je case-insensitive pre sety, ktorých ID je zároveň tlačený kód.",
-    "**Live sken:** slabý výsledok pre Hangul hint (bez presnej zhody) už nevráti nesprávne staršie kórejské tlače, ale nechá prebehnúť plné OCR a presné katalógové hľadanie.",
-    "**Oprava prepínania prevedení (Cracked Ice a pod.):** pri prepnutí na špeciálny foil (napr. Alolan Ninetales `sm3-28` → Holo – Cracked Ice) už appka nezobrazí cudziu kartu (TCGplayer variantný obrázok odkazoval na Lycanroca) – všetky prevedenia karty používajú jej kanonický TCGdex obrázok. Ak variant nemá vlastnú cenu (napr. Cracked Ice), namiesto neznámej ceny sa použije cena základného tlače karty. Opravené aj pre už uložené karty v zbierke.",
-    "**Testy:** 131 Flutter testov (vrátane nových regresných testov pre `기본`/`고대` titulky a kórejské name-only hľadanie) + browserový test prepínania variantov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Automatické orezanie vlastnej fotky karty:** pri odfotení vlastnej karty sa už neukladá celá fotka. Appka najprv deteguje kartu a perspektívne ju vyrovná/oreže na čistý 2.5 : 3.5 obrázok karty (s malým okrajom, aby sa neorezali rohy a rám). Ak sa karta nedá detegovať, použije sa presný výrez rámika zo skenera (vrátane korekcie BoxFit.cover) a až nakoniec pôvodný stredový výrez.",
+    "**Rovnaké správanie pre fotku z galérie:** vlastná fotka vybraná z galérie sa tiež oreže podľa nájdenej karty, prípadne stredovým výrezom.",
+    "**Výkon:** spracovanie fotky (dekódovanie, detekcia, warp a JPEG) beží v izoláte, takže neblokuje UI.",
+    "**Kórejský skener – okamžité výsledky podľa názvu:** keď live OCR prečíta kórejský názov bez čísla (napr. `땅을기는날개`), appka už nečaká na pomalé celé OCR, ale okamžite vráti presné kórejské tlače z kórejského katalógu (vrátane `SV6a 026/064`). Ak by celé OCR zlyhalo alebo vybralo zlý CJK jazyk, použije sa kórejský live hint ako záložná cesta.",
+    "**Obrázky pre karty chýbajúce v TCGdex (Dragon Majesty / Shining Legends a pod.):** TCGdex nemá obrázky pre niektoré sety ako `sm7.5` (Dragon Majesty – Heatmor, Corsola) či `sm3.5` (Shining Legends – Litten). Fallback na Pokémon TCG API teraz mapuje odlišné set ID (napr. `sm7.5` → `sm75`, `sm3.5` → `sm35`, `swsh4.5` → `swsh45`, `sv03.5` → `sv3pt5`) a načíta obrázok priamo z `images.pokemontcg.io`.",
+    "Testy: 134 Flutter testov (vrátane nových testov pre detekciu karty, frame fallback, základný výrez a mapovanie set ID obrázkov); `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
