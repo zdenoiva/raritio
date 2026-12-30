@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.24",
+    "date": "2026-12-30",
+    "changes": [
+      "Filtrovanie podľa ceny v okne „Presunúť alebo skopírovať karty“: pribudol filter Cena karty s voľbami „Cena je menej ako“, „Cena je viac ako“ a „Cena sa rovná“ + vstup pre sumu v €. Funguje spolu s ostatnými filtrami (hra, farba/typ, edícia, text) a počet záznamov/ks sa okamžite prepočíta. Pri rovnosti sa porovnáva na centy, ceny v USD sa prepočítajú na EUR a karty bez ceny sa do kladného cenového filtra nezapočítajú.",
+      "Testy: browserový test overil všetky tri porovnania, hraničné hodnoty, prázdnu sumu aj kopírovanie filtrovaných kariet; 134 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.23",
     "date": "2026-12-30",
     "changes": [

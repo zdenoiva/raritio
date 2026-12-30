@@ -3478,7 +3478,29 @@ function cardMatchesMoveFilter(card, filter) {
             if (!tokens.every(token => haystack.includes(token))) return false;
         }
     }
+    if (filter.priceMode) {
+        const amount = parseMovePriceAmount(filter.priceAmount);
+        if (amount !== null) {
+            const value = cardEurValue(card);
+            // Unpriced cards should not sneak into "cheaper than X" results.
+            if (amount > 0 && value <= 0) return false;
+            if (filter.priceMode === 'lt' && !(value < amount)) return false;
+            if (filter.priceMode === 'gt' && !(value > amount)) return false;
+            if (filter.priceMode === 'eq' &&
+                Math.round(value * 100) !== Math.round(amount * 100)) {
+                return false;
+            }
+        }
+    }
     return true;
+}
+
+function parseMovePriceAmount(raw) {
+    const text = String(raw ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+    if (!text) return null;
+    const value = Number(text);
+    if (!Number.isFinite(value) || value < 0) return null;
+    return value;
 }
 
 function moveCardsFilterFromModal() {
@@ -3490,7 +3512,9 @@ function moveCardsFilterFromModal() {
         game: valueOf('move-filter-game'),
         kind: valueOf('move-filter-kind'),
         set: valueOf('move-filter-set'),
-        text: valueOf('move-filter-text')
+        text: valueOf('move-filter-text'),
+        priceMode: valueOf('move-filter-price-mode'),
+        priceAmount: valueOf('move-filter-price-amount')
     };
 }
 
@@ -3592,6 +3616,24 @@ function openMoveCardsModal() {
                 <input id="move-filter-text" class="text-input" type="text" autocomplete="off"
                        placeholder="napr. flying, treasure, charizard…"
                        oninput="updateMoveCardsPreview()" style="width:100%;">
+            </div>
+            <div>
+                <label class="field-label" for="move-filter-price-mode">Cena karty</label>
+                <div style="display:flex; gap:8px; align-items:stretch;">
+                    <select id="move-filter-price-mode" class="text-input" onchange="updateMoveCardsPreview()" style="flex:1 1 auto; min-width:0;">
+                        <option value="">Bez obmedzenia ceny</option>
+                        <option value="lt">Cena je menej ako</option>
+                        <option value="gt">Cena je viac ako</option>
+                        <option value="eq">Cena sa rovná</option>
+                    </select>
+                    <div style="position:relative; flex:0 0 126px;">
+                        <input id="move-filter-price-amount" class="text-input" type="number"
+                               inputmode="decimal" min="0" step="0.01" placeholder="Suma"
+                               oninput="updateMoveCardsPreview()"
+                               style="width:100%; padding-right:30px;">
+                        <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-weight:700; pointer-events:none;">€</span>
+                    </div>
+                </div>
             </div>
             <div>
                 <label class="field-label" for="move-target-binder">Cieľový balík</label>

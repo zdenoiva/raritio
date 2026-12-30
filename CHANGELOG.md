@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.24] - 2026-12-30
+
+- **Filtrovanie podľa ceny v okne „Presunúť alebo skopírovať karty“:** pribudol filter **Cena karty** s voľbami „Cena je menej ako“, „Cena je viac ako“ a „Cena sa rovná“ + vstup pre sumu v €. Funguje spolu s ostatnými filtrami (hra, farba/typ, edícia, text) a počet záznamov/ks sa okamžite prepočíta. Pri rovnosti sa porovnáva na centy, ceny v USD sa prepočítajú na EUR a karty bez ceny sa do kladného cenového filtra nezapočítajú.
+- Testy: browserový test overil všetky tri porovnania, hraničné hodnoty, prázdnu sumu aj kopírovanie filtrovaných kariet; 134 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.23] - 2026-12-30
 
 - **Tepig 13/25 (McDonald's Collection 2021) a ďalšie McDonald's sety:** TCGdex nemá obrázky pre tieto sety a TCGplayer variantný obrázok bol nespoľahlivý. Fallback teraz mapuje `2021swsh` → `mcd21` (a ďalšie `2011bw`→`mcd11`, `2012bw`→`mcd12`, `2016xy`→`mcd16`, `2019sm`→`mcd19`, `2022swsh`→`mcd22`) a načíta oficiálny obrázok z `images.pokemontcg.io`.
