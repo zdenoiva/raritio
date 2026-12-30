@@ -1,15 +1,15 @@
 {
-  "version": "0.9.19",
-  "versionCode": 919,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.19/raritio-0.9.19.apk",
-  "sha256": "47ccf76fa766b7f7e2e4a7312a25b0d7a32fed51dbdcab012febf0de0434d1e2",
-  "size": 171735825,
-  "publishedAt": "2026-12-29T14:31:45Z",
+  "version": "0.9.20",
+  "versionCode": 920,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.20/raritio-0.9.20.apk",
+  "sha256": "1fb8c306eb9511529dc2a03b4b1b890bb3923484cbe423ba5511c960b7dab2f6",
+  "size": 171737437,
+  "publishedAt": "2026-12-30T11:52:07Z",
   "changelog": [
-    "**Cosmos efekt prepracovaný:** odstránené drobné hviezdičky/bodky, namiesto nich plynulé modro-fialové nebula gradienty. Odstránená aj kontinuálna animácia a viac vrstiev – efekt je čistejší a výrazne šetrnejší na výkon mobilu.",
-    "**Bez bodiek a hviezdičiek naprieč efektmi:** odstránené bodkové vrstvy z Foil, Rainbow, Surge a ďalších efektov; odstránená centrálna „hviezdička“ sledujúca prst/kurzor. Showcase rohy sú riešené linkami namiesto bodiek a Retro používa jemné vlákna namiesto bodkového zrna.",
-    "**Výraznejší Reverse Holo:** jasnejší holografický rám, hustejší vzor, silnejší vnútorný a vonkajší glow a tenký dúhový prstenec po obvode – viditeľný aj na mobile.",
-    "**Foil na Full Art:** Full Art karty s foilom (aj etched) dostali nový výraznejší `fullfoil` efekt s bohatším holografickým leskom, farebnými odleskmi a pomalým svetelným preletom. Full Art bez foila zostáva v režime Borderless.",
-    "Testy: browserový test mapovania efektov 9/9; 128 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Oprava rozloženia nastavení:** chýbajúca zátvorka v CSS spôsobila, že sa témy v Nastaveniach zobrazovali v jednom stĺpci. Obnovené pôvodné dvojstĺpcové usporiadanie (Klasika | Poke, Magic | Stone, Glass na celú šírku) a poradie tém. Z popisu Glass odstránená zmienka o iPhone („Priesvitný sklenený vzhľad“).",
+    "**Plynulejšie skrolovanie pri veľa kartách:** zjednodušené pozadia tém Glass a Poke, znížený počet a veľkosť tieňov na kartách, odstránené prekryvné pseudo-vrstvy a zbytočné `will-change` na kartách. Glass karty majú kompaktnejší nepriehľadný základ a počas aktívneho skrolovania sa pozastavia dekoratívne animácie kariet.",
+    "**Oprava skákania karty v detaile:** natáčanie už nepoužíva Eulerove uhly `beta`/`gamma` (ktoré pri kolmo držanom mobile trpia gimbal lockom), ale relatívnu orientáciu cez kvaternióny. Pridaná mŕtva zóna proti chveniu ruky a plynulé vyhladzovanie cez `requestAnimationFrame`; odstránený CSS transform transition, ktorý spôsoboval oneskorené/trhavé prechody.",
+    "**Reverse Holo jemnejší:** hlavný holografický lesk je opäť cez celú kartu ako pri Holo (aby neprekážal pri čítaní karty) a jemná geometrická štruktúra zostala len po krajoch, stlmená a bez výrazného bieleho rámu.",
+    "Testy: 128 Flutter testov; browserové overenie obnoveného gridu tém, mapovania efektov aj stability náklonu pri beta=90°."
   ]
 }
