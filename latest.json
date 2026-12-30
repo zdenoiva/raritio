@@ -1,14 +1,12 @@
 {
-  "version": "0.9.30",
-  "versionCode": 930,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.30/raritio-0.9.30.apk",
-  "sha256": "1b7b076fca01c647fd09c9bcbccbea431e3e8b49dc06fe9cf127bacd2f383577",
-  "size": 174429440,
-  "publishedAt": "2026-12-30T18:44:51Z",
+  "version": "0.9.31",
+  "versionCode": 931,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.31/raritio-0.9.31.apk",
+  "sha256": "8ea9383f311bfcb5e5fa4ac5af737a9c8efaabfe01b624b35459ddb823d4899f",
+  "size": 174445960,
+  "publishedAt": "2026-12-30T19:05:32Z",
   "changelog": [
-    "🎨 **Jednotné témy v oknách a tlačidlách** – všetky okná, aktívne voľby, ikony a tlačidlá používajú farbu zvolenej témy. Mazanie má namiesto červenej medený akcent.",
-    "⚡ **Výkonové profily** – appka rozpozná slabší telefón a prispôsobí efekty. V sprievodcovi pribudol krok Výkon a v Nastaveniach režim Auto / Plný / Vyvážený / Úsporný.",
-    "⬆️ **Tlačidlo Nahor** je viac priehľadné.",
-    "📜 **História verzií je jednoduchšia a s emotikonmi** – rovnako aj vydania na GitHube."
+    "🎨 **Zdieľanie a posielanie balíka v téme** – natívne obrazovky „Zdieľať balík“ a „Poslať balík“ už používajú farbu zvolenej témy vrátane tlačidiel, QR kódu a zoznamu kamošov; zrušenie zdieľania má medený akcent.",
+    "⚙️ **Nastavenia:** sekcia Výkon je posunutá nižšie, tesne nad Zálohu a obnovu."
   ]
 }
