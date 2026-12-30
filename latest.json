@@ -1,17 +1,14 @@
 {
-  "version": "0.9.27",
-  "versionCode": 927,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.27/raritio-0.9.27.apk",
-  "sha256": "62fd5e10bc635d996afe6da05b5eae445e918dfaa7d995719f0f1b799f6714e5",
-  "size": 174433752,
-  "publishedAt": "2026-12-30T16:42:42Z",
+  "version": "0.9.28",
+  "versionCode": 928,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.28/raritio-0.9.28.apk",
+  "sha256": "e780247a3306b00fc2a23de53422c7ca579c42ff239180b21155763b1de7389b",
+  "size": 174451772,
+  "publishedAt": "2026-12-30T17:54:44Z",
   "changelog": [
-    "**Cenový filter v presune/kopírovaní:** pri „Cena je menej alebo rovnako (≤)“ sa teraz zahrnú aj karty bez ceny (počítajú sa ako 0 €). Pri „viac alebo rovnako“ a „rovná sa“ s kladnou sumou sa karty bez ceny naďalej nezapočítavajú. Hranice na centy zostávajú.",
-    "**Chýbajúce ceny kariet:** karty s cenou 0 € idú pri aktualizácii cien na začiatok fronty, aby sa doplnili hneď po štarte; ak konkrétne prevedenie nemá vlastnú cenu, použije sa cena základného printu a staré karty bez vyplneného prevedenia sa už párujú ako Normal. (Kórejské a čínske katalógové karty naďalej nemajú cenový endpoint.)",
-    "**Výkon a blikanie počas aktualizácie cien:** strážny časovač sa predlžuje s každou doručenou cenou, takže pri 800 kartách už refresh nepreruší po 60 s a neprekresľuje zoznam balíkov pri každej karte. Ukladanie stavu a histórie prebehne až na konci, aktualizácie dlaždíc sú zlúčené do jedného animation frame a menia DOM iba vtedy, keď sa hodnota naozaj zmení. Odstránená je aj zbytočná 180 ms pauza v natívnom rade cien (Throttle služby stačí), takže refresh 800 kariet je približne dvakrát rýchlejší.",
-    "**Nastavenia balíka:** odstránená je sekcia „Presunúť podľa typu“ (presun je v „Presunúť alebo skopírovať karty…“). Pribudol **Export balíka** vždy v poradí zoradenia balíka:",
-    "**CSV** – stĺpce Poradie, Karta, Hra, Edícia, Kód edície, Číslo, Jazyk, Rarita, Prevedenie, Kusy, Cena za kus (EUR), Celková cena (EUR), Zdroj ceny a Grading; UTF-8 s BOM, stredník a desatinná čiarka pre Excel.",
-    "**PDF** – karty ako obrázky na A4 (4 × 3 karty na stranu) s názvom, edíciou, číslom, prevedením, kusmi a cenami; vlastné fotky aj katalógové obrázky, priebeh prípravy a zdieľanie/uloženie cez Android share.",
-    "Testy: 135 Flutter testov (vrátane PDF exportu), browserový test cenového filtra s kartami bez ceny, CSV/PDF poradia a dávkového refreshu; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Chýbajúce ceny z CSV:** kórejské karty (napr. SV6a) už dostanú cenu cez zodpovedajúci japonský TCGdex print (Cardmarket, EUR). Pre anglické karty, ktorým TCGdex neuvádza cenu (napr. Blaine’s Last Stand z Dragon Majesty), je pridaný záložný zdroj TCGCSV (TCGplayer, USD, prepočet na EUR). Karty z Pokémon TCG Pocket (Genetic Apex, Mega Rising) a čínske súpravy CSV5C/CSV8C zostávajú bez ceny, pretože ich Cardmarket ani TCGplayer nepredáva/neindexuje.",
+    "**Tlačidlo „Nahor“:** pri scrollovaní v zozname kariet sa v strede nad spodnou navigáciou zobrazí polopriehľadné tlačidlo v farbe aktuálnej témy; klik vráti na začiatok (so `smooth` scrollom, pri redukovanom pohybe skokom).",
+    "**Štart bez bliknutia prázdneho balíka:** kým Flutter nenačíta uložený stav, zobrazuje sa spinner „Načítavam karty…“; prázdny stav „Žiadne karty“ sa ukáže až po načítaní (alebo keď je balík naozaj prázdny). Hlavička a ovládacie prvky tiež čakajú na načítanie.",
+    "Testy: 135 Flutter testov, `flutter analyze` bez chýb (42 pôvodných info lintov); browserový test overil načítavanie, skrytie prázdneho stavu, tlačidlo Nahor, zoradenie zero-price kariet na začiatok refresh fronty a zdroj/cenu zo záložného zdroja."
   ]
 }
