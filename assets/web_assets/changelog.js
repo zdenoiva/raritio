@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.29",
+    "date": "2026-12-30",
+    "changes": [
+      "Oprava ceny Holo kariet so starších sád (napr. Gengar 11/110 z Legendary Collection): Cardmarket pri kartách, ktorých základný print je Holo a existuje aj Reverse Holo, ukladá bežnú Holo cenu do avg/trend a Reverse Holo do avg-holo/trend-holo. Aplikácia pre Holo omylom používala avg-holo, preto Gengar ukazoval 1 900 € (cena Reverse Holo) namiesto správnych cca 240 €. Teraz Holo používa základnú cenu (240 €) a Reverse Holo zostáva 1 900 €; rovnako sa opravia ďalšie staré Holo karty s Reverse Holo variantom.",
+      "Automatická oprava uložených cien: po aktualizácii sa raz automaticky prepočítajú Holo karty a aktualizuje sa aj cena v ponuke prevedenia, aby výber Holo/Reverse v detaile už nevrátil starú hodnotu.",
+      "Jemnejší Holo a Reverse Holo efekt v detaile karty: lesk a odlesky sú výrazne jemnejšie (nižšia priehľadnosť, screen namiesto color-dodge, jemnejšie čiary a rám), takže karta už nepôsobí vyblednuto a zostáva čitateľná.",
+      "Testy: 135 Flutter testov, flutter analyze bez chýb (42 pôvodných info lintov); live test overil Gengar Holo = 240 €, Reverse Holo = 1 900 € a refresh cien; browserový test overil automatické prepočítanie Holo karty a synchronizáciu ceny v variantoch."
+    ]
+  },
+  {
     "version": "0.9.28",
     "date": "2026-12-30",
     "changes": [

@@ -2,7 +2,8 @@ import 'package:http/http.dart' as http;
 
 import 'dart:convert';
 
-import 'package:raritio/services/card_service.dart' show tcgdexPriceFromPricing;
+import 'package:raritio/services/card_service.dart'
+    show tcgdexCardBaseIsHolo, tcgdexPriceFromPricing;
 import 'package:raritio/utils/request_throttle.dart';
 
 class PriceService {
@@ -79,9 +80,13 @@ class PriceService {
       );
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        final baseIsHolo = tcgdexCardBaseIsHolo(data);
         final selected = _findVariant(data, variantId, finish);
         if (selected != null) {
-          final price = _variantPrice(selected);
+          final price = _variantPrice(
+            selected,
+            preferBaseForHolo: baseIsHolo,
+          );
           if (price > 0) return price;
         }
         final topPricing = data is Map ? data['pricing'] : null;
@@ -159,10 +164,17 @@ class PriceService {
     return type;
   }
 
-  double _variantPrice(Map variant) {
+  double _variantPrice(
+    Map variant, {
+    bool preferBaseForHolo = false,
+  }) {
     final pricing = variant['pricing'];
     if (pricing is! Map) return 0;
-    return tcgdexPriceFromPricing(pricing, _finishForVariant(variant));
+    return tcgdexPriceFromPricing(
+      pricing,
+      _finishForVariant(variant),
+      preferBaseForHolo: preferBaseForHolo,
+    );
   }
 
   double _priceFromPricingForFinish(
@@ -170,7 +182,11 @@ class PriceService {
     String? finish, {
     dynamic card,
   }) {
-    return tcgdexPriceFromPricing(pricing, finish ?? '');
+    return tcgdexPriceFromPricing(
+      pricing,
+      finish ?? '',
+      preferBaseForHolo: tcgdexCardBaseIsHolo(card),
+    );
   }
 
   Future<double> _getPtcgPrice(String cardId) async {

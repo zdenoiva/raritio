@@ -100,15 +100,21 @@ double tcgdexPriceFromPricing(
   dynamic pricing,
   String finish, {
   String foil = '',
+  bool preferBaseForHolo = false,
 }) {
   if (pricing is! Map) return 0;
   final normalized = finish.trim().toLowerCase();
   final special = _isSpecialFoilPattern(foil);
+  // Some older sets (e.g. Legendary Collection) have a Holo base printing and
+  // a separate Reverse Holo printing. Cardmarket stores the base Holo under
+  // avg/trend and the Reverse Holo under avg-holo/trend-holo, so a Holo
+  // request must not blindly prefer the *-holo fields on those cards.
   final useHolo =
       normalized.isNotEmpty &&
       normalized != 'normal' &&
       normalized != 'firstedition' &&
-      !special;
+      !special &&
+      !(preferBaseForHolo && normalized == 'holo');
 
   final cardmarket = pricing['cardmarket'];
   if (cardmarket is Map) {
@@ -214,12 +220,35 @@ Map<String, Map<String, dynamic>> mtgCollectionInfoFromScryfall(
   return result;
 }
 
+/// True for cards whose base printing is Holo (no Normal printing exists),
+/// for example Legendary Collection holos and Base Set holos.
+bool tcgdexCardBaseIsHolo(dynamic card) {
+  if (card is! Map) return false;
+  final variants = card['variants'];
+  if (variants is Map && variants['normal'] == true) return false;
+  final detailed = card['variants_detailed'];
+  var hasHolo = variants is Map && variants['holo'] == true;
+  if (detailed is List) {
+    for (final item in detailed) {
+      if (item is! Map) continue;
+      final type = (item['type'] ?? '').toString().trim().toLowerCase();
+      if (type == 'normal') return false;
+      if (type == 'holo') hasHolo = true;
+    }
+  }
+  return hasHolo;
+}
+
 /// Convenience helper for a complete TCGdex card JSON payload.
 double tcgdexPriceFromCardData(
   Map<String, dynamic> cardData, {
   String finish = 'normal',
 }) {
-  return tcgdexPriceFromPricing(cardData['pricing'], finish);
+  return tcgdexPriceFromPricing(
+    cardData['pricing'],
+    finish,
+    preferBaseForHolo: tcgdexCardBaseIsHolo(cardData),
+  );
 }
 
 /// TCGdex and the Pokémon TCG API use different set ids for the same set.
@@ -1184,6 +1213,7 @@ class CardService {
     final result = <Map<String, dynamic>>[];
     final seen = <String>{};
     final detailed = card['variants_detailed'];
+    final baseIsHolo = tcgdexCardBaseIsHolo(card);
 
     if (detailed is List) {
       for (final raw in detailed) {
@@ -1206,7 +1236,12 @@ class CardService {
         var pricing = rawPricing is Map && rawPricing.isNotEmpty
             ? rawPricing
             : card['pricing'];
-        var price = _variantPrice(pricing, finish, foil: foil);
+        var price = _variantPrice(
+          pricing,
+          finish,
+          foil: foil,
+          preferBaseForHolo: baseIsHolo,
+        );
         // A variant pricing object can contain only null values (common for
         // alternate foils such as Cracked Ice); fall back to the card's base
         // pricing instead of showing "price unknown".
@@ -1214,7 +1249,12 @@ class CardService {
         if (price <= 0 &&
             topPricing is Map &&
             !identical(topPricing, pricing)) {
-          final topPrice = _variantPrice(topPricing, finish, foil: foil);
+          final topPrice = _variantPrice(
+            topPricing,
+            finish,
+            foil: foil,
+            preferBaseForHolo: baseIsHolo,
+          );
           if (topPrice > 0) {
             pricing = topPricing;
             price = topPrice;
@@ -1268,7 +1308,11 @@ class CardService {
         ]) {
           if (flags[entry[0]] != true) continue;
           final finish = entry[1];
-          final price = _variantPrice(card['pricing'], finish);
+          final price = _variantPrice(
+            card['pricing'],
+            finish,
+            preferBaseForHolo: baseIsHolo,
+          );
           final pricing = card['pricing'];
           final cardmarket = pricing is Map ? pricing['cardmarket'] : null;
           result.add(<String, dynamic>{
@@ -1468,8 +1512,18 @@ class CardService {
         .join(' ');
   }
 
-  double _variantPrice(dynamic pricing, String finish, {String foil = ''}) {
-    return tcgdexPriceFromPricing(pricing, finish, foil: foil);
+  double _variantPrice(
+    dynamic pricing,
+    String finish, {
+    String foil = '',
+    bool preferBaseForHolo = false,
+  }) {
+    return tcgdexPriceFromPricing(
+      pricing,
+      finish,
+      foil: foil,
+      preferBaseForHolo: preferBaseForHolo,
+    );
   }
 
   List<Map<String, dynamic>> _variantHistory(dynamic cardmarket, String type) {

@@ -3888,17 +3888,17 @@
         @keyframes fullFoilSweep { 0% { transform: translateX(-42%); opacity: 0; } 18% { opacity: .9; } 50% { transform: translateX(42%); opacity: 1; } 82% { opacity: .55; } 100% { transform: translateX(42%); opacity: 0; } }
 
         /* HOLO */
-        .holo-card.fx-holo .holo-shine { opacity: .82; background: linear-gradient(118deg, transparent 18%, rgba(90,210,255,.3) 34%, rgba(255,255,255,.62) 46%, rgba(255,105,225,.34) 57%, rgba(255,224,130,.26) 65%, transparent 80%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
-        .holo-card.fx-holo .holo-grain { opacity: .34; background: repeating-linear-gradient(115deg, rgba(255,255,255,.12) 0 1px, transparent 1px 5px); }
-        .holo-card.fx-holo .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 0 0 22px rgba(125,211,252,.16); }
-        .holo-card.fx-holo::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(99,179,237,.28), transparent 68%); }
+        .holo-card.fx-holo .holo-shine { opacity: .34; mix-blend-mode: screen; background: linear-gradient(115deg, transparent 26%, rgba(120,220,255,.16) 38%, rgba(255,255,255,.3) 47%, rgba(255,150,235,.14) 57%, rgba(255,230,160,.12) 64%, transparent 76%); background-size: 230% 230%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
+        .holo-card.fx-holo .holo-grain { opacity: .18; background: repeating-linear-gradient(115deg, rgba(255,255,255,.08) 0 1px, transparent 1px 6px); }
+        .holo-card.fx-holo .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 0 14px rgba(125,211,252,.08); }
+        .holo-card.fx-holo::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(99,179,237,.16), transparent 68%); }
 
         /* REVERSE HOLO */
-        .holo-card.fx-reverse .holo-shine { opacity: .86; background: linear-gradient(118deg, transparent 14%, rgba(90,210,255,.34) 32%, rgba(255,255,255,.66) 45%, rgba(255,105,225,.36) 56%, rgba(255,224,130,.28) 65%, transparent 82%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
-        .holo-card.fx-reverse .holo-grain { opacity: .52; mix-blend-mode: overlay; background: repeating-linear-gradient(60deg, rgba(255,255,255,.24) 0 1px, transparent 1px 4px), repeating-linear-gradient(-60deg, rgba(140,235,255,.22) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgba(255,160,255,.12) 0 1px, transparent 1px 5px); -webkit-mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 58%, #000 80%); mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 58%, #000 80%); }
-        .holo-card.fx-reverse .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(207,250,254,.44), inset 0 0 18px rgba(56,189,248,.18); }
-        .holo-card.fx-reverse .holo-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: conic-gradient(from calc(var(--mx,50)*3.6deg), rgba(125,211,252,0), rgba(186,230,253,.78) 20%, rgba(255,255,255,.7) 32%, rgba(244,114,182,.46) 46%, rgba(94,234,212,.58) 62%, rgba(125,211,252,0) 84%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 4px rgba(125,211,252,.38)); }
-        .holo-card.fx-reverse::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(125,211,252,.26), transparent 68%); }
+        .holo-card.fx-reverse .holo-shine { opacity: .38; mix-blend-mode: screen; background: linear-gradient(118deg, transparent 22%, rgba(120,220,255,.16) 34%, rgba(255,255,255,.32) 46%, rgba(255,150,235,.16) 56%, rgba(255,230,160,.13) 65%, transparent 78%); background-size: 230% 230%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); }
+        .holo-card.fx-reverse .holo-grain { opacity: .28; mix-blend-mode: overlay; background: repeating-linear-gradient(60deg, rgba(255,255,255,.12) 0 1px, transparent 1px 5px), repeating-linear-gradient(-60deg, rgba(140,235,255,.11) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(255,160,255,.06) 0 1px, transparent 1px 6px); -webkit-mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 60%, #000 86%); mask: radial-gradient(ellipse 66% 60% at 50% 47%, transparent 60%, #000 86%); }
+        .holo-card.fx-reverse .holo-rim { opacity: 1; box-shadow: inset 0 0 0 1px rgba(207,250,254,.28), inset 0 0 14px rgba(56,189,248,.10); }
+        .holo-card.fx-reverse .holo-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; background: conic-gradient(from calc(var(--mx,50)*3.6deg), rgba(125,211,252,0), rgba(186,230,253,.48) 20%, rgba(255,255,255,.42) 32%, rgba(244,114,182,.28) 46%, rgba(94,234,212,.34) 62%, rgba(125,211,252,0) 84%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 3px rgba(125,211,252,.2)); }
+        .holo-card.fx-reverse::before { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(125,211,252,.14), transparent 68%); }
 
         /* POKE BALL REVERSE */
         .holo-card.fx-pokeball .holo-shine { opacity: .9; background: linear-gradient(118deg, transparent 16%, rgba(255,90,110,.34) 32%, rgba(255,255,255,.56) 45%, rgba(255,90,110,.3) 58%, transparent 82%); background-size: 220% 220%; background-position: calc(var(--mx,50)*1%) calc(var(--my,50)*1%); -webkit-mask: radial-gradient(ellipse 57% 51% at 50% 47%, transparent 71%, #000 87%); mask: radial-gradient(ellipse 57% 51% at 50% 47%, transparent 71%, #000 87%); }
@@ -6635,7 +6635,7 @@
                     <button class="btn-secondary" onclick="addDemoBinderFromSettings()">Pridať demo balík</button>
                 </div>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">0.9.28</span></p>
+            <p class="settings-version">Verzia <span id="app-version">0.9.29</span></p>
         </div>
     </div>
 

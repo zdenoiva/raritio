@@ -97,6 +97,7 @@ let valueSnapshotTimer = null;
 let autoBackupRequested = false;
 let binderExportBusy = false;
 let binderExportStatusTimer = null;
+const PRICE_LOGIC_VERSION = '2';
 const priceChartingRequests = new Set();
 let holoTiltBound = false;
 let holoTiltFrame = null;
@@ -1730,7 +1731,9 @@ function hydrateState(raw, restored = false, firstRun = false) {
     saveState();
     requestAutomaticBackup();
 
-    refreshAllPrices({ silent: true, force: restored });
+    const repriceHolo = priceLogicNeedsRefresh();
+    if (repriceHolo) markPriceLogicVersion();
+    refreshAllPrices({ silent: true, force: restored, repriceHolo });
     if (restored) showToast('Dáta boli obnovené.');
     if (!restored && (firstRun || state.settings.onboardingCompleted === false)) {
         setTimeout(startOnboarding, 80);
@@ -7326,7 +7329,21 @@ function flushPriceRefreshUI() {
     }
 }
 
-function refreshAllPrices({ silent = false, force = false } = {}) {
+function priceLogicNeedsRefresh() {
+    try {
+        return localStorage.getItem('raritio_price_logic_version') !== PRICE_LOGIC_VERSION;
+    } catch (_) {
+        return false;
+    }
+}
+
+function markPriceLogicVersion() {
+    try {
+        localStorage.setItem('raritio_price_logic_version', PRICE_LOGIC_VERSION);
+    } catch (_) {}
+}
+
+function refreshAllPrices({ silent = false, force = false, repriceHolo = false } = {}) {
     if (!window.flutterBridge) return false;
     requestExchangeRate();
     if (priceRefreshInFlight) {
@@ -7349,7 +7366,8 @@ function refreshAllPrices({ silent = false, force = false } = {}) {
             // Automatic startup refresh: skip cards whose price was fetched
             // recently, so reopening the app with a big binder does not fire
             // dozens of Scryfall requests and trigger an IP rate limit.
-            if (!force) {
+            const needsHoloReprice = repriceHolo && primaryFinish(card) === 'holo';
+            if (!force && !needsHoloReprice) {
                 const updatedAt = Date.parse(String(card.lastUpdated || ''));
                 if (Number.isFinite(updatedAt) &&
                     now - updatedAt < autoPriceMaxAge &&
@@ -7447,6 +7465,31 @@ function updatePriceInUI(cardId, price, language = null, game = null, variantId 
                     card.priceCurrency = String(card.game || '').toLowerCase() === 'mtg'
                         ? 'USD'
                         : 'EUR';
+                }
+                // Keep the stored finish picker in sync with the refreshed price,
+                // otherwise re-selecting the same finish would restore the old value.
+                if (Array.isArray(card.variants) && card.variants.length > 0) {
+                    let matchedVariant = false;
+                    card.variants.forEach(variant => {
+                        if (!variant) return;
+                        const variantKey = String(variant.id || variant.variantId || '');
+                        if (variantId && variantKey === String(variantId)) {
+                            variant.price = price;
+                            variant.priceSource = card.priceSource;
+                            variant.priceCurrency = card.priceCurrency;
+                            matchedVariant = true;
+                        }
+                    });
+                    if (!matchedVariant && finish) {
+                        const wantedFinish = normalizeFinish(finish);
+                        card.variants.forEach(variant => {
+                            if (variant && normalizeFinish(variant.finish) === wantedFinish) {
+                                variant.price = price;
+                                variant.priceSource = card.priceSource;
+                                variant.priceCurrency = card.priceCurrency;
+                            }
+                        });
+                    }
                 }
                 recordPriceSnapshot(card, price);
                 updatedEntries.push([cardEntryKey(card), card]);
