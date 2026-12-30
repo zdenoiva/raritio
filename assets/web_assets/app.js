@@ -3480,29 +3480,59 @@ function cardMatchesMoveFilter(card, filter) {
     }
     if (filter.priceMode) {
         const amount = parseMovePriceAmount(filter.priceAmount);
-        if (amount !== null) {
-            const value = cardEurValue(card);
-            // Unpriced cards should not sneak into positive price filters.
-            if (amount > 0 && value <= 0) return false;
-            const valueCents = Math.round(value * 100);
-            const amountCents = Math.round(amount * 100);
-            // Inclusive price bands: "viac ako 1 €" means >= 1 € and
-            // "menej ako 1 €" means <= 1 €.
-            if ((filter.priceMode === 'lte' || filter.priceMode === 'lt') &&
-                valueCents > amountCents) return false;
-            if ((filter.priceMode === 'gte' || filter.priceMode === 'gt') &&
-                valueCents < amountCents) return false;
-            if (filter.priceMode === 'eq' && valueCents !== amountCents) {
-                return false;
-            }
+        // An invalid/empty amount must never silently disable the filter and
+        // match every card.
+        if (amount === null) return false;
+        const value = cardEurValue(card);
+        // Unpriced cards should not sneak into positive price filters.
+        if (amount > 0 && value <= 0) return false;
+        const valueCents = Math.round(value * 100);
+        const amountCents = Math.round(amount * 100);
+        // Inclusive price bands: "viac ako 1 €" means >= 1 € and
+        // "menej ako 1 €" means <= 1 €.
+        if ((filter.priceMode === 'lte' || filter.priceMode === 'lt') &&
+            valueCents > amountCents) return false;
+        if ((filter.priceMode === 'gte' || filter.priceMode === 'gt') &&
+            valueCents < amountCents) return false;
+        if (filter.priceMode === 'eq' && valueCents !== amountCents) {
+            return false;
         }
     }
     return true;
 }
 
 function parseMovePriceAmount(raw) {
-    const text = String(raw ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+    let text = String(raw ?? '')
+        .trim()
+        .replace(/\s+/g, '')
+        .replace(/€/g, '')
+        .replace(/eur/gi, '');
     if (!text) return null;
+    // Accept both decimal comma and decimal dot, plus common thousands forms
+    // like "1.234,56" or "1,234.56".
+    const lastComma = text.lastIndexOf(',');
+    const lastDot = text.lastIndexOf('.');
+    if (lastComma >= 0 && lastDot >= 0) {
+        if (lastComma > lastDot) {
+            text = text.replace(/\./g, '').replace(',', '.');
+        } else {
+            text = text.replace(/,/g, '');
+        }
+    } else if (lastComma >= 0) {
+        const parts = text.split(',');
+        if (parts.length === 2) {
+            text = `${parts[0]}.${parts[1]}`;
+        } else if (parts.slice(1).every(part => part.length === 3)) {
+            text = parts.join('');
+        } else {
+            return null;
+        }
+    } else if ((text.match(/\./g) || []).length > 1) {
+        const parts = text.split('.');
+        if (!parts.slice(1).every(part => part.length === 3)) return null;
+        text = parts.join('');
+    }
+    if (!/^\d+(\.\d+)?$/.test(text)) return null;
     const value = Number(text);
     if (!Number.isFinite(value) || value < 0) return null;
     return value;
@@ -3533,6 +3563,15 @@ function updateMoveCardsPreview() {
     const source = state.binders.find(binder => binder.id === moveCardsSourceId);
     const preview = document.getElementById('move-cards-preview');
     if (!source || !preview) return;
+    const filter = moveCardsFilterFromModal();
+    if (filter.priceMode && parseMovePriceAmount(filter.priceAmount) === null) {
+        preview.innerText = 'Zadaj platnú sumu pre cenový filter (napr. 0,11 alebo 0.11).';
+        ['move-cards-move-btn', 'move-cards-copy-btn'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.disabled = true;
+        });
+        return;
+    }
     const matching = matchingMoveCards(source);
     const copies = matching.reduce((sum, card) => sum + cardQuantity(card), 0);
     preview.innerText = `Zodpovedá ${matching.length} záznamov • ${copies} ks`;
@@ -3632,8 +3671,8 @@ function openMoveCardsModal() {
                         <option value="eq">Cena sa rovná (=)</option>
                     </select>
                     <div style="position:relative; flex:0 0 126px;">
-                        <input id="move-filter-price-amount" class="text-input" type="number"
-                               inputmode="decimal" min="0" step="0.01" placeholder="Suma"
+                        <input id="move-filter-price-amount" class="text-input" type="text"
+                               inputmode="decimal" autocomplete="off" placeholder="napr. 0,11"
                                oninput="updateMoveCardsPreview()"
                                style="width:100%; padding-right:30px;">
                         <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-weight:700; pointer-events:none;">€</span>
@@ -3676,6 +3715,11 @@ function applyMoveOrCopyCards(mode) {
     const target = state.binders.find(binder => binder.id === targetId && binder.id !== source.id);
     if (!target) {
         showErrorToast('Vyber cieľový balík.');
+        return;
+    }
+    const filter = moveCardsFilterFromModal();
+    if (filter.priceMode && parseMovePriceAmount(filter.priceAmount) === null) {
+        showErrorToast('Zadaj platnú sumu pre cenový filter (napr. 0,11 alebo 0.11).');
         return;
     }
     const matching = matchingMoveCards(source);

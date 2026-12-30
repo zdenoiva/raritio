@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "0.9.26",
+    "date": "2026-12-30",
+    "changes": [
+      "Oprava zadávania ceny s desatinnou čiarkou: pole sumy v cenovom filtri už nie je type=\"number\" (na mobilnej klávesnici sa čiarka odstraňovala a z „0,11“ vzniklo „011“ = 11 €, preto sa presunulo takmer všetko). Teraz je to textové pole s desatinnou klávesnicou, ktoré prijíma 0,11 aj 0.11, toleruje medzery a symbol € a automaticky prevádza na správne číslo (vrátane tisícových oddeľovačov).",
+      "Bezpečná validácia: prázdna alebo neplatná suma pri zapnutom cenovom filtri už nezodpovedá všetkým kartám – zobrazí sa výzva na zadanie sumy a tlačidlá Presunúť/Skopírovať sú zablokované. Neplatnú sumu odmietne aj samotná akcia.",
+      "Testy: browserový test overil 0,11, 0.11, 0,11 €, hraničné hodnoty, neplatný aj prázdny vstup a kopírovanie filtrovaných kariet; 134 Flutter testov; flutter analyze bez chýb (42 pôvodných info lintov)."
+    ]
+  },
+  {
     "version": "0.9.25",
     "date": "2026-12-30",
     "changes": [
