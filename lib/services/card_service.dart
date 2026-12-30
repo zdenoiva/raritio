@@ -222,6 +222,43 @@ double tcgdexPriceFromCardData(
   return tcgdexPriceFromPricing(cardData['pricing'], finish);
 }
 
+/// TCGdex and the Pokémon TCG API use different set ids for the same set.
+/// Dotted TCGdex ids need an override because the public image CDN follows
+/// Pokémon TCG API ids (e.g. Dragon Majesty is `sm7.5` in TCGdex but `sm75`
+/// on images.pokemontcg.io).
+const Map<String, String> _pokemonTcgSetIdOverrides = {
+  'sm3.5': 'sm35',
+  'sm7.5': 'sm75',
+  'swsh3.5': 'swsh35',
+  'swsh4.5': 'swsh45',
+  'swsh4.5sv': 'swsh45sv',
+  'swsh10.5': 'pgo',
+  'swsh12.5': 'swsh12pt5',
+  'swsh12.5gg': 'swsh12pt5gg',
+  'sv03.5': 'sv3pt5',
+  'sv04.5': 'sv4pt5',
+  'sv06.5': 'sv6pt5',
+  'sv08.5': 'sv8pt5',
+};
+
+String pokemonTcgApiSetId(String tcgdexSetId, {String abbreviation = ''}) {
+  final normalized = tcgdexSetId.trim().toLowerCase();
+  if (normalized.isEmpty) return '';
+  final override = _pokemonTcgSetIdOverrides[normalized];
+  if (override != null) return override;
+  if (!normalized.contains('.')) return tcgdexSetId.trim();
+  // Generic fallback for future dotted ids: strip leading zeros in numbers and
+  // try both the compact id and the `.5` -> `pt5` form.
+  final compactNumber = normalized.replaceAllMapped(
+    RegExp(r'(?<=[a-z])0+(\d)'),
+    (m) => m.group(1)!,
+  );
+  final compact = compactNumber.replaceAll('.', '');
+  if (compact.isNotEmpty) return compact;
+  if (abbreviation.trim().isNotEmpty) return abbreviation.trim().toLowerCase();
+  return tcgdexSetId.trim();
+}
+
 class CardService {
   static const String mtgApiBase = 'https://api.scryfall.com';
 
@@ -1678,20 +1715,41 @@ class CardService {
     return '';
   }
 
-  Future<String> _pokemonTcgImage(String setId, String localId) async {
+  Future<String> _pokemonTcgImage(
+    String setId,
+    String localId, {
+    String abbreviation = '',
+  }) async {
     final rawNumber = localId.replaceFirst(RegExp(r'^0+'), '');
     final number = rawNumber.isEmpty ? localId : rawNumber;
     if (setId.isEmpty || number.isEmpty) return '';
     const headers = {'User-Agent': 'RaritioTCG/1.0'};
-    final direct = 'https://images.pokemontcg.io/$setId/${number}_hires.png';
+    final apiSetId = pokemonTcgApiSetId(setId, abbreviation: abbreviation);
+    final candidates = <String>[
+      if (apiSetId.isNotEmpty) apiSetId,
+      setId,
+      if (setId.contains('.'))
+        setId
+            .toLowerCase()
+            .replaceAllMapped(RegExp(r'(?<=[a-z])0+(\d)'), (m) => m.group(1)!)
+            .replaceAll('.5', 'pt5')
+            .replaceAll('.', ''),
+      if (abbreviation.trim().isNotEmpty &&
+          abbreviation.trim().toLowerCase() != apiSetId.toLowerCase())
+        abbreviation.trim().toLowerCase(),
+    ];
+    for (final candidate in candidates.toSet()) {
+      final direct =
+          'https://images.pokemontcg.io/$candidate/${number}_hires.png';
+      try {
+        final response = await http
+            .head(Uri.parse(direct), headers: headers)
+            .timeout(const Duration(seconds: 6));
+        if (response.statusCode == 200) return direct;
+      } catch (_) {}
+    }
     try {
-      final response = await http
-          .head(Uri.parse(direct), headers: headers)
-          .timeout(const Duration(seconds: 6));
-      if (response.statusCode == 200) return direct;
-    } catch (_) {}
-    try {
-      final query = 'set.id:$setId number:$number';
+      final query = 'set.id:$apiSetId number:$number';
       final response = await http
           .get(
             Uri.parse(

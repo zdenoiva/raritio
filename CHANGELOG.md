@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.22] - 2026-12-30
+
+- **Automatické orezanie vlastnej fotky karty:** pri odfotení vlastnej karty sa už neukladá celá fotka. Appka najprv deteguje kartu a perspektívne ju vyrovná/oreže na čistý 2.5 : 3.5 obrázok karty (s malým okrajom, aby sa neorezali rohy a rám). Ak sa karta nedá detegovať, použije sa presný výrez rámika zo skenera (vrátane korekcie BoxFit.cover) a až nakoniec pôvodný stredový výrez.
+- **Rovnaké správanie pre fotku z galérie:** vlastná fotka vybraná z galérie sa tiež oreže podľa nájdenej karty, prípadne stredovým výrezom.
+- **Výkon:** spracovanie fotky (dekódovanie, detekcia, warp a JPEG) beží v izoláte, takže neblokuje UI.
+- **Kórejský skener – okamžité výsledky podľa názvu:** keď live OCR prečíta kórejský názov bez čísla (napr. `땅을기는날개`), appka už nečaká na pomalé celé OCR, ale okamžite vráti presné kórejské tlače z kórejského katalógu (vrátane `SV6a 026/064`). Ak by celé OCR zlyhalo alebo vybralo zlý CJK jazyk, použije sa kórejský live hint ako záložná cesta.
+- **Obrázky pre karty chýbajúce v TCGdex (Dragon Majesty / Shining Legends a pod.):** TCGdex nemá obrázky pre niektoré sety ako `sm7.5` (Dragon Majesty – Heatmor, Corsola) či `sm3.5` (Shining Legends – Litten). Fallback na Pokémon TCG API teraz mapuje odlišné set ID (napr. `sm7.5` → `sm75`, `sm3.5` → `sm35`, `swsh4.5` → `swsh45`, `sv03.5` → `sv3pt5`) a načíta obrázok priamo z `images.pokemontcg.io`.
+- Testy: 134 Flutter testov (vrátane nových testov pre detekciu karty, frame fallback, základný výrez a mapovanie set ID obrázkov); `flutter analyze` bez chýb (42 pôvodných info lintov).
+
 ## [0.9.21] - 2026-12-30
 
 - **Oprava kórejskej karty (땅을기는날개 SV6a 026/064):** parser názvu teraz odstráni kórejské/čínske/japonské štítky fázy a vzoru zlepené s titulkom (`기본`, `1진화`, `2진화`, `고대`, `미래`, `테라`, `たねポケモン`, `基礎`…). Kórejská katalógová služba skúša aj varianty názvu bez týchto štítkov a pri hľadaní len podľa názvu overuje presnú zhodu mena karty, takže nezobrazí nesúvisiace výsledky.

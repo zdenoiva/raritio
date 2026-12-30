@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../services/card_text_parser.dart';
+import '../services/custom_card_image_service.dart';
 import '../services/live_frame_service.dart';
 import '../services/ocr_service.dart';
 import '../services/scan_sfx_service.dart';
@@ -36,12 +37,14 @@ class CameraResult {
     required this.game,
     this.ocrText,
     this.ocrLanguage,
+    this.cropHint,
   });
 
   final String path;
   final String game;
   final String? ocrText;
   final String? ocrLanguage;
+  final CustomCardCropHint? cropHint;
 }
 
 class CameraScreen extends StatefulWidget {
@@ -320,8 +323,24 @@ class _CameraScreenState extends State<CameraScreen>
         'raritio-custom-${DateTime.now().microsecondsSinceEpoch}.jpg',
       );
       await File(file.path).copy(target);
+      final screen = _screenSize;
+      CustomCardCropHint? cropHint;
+      if (screen != null && screen.width > 0 && screen.height > 0) {
+        final frame = _scanFrameRect(screen);
+        cropHint = CustomCardCropHint(
+          screenWidth: screen.width,
+          screenHeight: screen.height,
+          left: frame.left,
+          top: frame.top,
+          right: frame.right,
+          bottom: frame.bottom,
+        );
+      }
       if (mounted) {
-        Navigator.pop(context, CameraResult(path: target, game: _game));
+        Navigator.pop(
+          context,
+          CameraResult(path: target, game: _game, cropHint: cropHint),
+        );
       }
     } catch (e) {
       if (mounted) {

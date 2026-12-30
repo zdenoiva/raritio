@@ -1090,7 +1090,31 @@ class _RaritioTCGState extends State<RaritioTCG> {
         }
       }
 
-      final finalCandidates = _finalizeScanCandidates(candidates, rawText);
+      var finalCandidates = _finalizeScanCandidates(candidates, rawText);
+
+      // If the full-card OCR chose the wrong CJK script or lost the title but
+      // the live stream already read a Hangul title, resolve that title via
+      // the Korean catalogue before reporting failure.
+      if (finalCandidates.isEmpty &&
+          game != 'mtg' &&
+          RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]')
+              .hasMatch(liveHint)) {
+        final koreanHint = await _findCards(
+          query: liveHint,
+          requestedLanguage: 'ko',
+          requestedGame: game,
+          fromOcr: true,
+          setCode: (liveSetCode ?? '').trim(),
+          collectorNumber: '',
+        );
+        if (koreanHint.results.isNotEmpty) {
+          return ScanRecognition(
+            query: liveHint,
+            language: 'ko',
+            candidates: _finalizeScanCandidates(koreanHint.results, liveHint),
+          );
+        }
+      }
 
       return ScanRecognition(
         query: text,
@@ -1271,6 +1295,21 @@ class _RaritioTCGState extends State<RaritioTCG> {
           _cardMatchesPrintedTotal(candidates.first, queryTotal) &&
           ((queryName.isNotEmpty && topName >= 0.85) ||
               (queryName.isEmpty && queryNumber.isNotEmpty && numberMatched));
+      final hasHangulQuery = RegExp(
+        r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]',
+      ).hasMatch(query);
+      // The Korean catalogue already verified exact Korean-name matches. A
+      // card can have multiple Korean printings (e.g. 땅을기는날개 has SV4K,
+      // SV6a, SV8a and MC printings), so do not discard these just because
+      // there is more than one; the live stream usually does not read the
+      // tiny collector number before the auto-shutter fires.
+      final trustedKoreanCatalogue =
+          hasHangulQuery &&
+          candidates.isNotEmpty &&
+          topName >= 0.85 &&
+          candidates.every(
+            (card) => card['source'] == 'ptcg-kr' && card['language'] == 'ko',
+          );
       final strongOcr =
           (queryNumber.isNotEmpty && numberMatched && topName >= 0.85) ||
           (game != 'mtg' &&
@@ -1279,20 +1318,16 @@ class _RaritioTCGState extends State<RaritioTCG> {
               setCode.isNotEmpty &&
               topName >= 0.30) ||
           strongUniqueName ||
-          totalExact;
+          totalExact ||
+          trustedKoreanCatalogue;
 
       // MTG has no visual fallback; a weak live hint (for example a title
       // without a matching collector number) must go through the full still
       // OCR pass instead of returning unrelated cards from a broad name search.
       if (game == 'mtg' && !strongOcr) return null;
-      // A Hangul live hint that did not resolve to a strong catalogue match
-      // (for example a new Korean set missing from the older TCGdex index)
-      // must fall through to full still OCR + the Korean catalogue lookup.
-      if (!strongOcr &&
-          RegExp(r'[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]')
-              .hasMatch(query)) {
-        return null;
-      }
+      // A Hangul live hint that did not resolve to a trusted Korean catalogue
+      // match must fall through to full still OCR + catalogue lookup.
+      if (!strongOcr && hasHangulQuery) return null;
       // Quick path never blocks on rescue OCR / DINOv2 visual matching. Those
       // run only when the fast lookup did not match, after a still capture.
       if (quickOnly && !strongOcr) return null;
@@ -2218,7 +2253,10 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _controller.runJavaScript(
         'handleCustomCardImageProcessing(${jsonEncode(cardId)})',
       );
-      final dataUri = await _customCardImageService.prepareFromFile(imagePath);
+      final dataUri = await _customCardImageService.prepareFromFile(
+        imagePath,
+        cropHint: cameraResult.cropHint,
+      );
       try {
         await File(imagePath).delete();
       } catch (_) {
