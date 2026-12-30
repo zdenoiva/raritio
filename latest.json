@@ -1,12 +1,13 @@
 {
-  "version": "0.9.25",
-  "versionCode": 925,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.25/raritio-0.9.25.apk",
-  "sha256": "80c55bbf28417dc52cb6479425954f716838c141fa8fb7414275bafd2f9f5faa",
-  "size": 171888217,
-  "publishedAt": "2026-12-30T15:04:36Z",
+  "version": "0.9.26",
+  "versionCode": 926,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v0.9.26/raritio-0.9.26.apk",
+  "sha256": "87a47fb7271c8d19451e1aa35bec070bdcf1e0564f069f0a305d11a4f1e82c00",
+  "size": 171888985,
+  "publishedAt": "2026-12-30T15:47:35Z",
   "changelog": [
-    "**Cenový filter v presune/kopírovaní je inkluzívny:** možnosti sú teraz „Cena je menej alebo rovnako (≤)“, „Cena je viac alebo rovnako (≥)“ a „Cena sa rovná (=)“. Napr. pri „viac alebo rovnako“ a sume 1 € sa zahrnú aj karty s cenou presne 1,00 € a všetky drahšie; pri „menej alebo rovnako“ sa zahrnie aj presná hodnota sumy. Porovnáva sa na centy.",
-    "Testy: browserový test overil hraničné hodnoty (5 €, 4,99 €, 5,01 €, 1 €) pre všetky tri režimy; 134 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
+    "**Oprava zadávania ceny s desatinnou čiarkou:** pole sumy v cenovom filtri už nie je `type=\"number\"` (na mobilnej klávesnici sa čiarka odstraňovala a z „0,11“ vzniklo „011“ = 11 €, preto sa presunulo takmer všetko). Teraz je to textové pole s desatinnou klávesnicou, ktoré prijíma **0,11 aj 0.11**, toleruje medzery a symbol € a automaticky prevádza na správne číslo (vrátane tisícových oddeľovačov).",
+    "**Bezpečná validácia:** prázdna alebo neplatná suma pri zapnutom cenovom filtri už nezodpovedá všetkým kartám – zobrazí sa výzva na zadanie sumy a tlačidlá Presunúť/Skopírovať sú zablokované. Neplatnú sumu odmietne aj samotná akcia.",
+    "Testy: browserový test overil `0,11`, `0.11`, `0,11 €`, hraničné hodnoty, neplatný aj prázdny vstup a kopírovanie filtrovaných kariet; 134 Flutter testov; `flutter analyze` bez chýb (42 pôvodných info lintov)."
   ]
 }
