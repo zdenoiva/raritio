@@ -137,6 +137,7 @@ class StateService {
     String stateJson, {
     Map<String, dynamic>? account,
     Map<String, dynamic>? secrets,
+    Map<String, String>? photos,
   }) {
     final state = jsonDecode(stateJson);
     final envelope = <String, dynamic>{
@@ -146,6 +147,7 @@ class StateService {
       'state': state,
       'account': ?account,
       'secrets': ?secrets,
+      if (photos != null && photos.isNotEmpty) 'photos': photos,
     };
     return const JsonEncoder.withIndent('  ').convert(envelope);
   }

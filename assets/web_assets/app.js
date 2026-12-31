@@ -224,14 +224,97 @@ function detectLanguage(text) {
     return 'en';
 }
 
+let imageCacheBase = '';
+
+// The loopback image server only proxies these card CDNs.
+const CACHEABLE_IMAGE_HOSTS = new Set([
+    'images.pokemontcg.io',
+    'product-images.tcgplayer.com',
+    'assets.tcgdex.net',
+    'cards.scryfall.io',
+    'images.scryfall.io',
+]);
+
+// Called by Flutter as soon as the local image store is listening.
+function setImageCacheBase(base) {
+    imageCacheBase = String(base || '').trim().replace(/\/+$/, '');
+}
+
+function isCacheableCardImageUrl(value) {
+    if (!imageCacheBase) return false;
+    try {
+        const url = new URL(value);
+        return url.protocol === 'https:' &&
+            CACHEABLE_IMAGE_HOSTS.has(url.hostname.toLowerCase());
+    } catch (_) {
+        return false;
+    }
+}
+
+function encodeCacheImageUrl(value) {
+    const bytes = new TextEncoder().encode(value);
+    let binary = '';
+    bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeCacheImageUrl(encoded) {
+    try {
+        const base64 = String(encoded || '').replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+    } catch (_) {
+        return '';
+    }
+}
+
+function cachedCardImageUrl(value) {
+    if (!imageCacheBase || !isCacheableCardImageUrl(value)) return '';
+    return `${imageCacheBase}/remote/${encodeCacheImageUrl(value)}`;
+}
+
 function imageSource(uri) {
     const value = String(uri || '').trim();
+    if (value.startsWith('raritio-custom://')) {
+        const id = value.slice('raritio-custom://'.length);
+        if (!imageCacheBase || !/^[a-f0-9]{16,64}$/.test(id)) return FALLBACK_IMAGE;
+        return escapeHtml(`${imageCacheBase}/photo/${id}`);
+    }
     if (value.startsWith('http://') ||
         value.startsWith('https://') ||
         value.startsWith('data:image/')) {
-        return escapeHtml(value);
+        return escapeHtml(cachedCardImageUrl(value) || value);
     }
     return FALLBACK_IMAGE;
+}
+
+// Local cache first, then the original CDN URL, then the placeholder. Cards
+// keep working even when the local image store is unavailable.
+function handleCardImageError(img) {
+    if (!img) return;
+    const src = img.getAttribute('src') || '';
+    if (imageCacheBase &&
+        src.startsWith(`${imageCacheBase}/remote/`) &&
+        img.dataset.cacheRetry !== '1') {
+        const encoded = src.slice(`${imageCacheBase}/remote/`.length).split(/[?#]/)[0];
+        const remote = decodeCacheImageUrl(encoded);
+        if (remote) {
+            img.dataset.cacheRetry = '1';
+            img.src = remote;
+            return;
+        }
+    }
+    if (img.dataset.fallbackApplied !== '1') {
+        img.dataset.fallbackApplied = '1';
+        img.onerror = null;
+        img.src = FALLBACK_IMAGE;
+    }
+    if (img.classList.contains('detail-image-main')) {
+        img.classList.add('loaded');
+        if (typeof showReloadImageButton === 'function') showReloadImageButton();
+    }
 }
 
 function safeExternalUrl(value) {
@@ -979,7 +1062,7 @@ function sharedBinderSnapshot(binder) {
                 priceEur: cardEurValue(card),
                 priceCurrency: cardCurrency(card),
                 rarity: String(card.rarity || ''),
-                imageUri: imageUri.startsWith('data:') ? '' : imageUri,
+                imageUri: (imageUri.startsWith('data:') || imageUri.startsWith('raritio-custom://')) ? '' : imageUri,
                 finish: String(card.finish || ''),
                 finishes: Array.isArray(card.finishes) ? card.finishes : [],
                 variantId: String(card.variantId || ''),
@@ -1148,8 +1231,10 @@ function transferBinderSnapshot(binder) {
                 priceHistory: []
             }));
         }
-        // Do not send huge local base64 photos through the transfer table.
-        if (String(copy.imageUri || '').startsWith('data:')) {
+        // Do not send local (inline or stored) custom photos through the
+        // transfer table - the receiver cannot access them.
+        const copyImageUri = String(copy.imageUri || '');
+        if (copyImageUri.startsWith('data:') || copyImageUri.startsWith('raritio-custom://')) {
             copy.imageUri = '';
             copy.customImage = false;
         }
@@ -2365,7 +2450,7 @@ function cardTileHtml(card, options = {}) {
                      data-src="${thumbnailImageSource(card.imageUri)}"
                      data-detail-src="${imageSource(card.imageUri)}"
                      alt="${escapeHtml(card.name || '')}"
-                     onerror="if(this.dataset.fallbackApplied!=='1'){this.dataset.fallbackApplied='1';this.src=FALLBACK_IMAGE;}">
+                     onerror="handleCardImageError(this)">
                 ${binderLike && Number(binderLike.count) > 0 ? `
                     <div class="card-like-badge" title="Lajky od kamošov">
                         <span>♥</span>${Number(binderLike.count) || 0}
@@ -3805,7 +3890,7 @@ function cardCountLabel(count) {
 }
 
 function stackThumbnailHtml(src) {
-    return `<img src="${src}" alt="" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
+    return `<img src="${src}" alt="" decoding="async" onerror="handleCardImageError(this)">`;
 }
 
 function pickerStackImageUris(binder) {
@@ -5305,7 +5390,7 @@ function cardVisualHtml(card) {
                     <img class="detail-image-main" src="${detailSrc}"
                          decoding="async"
                          referrerpolicy="no-referrer"
-                         onerror="this.onerror=null;this.src=FALLBACK_IMAGE;this.classList.add('loaded');showReloadImageButton()">
+                         onerror="handleCardImageError(this)">
                     <div class="holo-shine"></div>
                     <div class="holo-grain"></div>
                     <div class="holo-stars"></div>
@@ -6187,7 +6272,8 @@ function handleCustomCardImageProcessing(cardId) {
 
 function handleCustomCardImage(cardId, dataUri) {
     const image = String(dataUri || '');
-    if (!image.startsWith('data:image/')) {
+    const isStoredPhoto = image.startsWith('raritio-custom://');
+    if (!isStoredPhoto && !image.startsWith('data:image/')) {
         handleCustomCardImageError(cardId);
         return;
     }
@@ -6610,6 +6696,55 @@ function saveGradingTokenFromSetup() {
 function requestGradingConfig() {
     if (!window.flutterBridge) return;
     window.flutterBridge.postMessage('gradingConfig:');
+}
+
+function formatCacheBytes(bytes) {
+    const value = Math.max(0, Number(bytes) || 0);
+    if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+    if (value >= 1024) return `${Math.round(value / 1024)} kB`;
+    return `${Math.round(value)} B`;
+}
+
+function requestImageCacheStats() {
+    if (!window.flutterBridge) return;
+    try { window.flutterBridge.postMessage('getImageCacheStats:'); } catch (_) {}
+}
+
+function handleImageCacheStats(data) {
+    const stats = data && typeof data === 'object' ? data : {};
+    const status = document.getElementById('image-cache-status');
+    if (status) {
+        const used = formatCacheBytes(stats.usedBytes);
+        const limit = formatCacheBytes(stats.limitBytes);
+        const photos = Math.max(0, Math.floor(Number(stats.photoCount) || 0));
+        const photoSize = formatCacheBytes(stats.photoBytes);
+        status.innerText = `Stiahnuté obrázky: ${used} z ${limit} · vlastné fotky: ${photos} (${photoSize})`;
+    }
+    const button = document.getElementById('clear-image-cache-btn');
+    if (button) {
+        button.disabled = false;
+        button.innerText = 'Vyčistiť stiahnuté obrázky';
+        if (stats.cleared === true) {
+            showToast('Stiahnuté obrázky boli vymazané. Vlastné fotky zostali.');
+        }
+    }
+}
+
+function clearImageCache() {
+    if (!window.flutterBridge) return;
+    const button = document.getElementById('clear-image-cache-btn');
+    if (button) {
+        button.disabled = true;
+        button.innerText = 'Čistím…';
+    }
+    try {
+        window.flutterBridge.postMessage('clearImageCache:');
+    } catch (_) {
+        if (button) {
+            button.disabled = false;
+            button.innerText = 'Vyčistiť stiahnuté obrázky';
+        }
+    }
 }
 
 function handleGradingConfig(data) {
@@ -7480,7 +7615,7 @@ function handleSearchResults(results, usedQuery, requestId) {
             : `<span style="font-size:0.7rem;color:var(--text-muted);">detail →</span>`;
 
         div.innerHTML = `
-            <img loading="lazy" src="${thumbnailImageSource(card.imageUri)}" data-detail-src="${imageSource(card.imageUri)}" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">
+            <img loading="lazy" src="${thumbnailImageSource(card.imageUri)}" data-detail-src="${imageSource(card.imageUri)}" decoding="async" onerror="handleCardImageError(this)">
             <div class="search-result-info">
                 <h4>${escapeHtml(card.name)} <span class="search-result-flag" title="${escapeHtml(languageLabel(card.language))}">${languageFlag(card.language)}</span></h4>
                 <p>${escapeHtml(subtitle)}</p>
@@ -8506,7 +8641,7 @@ function renderTopCards(entries) {
                         <span class="overview-rank">${index + 1}</span>
                         <img src="${thumbnailImageSource(entry.card.imageUri)}" alt=""
                              loading="lazy" decoding="async" referrerpolicy="no-referrer"
-                             onerror="this.onerror=null;this.src=FALLBACK_IMAGE">
+                             onerror="handleCardImageError(this)">
                         <span class="overview-top-main">
                             <span class="overview-top-name">${escapeHtml(entry.card.name)}</span>
                             <span class="overview-top-sub">${escapeHtml(entry.card.set || '')} ${languageFlag(entry.card.language)}${finish ? ' · ' + escapeHtml(finish) : ''}${qty > 1 ? ` · ${qty}×` : ''}</span>
@@ -8869,6 +9004,7 @@ function syncSettingsUI() {
     });
     syncPerformanceSettingsUI();
     syncSecurityUI();
+    requestImageCacheStats();
 }
 
 function toggleSetting(key, checked) {

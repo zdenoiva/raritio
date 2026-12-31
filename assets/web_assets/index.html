@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self' data:;">
+          content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http://127.0.0.1:*; connect-src 'self'; font-src 'self' data:;">
     <title>Raritio</title>
     <style>
         :root {
@@ -7223,6 +7223,13 @@
             </div>
 
             <div class="settings-section">
+                <div class="settings-section-title">Obrázky kariet</div>
+                <p id="image-cache-status" class="settings-note">Lokálna cache obrázkov: zisťujem…</p>
+                <p class="settings-note">Obrázky kariet sa ukladajú do tohto telefónu (limit 500 MB, najstaršie sa postupne nahrádzajú). Vlastné fotky kariet sú v telefóne tiež, do limitu sa nepočítajú a sú súčasťou PINom chránenej zálohy.</p>
+                <button id="clear-image-cache-btn" class="btn-secondary" type="button" onclick="clearImageCache()">Vyčistiť stiahnuté obrázky</button>
+            </div>
+
+            <div class="settings-section">
                 <div class="settings-section-title">Výkon</div>
                 <label class="setting-row" style="display:block;">
                     <span class="setting-copy">
@@ -7311,7 +7318,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.0.9</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.0.10</span></p>
         </div>
     </div>
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.10] - 2026-12-31
+
+- 🖼️ **Obrázky kariet v telefóne** – stiahnuté karty sa ukladajú do lokálnej cache s limitom 500 MB (najdlhšie nepoužité sa automaticky nahrádzajú), takže sa už znovu nesťahujú a zobrazia sa aj bez internetu.
+- 📷 **Vlastné fotky kariet v cache** – fotka karty bez obrázka z internetu sa uloží do telefónu, je súčasťou PINom chránenej zálohy a do limitu cache sa nepočíta.
+- ⚙️ **Nastavenia → Obrázky kariet** – ukazuje veľkosť stiahnutých obrázkov aj vlastných fotiek a umožňuje vyčistiť stiahnuté obrázky (fotky zostanú).
+
 ## [1.0.9] - 2026-12-31
 
 - ✨ **Hviezdičky na úvodnej obrazovke** – na kartu s R pribudli dve žiarivé iskry ako v ikonke appky (zlatá a biela), ktoré jemne žiaria a blikajú.

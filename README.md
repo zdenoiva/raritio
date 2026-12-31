@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **1.0.9**
+- **1.0.10**
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -35,6 +35,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 - QR kódy a Android share menu
 - AI pre-grading kariet cez Ximilar (predná + zadná strana)
 - Kontrola aktualizácií z GitHub Releases
+- Lokálna cache obrázkov kariet (limit 500 MB, LRU) a vlastné fotky kariet v internom úložišti; obrázky sa načítavajú cez lokálny server na `127.0.0.1` a fungujú aj offline
 
 ## Skenovanie kariet
 
@@ -74,6 +75,14 @@ Raritio používa anonymný Supabase účet. PINom chránená záloha obsahuje a
 - Staré zálohy (`app`, `device`, heslo) sa dajú iba obnoviť; nové zálohy sa vytvárajú vždy s PINom.
 - Po zmene PINu nové zálohy používajú nový PIN. Staršie zálohy vytvorené pred zmenou si vyžiadajú pôvodný PIN.
 - Ochrana aplikácie je predvolene vypnutá. Po zapnutí sa PIN vyžaduje pri studenom štarte a po návrate z pozadia po viac ako 60 sekundách. PIN sa nedá obnoviť; pri zabudnutí pomôže iba vymazanie dát appky.
+
+## Obrázky kariet a cache
+
+- Obrázky kariet z CDN (Pokémon TCG, TCGdex, TCGPlayer, Scryfall) sťahuje appka cez vlastný lokálny HTTP server na `127.0.0.1` (náhodný port, tajný token v ceste). Server prijíma iba HTTPS URL z whitelistu domén, overuje `Content-Type: image/*` a veľkosť do 16 MB.
+- Stiahnuté obrázky sa ukladajú do `image_cache` v internom úložišti appky. Limit je **500 MB**; najdlhšie nepoužité súbory sa pri prekročení automaticky mažú (LRU). WebView odpovede nedostáva do vlastnej cache (`no-store`), takže správcom cache je appka a „Vyčistiť stiahnuté obrázky“ v Nastaveniach → Obrázky kariet naozaj všetko zmaže.
+- Vlastné fotky kariet (tlačidlo „Odfotiť vlastnú kartu“ pri kartách bez obrázka z internetu) sa ukladajú do `card_photos`; sú to používateľské dáta, takže ich LRU nemazá a do 500 MB limitu sa nepočítajú. Sú súčasťou PINom chránenej zálohy (pole `photos` v obálke, `{id: base64}`) a pri obnove na novom telefóne sa obnovia. Do zdieľaných ani posielaných balíkov sa vlastné fotky nedávajú.
+- Staré vlastné fotky uložené ako data URI v stave appky sa pri prvom spustení automaticky presunú do `card_photos` a stav sa zmenší.
+- Android manifest má `usesCleartextTraffic="false"`; HTTP je povolené iba pre `127.0.0.1` / `localhost` v `res/xml/network_security_config.xml`. CSP stránky povoľuje obrázky z `http://127.0.0.1:*`. Pri chybe lokálneho servera stránka skúsi pôvodnú HTTPS URL a až potom placeholder.
 
 ## Aktualizácie
 

@@ -179,4 +179,43 @@ test('the splash gives cards enough time to load before it reveals the app', () 
     assert.ok(screen.includes("ValueKey('splash-star-light')"), 'light sparkle missing');
 });
 
+test('card images go through the 500 MB loopback cache and custom photos stay local', () => {
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');
+    const deck = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'deck_builder.js'), 'utf8');
+    const dart = fs.readFileSync(path.join(root, 'lib', 'main.dart'), 'utf8');
+    const service = fs.readFileSync(
+        path.join(root, 'lib', 'services', 'card_image_cache_service.dart'),
+        'utf8',
+    );
+    const manifest = fs.readFileSync(
+        path.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+        'utf8',
+    );
+    const network = fs.readFileSync(
+        path.join(root, 'android', 'app', 'src', 'main', 'res', 'xml', 'network_security_config.xml'),
+        'utf8',
+    );
+    assert.ok(service.includes('500 * 1024 * 1024'), 'image cache limit must be 500 MB');
+    assert.ok(service.includes('InternetAddress.loopbackIPv4'), 'image server must bind loopback only');
+    assert.ok(service.includes("response.headers.set(HttpHeaders.cacheControlHeader, 'no-store')"), 'responses must not double-cache');
+    assert.ok(service.includes('_constantTimeEquals'), 'token check missing');
+    assert.ok(dart.includes('CardImageCacheService()'), 'image cache service not wired');
+    assert.ok(dart.includes('setImageCacheBase('), 'cache base URL must reach the web app');
+    assert.ok(dart.includes('_imageCache.restorePhotosFromBackup(envelope[\'photos\'])'), 'backup photos must be restored');
+    assert.ok(js.includes('function setImageCacheBase('), 'JS cache base setter missing');
+    assert.ok(js.includes('function handleCardImageError('), 'JS image fallback helper missing');
+    assert.ok(js.includes("raritio-custom://"), 'custom photo scheme missing');
+    assert.ok(js.includes("postMessage('getImageCacheStats:')"), 'stats request missing');
+    assert.ok(js.includes("postMessage('clearImageCache:')"), 'clear cache request missing');
+    assert.ok(html.includes('id="image-cache-status"') && html.includes('id="clear-image-cache-btn"'), 'settings section missing');
+    assert.ok(html.includes("img-src 'self' data: https: http://127.0.0.1:*"), 'CSP must allow loopback images');
+    assert.ok(!js.includes('onerror="this.onerror=null;this.src=FALLBACK_IMAGE'), 'old image onerror leftover');
+    assert.ok(deck.includes('handleCardImageError(this)'), 'deck thumbnails must use the fallback helper');
+    assert.ok(js.includes('(imageUri.startsWith(\'data:\') || imageUri.startsWith(\'raritio-custom://\')) ? \'\' : imageUri'), 'custom photos must never be shared');
+    assert.ok(manifest.includes('android:networkSecurityConfig="@xml/network_security_config"'), 'network security config missing');
+    assert.ok(network.includes('<base-config cleartextTrafficPermitted="false" />'), 'cleartext must stay disabled globally');
+    assert.ok(network.includes('127.0.0.1') && network.includes('cleartextTrafficPermitted="true"'), 'loopback exception missing');
+});
+
 console.log(`\n${passed} web logic checks passed.`);

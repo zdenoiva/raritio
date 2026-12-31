@@ -29,6 +29,7 @@ import 'package:raritio/services/binder_export_service.dart';
 import 'package:raritio/services/bridge_service.dart';
 import 'package:raritio/services/card_service.dart';
 import 'package:raritio/services/card_grading_service.dart';
+import 'package:raritio/services/card_image_cache_service.dart';
 import 'package:raritio/services/chinese_card_service.dart';
 import 'package:raritio/services/custom_card_image_service.dart';
 import 'package:raritio/services/exchange_rate_service.dart';
@@ -274,6 +275,7 @@ class _RaritioTCGState extends State<RaritioTCG>
   final BackupCryptoService _backupCrypto = BackupCryptoService();
   final CustomCardImageService _customCardImageService =
       CustomCardImageService();
+  final CardImageCacheService _imageCache = CardImageCacheService();
   final UpdateService _updateService = UpdateService();
   final VisualMatchService _visualMatch = VisualMatchService();
   final SharedBinderService _sharedBinderService = SharedBinderService();
@@ -375,6 +377,7 @@ class _RaritioTCGState extends State<RaritioTCG>
     WidgetsBinding.instance.removeObserver(this);
     _notificationTimer?.cancel();
     _linkSubscription?.cancel();
+    unawaited(_imageCache.stop());
     super.dispose();
   }
 
@@ -447,6 +450,10 @@ class _RaritioTCGState extends State<RaritioTCG>
       unawaited(_openNotificationsScreen());
     } else if (message.startsWith('notificationSound:')) {
       unawaited(_playNotificationSound());
+    } else if (message.startsWith('getImageCacheStats:')) {
+      unawaited(_sendImageCacheStats());
+    } else if (message.startsWith('clearImageCache:')) {
+      unawaited(_clearImageCache());
     } else if (message.startsWith('refreshSharedBinders:')) {
       unawaited(_refreshSharedBinderSummaries());
     } else if (message.startsWith('openSharedBinder:')) {
@@ -543,12 +550,34 @@ class _RaritioTCGState extends State<RaritioTCG>
 
   Future<void> _hydrateStateFromDisk() async {
     _controller.runJavaScript('setAppVersion(${jsonEncode(appVersion)})');
+    // Start the local image store before the page renders, so card images are
+    // served from disk (or downloaded through it) from the very first paint.
+    await _imageCache.start();
+    if (_imageCache.baseUrl.isNotEmpty) {
+      try {
+        await _controller.runJavaScript(
+          'setImageCacheBase(${jsonEncode(_imageCache.baseUrl)})',
+        );
+      } catch (_) {}
+    }
     try {
       // Let any pending save finish before reading, so a page reload never
       // restores an older snapshot.
       await _stateWriteChain;
       final state = await _stateService.loadState();
       final firstRun = state == null;
+      if (state != null) {
+        try {
+          // One-time move of old inline (data URI) custom photos into the
+          // photo store; keeps the saved state and backups small.
+          final migrated = await _imageCache.migrateLegacyCustomPhotos(state);
+          if (migrated > 0) {
+            await _stateService.saveState(jsonEncode(state));
+          }
+        } catch (e) {
+          debugPrint('Photo migration error: $e');
+        }
+      }
       await _controller.runJavaScript(
         'hydrateState(${jsonEncode(state)}, false, $firstRun)',
       );
@@ -2538,7 +2567,7 @@ class _RaritioTCGState extends State<RaritioTCG>
       _controller.runJavaScript(
         'handleCustomCardImageProcessing(${jsonEncode(cardId)})',
       );
-      final dataUri = await _customCardImageService.prepareFromFile(
+      final bytes = await _customCardImageService.prepareBytesFromFile(
         imagePath,
         cropHint: cameraResult.cropHint,
       );
@@ -2548,15 +2577,30 @@ class _RaritioTCGState extends State<RaritioTCG>
         // The camera cache is cleaned up by the OS if this fails.
       }
 
-      if (dataUri == null || dataUri.isEmpty) {
+      if (bytes == null || bytes.isEmpty) {
         _controller.runJavaScript(
           'handleCustomCardImageError(${jsonEncode(cardId)})',
         );
         return;
       }
 
+      // Own photos go into the local card photo store (served through the
+      // same loopback server as cached card artwork and included in backups).
+      // If the store is unavailable, keep the old inline data URI fallback.
+      String? photoRef;
+      try {
+        final photoId = CardImageCacheService.customPhotoIdForCard(
+          cardId,
+          game: (data['game'] ?? 'pokemon').toString(),
+          language: (data['language'] ?? 'en').toString(),
+        );
+        photoRef = await _imageCache.saveCustomPhoto(photoId, bytes);
+      } catch (_) {}
+      final imageValue =
+          photoRef ?? 'data:image/jpeg;base64,${base64Encode(bytes)}';
+
       _controller.runJavaScript(
-        'handleCustomCardImage(${jsonEncode(cardId)}, ${jsonEncode(dataUri)})',
+        'handleCustomCardImage(${jsonEncode(cardId)}, ${jsonEncode(imageValue)})',
       );
     } catch (e) {
       print('Custom card photo error: $e');
@@ -3680,6 +3724,36 @@ class _RaritioTCGState extends State<RaritioTCG>
     };
   }
 
+  /// Own card photos referenced by [stateJson], as {id: base64(jpeg)}.
+  Future<Map<String, String>> _backupPhotos(String stateJson) async {
+    try {
+      final decoded = jsonDecode(stateJson);
+      return await _imageCache.collectPhotosForBackup(decoded);
+    } catch (_) {
+      return const <String, String>{};
+    }
+  }
+
+  Future<void> _sendImageCacheStats({bool cleared = false}) async {
+    try {
+      await _imageCache.start();
+      final stats = await _imageCache.stats();
+      await _controller.runJavaScript(
+        'handleImageCacheStats(${jsonEncode(<String, dynamic>{
+          ...stats.toJson(),
+          if (cleared) 'cleared': true,
+        })})',
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _clearImageCache() async {
+    try {
+      await _imageCache.clearCache();
+    } catch (_) {}
+    await _sendImageCacheStats(cleared: true);
+  }
+
   Future<({SecretKey key, List<int> salt, int iterations})?>
   _pinBackupMaterial() async {
     final key = _security.service.backupKey;
@@ -3706,10 +3780,12 @@ class _RaritioTCGState extends State<RaritioTCG>
       }
       final account = await _backupAccountData();
       final secrets = await _backupSecrets();
+      final photos = await _backupPhotos(stateJson);
       final backup = _stateService.createBackup(
         stateJson,
         account: account,
         secrets: secrets,
+        photos: photos,
       );
       final encrypted = await _backupCrypto.encryptWithPinKey(
         backup,
@@ -3739,10 +3815,12 @@ class _RaritioTCGState extends State<RaritioTCG>
       }
       final account = await _backupAccountData();
       final secrets = await _backupSecrets();
+      final photos = await _backupPhotos(stateJson);
       final backup = _stateService.createBackup(
         stateJson,
         account: account,
         secrets: secrets,
+        photos: photos,
       );
       final encrypted = await _backupCrypto.encryptWithPinKey(
         backup,
@@ -3970,6 +4048,15 @@ class _RaritioTCGState extends State<RaritioTCG>
           salt: pinParams.salt,
           iterations: pinParams.iterations,
         );
+      }
+
+      // Own card photos from the backup (stored outside the LRU image cache).
+      try {
+        await _imageCache.start();
+        await _imageCache.restorePhotosFromBackup(envelope['photos']);
+        await _imageCache.migrateLegacyCustomPhotos(state);
+      } catch (e) {
+        debugPrint('Restore photos error: $e');
       }
 
       // Restore device secrets (Ximilar token, app-lock preference). Legacy

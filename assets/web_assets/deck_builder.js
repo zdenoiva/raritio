@@ -2558,7 +2558,7 @@ function renderDeckPicker() {
             const src = images[index % images.length];
             return typeof stackThumbnailHtml === 'function'
                 ? stackThumbnailHtml(src)
-                : `<img src="${src}" alt="" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
+                : `<img src="${src}" alt="" decoding="async" onerror="handleCardImageError(this)">`;
         }).join('');
         const tags = isPokemon
             ? `<span class="deck-picker-tag">${escapeHtml(POKEMON_DECK_FORMAT.label)}</span>

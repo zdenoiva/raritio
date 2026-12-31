@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.0.10",
+    "date": "2026-12-31",
+    "changes": [
+      "🖼️ Obrázky kariet v telefóne – stiahnuté karty sa ukladajú do lokálnej cache s limitom 500 MB (najdlhšie nepoužité sa automaticky nahrádzajú), takže sa už znovu nesťahujú a zobrazia sa aj bez internetu.",
+      "📷 Vlastné fotky kariet v cache – fotka karty bez obrázka z internetu sa uloží do telefónu, je súčasťou PINom chránenej zálohy a do limitu cache sa nepočíta.",
+      "⚙️ Nastavenia → Obrázky kariet – ukazuje veľkosť stiahnutých obrázkov aj vlastných fotiek a umožňuje vyčistiť stiahnuté obrázky (fotky zostanú)."
+    ]
+  },
+  {
     "version": "1.0.9",
     "date": "2026-12-31",
     "changes": [

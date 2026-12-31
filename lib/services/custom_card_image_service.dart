@@ -43,6 +43,17 @@ class CustomCardImageService {
     String path, {
     CustomCardCropHint? cropHint,
   }) async {
+    final jpeg = await prepareBytesFromFile(path, cropHint: cropHint);
+    if (jpeg == null || jpeg.isEmpty) return null;
+    return 'data:image/jpeg;base64,${base64Encode(jpeg)}';
+  }
+
+  /// Same processing as [prepareFromFile], but returns the JPEG bytes so they
+  /// can be stored in the persistent card photo store instead of inlined.
+  Future<Uint8List?> prepareBytesFromFile(
+    String path, {
+    CustomCardCropHint? cropHint,
+  }) async {
     try {
       final jpeg = await Isolate.run(
         () => _prepareCustomCardTask(<String, dynamic>{
@@ -56,7 +67,7 @@ class CustomCardImageService {
         }),
       );
       if (jpeg == null || jpeg.isEmpty) return null;
-      return 'data:image/jpeg;base64,${base64Encode(jpeg)}';
+      return jpeg;
     } catch (_) {
       return null;
     }
