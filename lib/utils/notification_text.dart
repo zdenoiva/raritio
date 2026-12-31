@@ -57,6 +57,36 @@ List<NotificationEntry> buildNotificationEntries(
   return entries;
 }
 
+/// Where a tap on an inbox row should take the user.
+enum NotificationTarget {
+  friendRequests,
+  friends,
+  transfer,
+  interestThread,
+  binder,
+  none,
+}
+
+/// Resolves the destination for every notification type. Friend requests go
+/// straight to the screen where they can be accepted or declined.
+NotificationTarget notificationTargetFor(RaritioNotification item) {
+  if (item.isBinderTransfer) {
+    return item.transferToken.isEmpty
+        ? (item.binderId.isNotEmpty ? NotificationTarget.binder : NotificationTarget.none)
+        : NotificationTarget.transfer;
+  }
+  if (item.isFriendRequest) return NotificationTarget.friendRequests;
+  if (item.isFriendAccepted) return NotificationTarget.friends;
+  if (item.isLike) {
+    return item.binderId.isNotEmpty
+        ? NotificationTarget.binder
+        : NotificationTarget.none;
+  }
+  if (item.interestId.isNotEmpty) return NotificationTarget.interestThread;
+  if (item.binderId.isNotEmpty) return NotificationTarget.binder;
+  return NotificationTarget.none;
+}
+
 String notificationText(RaritioNotification item) {
   final actor = item.actorNickname.isEmpty ? 'Hráč' : item.actorNickname;
   final card = _cardLabel(item.cardName);

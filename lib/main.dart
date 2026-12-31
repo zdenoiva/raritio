@@ -36,6 +36,7 @@ import 'package:raritio/services/grading_token_service.dart';
 import 'package:raritio/services/korean_card_service.dart';
 import 'package:raritio/services/price_charting_service.dart';
 import 'package:raritio/services/price_service.dart';
+import 'package:raritio/services/restore_account_policy.dart';
 import 'package:raritio/services/scan_sfx_service.dart';
 import 'package:raritio/services/search_query_expander.dart';
 import 'package:raritio/services/shared_binder_service.dart';
@@ -2937,7 +2938,7 @@ class _RaritioTCGState extends State<RaritioTCG>
     } catch (_) {}
   }
 
-  Future<void> _openSharedScreen() async {
+  Future<void> _openSharedScreen({int initialTab = 0}) async {
     if (_sharedScreenOpen || !mounted) return;
     _sharedScreenOpen = true;
     try {
@@ -2947,6 +2948,7 @@ class _RaritioTCGState extends State<RaritioTCG>
           builder: (context) => SharedBindersScreen(
             service: _sharedBinderService,
             theme: _appTheme,
+            initialTab: initialTab,
             onAccountDeleted: () {
               _controller.runJavaScript('handleAccountDeleted()');
             },
@@ -2965,8 +2967,9 @@ class _RaritioTCGState extends State<RaritioTCG>
 
   Future<void> _openNotificationsScreen() async {
     if (!mounted) return;
+    String? action;
     try {
-      await Navigator.push(
+      action = await Navigator.push<String>(
         context,
         MaterialPageRoute(
           builder: (context) => NotificationsScreen(
@@ -2982,6 +2985,14 @@ class _RaritioTCGState extends State<RaritioTCG>
         _controller.runJavaScript("updateNav('nav-binder')");
         unawaited(_pollNotifications(notify: false));
       }
+    }
+    if (!mounted || action == null) return;
+    // Tapping a friend notification in the inbox jumps straight to the screen
+    // where it can be confirmed (friend request) or where the friends are.
+    if (action == 'friend_requests') {
+      await _openSharedScreen(initialTab: SharedBindersScreen.tabPlayers);
+    } else if (action == 'friends') {
+      await _openSharedScreen(initialTab: SharedBindersScreen.tabFriends);
     }
   }
 
@@ -3768,7 +3779,6 @@ class _RaritioTCGState extends State<RaritioTCG>
       final bytes = await picked.readAsBytes();
       final raw = utf8.decode(bytes, allowMalformed: true);
       String content = raw;
-      var sessionRestored = false;
       String? pinUsed;
       PinBackupParameters? pinParams;
 
@@ -3845,6 +3855,103 @@ class _RaritioTCGState extends State<RaritioTCG>
         return;
       }
 
+      final state = Map<String, dynamic>.from(envelope['state'] as Map);
+      final account = envelope['account'] is Map
+          ? Map<String, dynamic>.from(envelope['account'] as Map)
+          : null;
+
+      // Nickname, friend code, friends and shared binders live in Supabase
+      // under the account, not in the local state. Adopting the session from
+      // a backup signs this phone into the same account. Supabase rotates
+      // refresh tokens, so one anonymous account cannot stay active on two
+      // phones at once: the older phone is signed out and creates a new
+      // account. An existing account on this phone is therefore never replaced
+      // silently.
+      var accountOutcome = _RestoreAccountOutcome.notInBackup;
+      var keptNickname = '';
+      var keptFriendCode = '';
+      final backupNickname = (account?['nickname'] ?? '').toString().trim();
+      final backupFriendCode = (account?['friendCode'] ?? '').toString().trim();
+      final backupUserId = (account?['userId'] ?? '').toString();
+      final refreshToken = (account?['refreshToken'] ?? '').toString();
+      final accessToken = (account?['accessToken'] ?? '').toString();
+      final auth = Supabase.instance.client.auth;
+      final currentUser = auth.currentUser;
+      if (account != null) {
+        final sameUser = currentUser != null &&
+            backupUserId.isNotEmpty &&
+            currentUser.id == backupUserId;
+        RaritioProfile? currentProfile;
+        if (currentUser != null && !sameUser) {
+          try {
+            currentProfile = await _sharedBinderService.getProfile();
+          } catch (_) {}
+        }
+        final decision = decideRestoreAccount(
+          backupRefreshToken: refreshToken,
+          backupUserId: backupUserId,
+          currentUserId: currentUser?.id,
+          currentNickname: currentProfile?.nickname,
+        );
+        var adoptBackupAccount = decision == RestoreAccountDecision.adopt;
+        switch (decision) {
+          case RestoreAccountDecision.notInBackup:
+            break;
+          case RestoreAccountDecision.sameAccount:
+            // Restoring the backup of the account that is already signed in.
+            accountOutcome = _RestoreAccountOutcome.sameAccount;
+            break;
+          case RestoreAccountDecision.adopt:
+            break;
+          case RestoreAccountDecision.askCurrent:
+            final profile = currentProfile;
+            if (profile == null) {
+              adoptBackupAccount = true;
+              break;
+            }
+            final choice = await _askRestoreAccountChoice(
+              currentNickname: profile.nickname,
+              currentFriendCode: profile.friendCode,
+              backupNickname: backupNickname.isEmpty ? 'Hráč' : backupNickname,
+              backupFriendCode: backupFriendCode,
+            );
+            if (choice == _RestoreAccountChoice.cancel) {
+              _controller.runJavaScript(
+                'onRestoreResult(false, ${jsonEncode("Obnova bola zrušená.")})',
+              );
+              return;
+            }
+            adoptBackupAccount = choice == _RestoreAccountChoice.adoptBackup;
+            if (!adoptBackupAccount) {
+              keptNickname = profile.nickname;
+              keptFriendCode = profile.friendCode;
+              accountOutcome = _RestoreAccountOutcome.keptCurrent;
+            }
+            break;
+        }
+        if (adoptBackupAccount) {
+          try {
+            await auth.setSession(
+              refreshToken,
+              accessToken: accessToken.isEmpty ? null : accessToken,
+            );
+            accountOutcome = _RestoreAccountOutcome.adopted;
+            // The profile lives in Supabase; only recreate it when missing
+            // so the restored account does not ask for a name again.
+            try {
+              final restoredProfile = await _sharedBinderService.getProfile();
+              if (restoredProfile == null && backupNickname.length >= 2) {
+                await _sharedBinderService.ensureProfile(
+                  nickname: backupNickname,
+                );
+              }
+            } catch (_) {}
+          } catch (_) {
+            accountOutcome = _RestoreAccountOutcome.failed;
+          }
+        }
+      }
+
       // A PIN-encrypted backup carries the PIN KDF parameters. Adopt the same
       // PIN locally so future automatic backups use it and app lock keeps
       // working on the new device.
@@ -3854,25 +3961,6 @@ class _RaritioTCGState extends State<RaritioTCG>
           salt: pinParams.salt,
           iterations: pinParams.iterations,
         );
-      }
-
-      final state = Map<String, dynamic>.from(envelope['state'] as Map);
-      final account = envelope['account'];
-      if (account is Map) {
-        final refreshToken = (account['refreshToken'] ?? '').toString();
-        final accessToken = (account['accessToken'] ?? '').toString();
-        if (refreshToken.isNotEmpty) {
-          try {
-            await Supabase.instance.client.auth.setSession(
-              refreshToken,
-              accessToken: accessToken.isEmpty ? null : accessToken,
-            );
-            sessionRestored = true;
-          } catch (_) {
-            // Local data can still be restored; the new device will create a
-            // fresh anonymous account if the old session has expired.
-          }
-        }
       }
 
       // Restore device secrets (Ximilar token, app-lock preference). Legacy
@@ -3903,21 +3991,139 @@ class _RaritioTCGState extends State<RaritioTCG>
       unawaited(_refreshSharedBinderSummaries());
       await _sendSecurityState();
       await _sendGradingConfig();
-      if (sessionRestored) {
-        _controller.runJavaScript(
-          'onRestoreResult(true, ${jsonEncode("Účet, zdieľania, Ximilar token a všetky lokálne dáta boli obnovené.")})',
-        );
-      } else {
-        _controller.runJavaScript(
-          'onRestoreResult(true, ${jsonEncode("Lokálne dáta a Ximilar token boli obnovené. Účet sa nepodarilo prihlásiť, vytvorí sa nový.")})',
-        );
-      }
+      final backupLabel = backupNickname.isEmpty ? 'Hráč' : backupNickname;
+      final backupCodeLabel = backupFriendCode.isEmpty
+          ? ''
+          : ' (kamošský kód $backupFriendCode)';
+      final keptLabel = keptFriendCode.isEmpty
+          ? '„$keptNickname“'
+          : '„$keptNickname“ (kód $keptFriendCode)';
+      final message = switch (accountOutcome) {
+        _RestoreAccountOutcome.sameAccount =>
+          'Lokálne dáta a Ximilar token boli obnovené. Účet zostal rovnaký '
+              '($backupLabel$backupCodeLabel).',
+        _RestoreAccountOutcome.adopted =>
+          'Účet zo zálohy „$backupLabel“$backupCodeLabel bol prevzatý a dáta '
+              's Ximilar tokenom sú obnovené. Ak appku používaš aj na starom '
+              'telefóne, prestaň ho používať — prihlásenie sa presunulo sem.',
+        _RestoreAccountOutcome.keptCurrent =>
+          'Lokálne dáta a Ximilar token boli obnovené. Účet na tomto telefóne '
+              'zostal $keptLabel — účet zo zálohy „$backupLabel“ sa neprevzal, '
+              'aby sa z pôvodného telefónu neodhlásil.',
+        _RestoreAccountOutcome.failed =>
+          'Lokálne dáta a Ximilar token boli obnovené. Účet zo zálohy sa '
+              'nepodarilo prihlásiť (vypršala session) — na tomto telefóne '
+              'zostáva pôvodný alebo sa vytvorí nový.',
+        _RestoreAccountOutcome.notInBackup =>
+          'Lokálne dáta a Ximilar token boli obnovené. Záloha neobsahuje účet, '
+              'prihlásenie na tomto telefóne sa nezmenilo.',
+      };
+      await _controller.runJavaScript(
+        'onRestoreResult(true, ${jsonEncode(message)})',
+      );
     } catch (e) {
       print("Restore error: $e");
       _controller.runJavaScript(
         'onRestoreResult(false, ${jsonEncode("Obnovu sa nepodarilo dokončiť: $e")})',
       );
     }
+  }
+
+  Future<_RestoreAccountChoice> _askRestoreAccountChoice({
+    required String currentNickname,
+    required String currentFriendCode,
+    required String backupNickname,
+    required String backupFriendCode,
+  }) async {
+    final palette = _currentPalette;
+    final result = await showDialog<_RestoreAccountChoice>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: palette.border),
+        ),
+        title: Text(
+          'Účet v zálohe je iný',
+          style: TextStyle(color: palette.text, fontWeight: FontWeight.w800),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tento telefón je prihlásený ako',
+                style: TextStyle(color: palette.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                currentFriendCode.isEmpty
+                    ? currentNickname
+                    : '$currentNickname  ·  kód $currentFriendCode',
+                style: TextStyle(
+                  color: palette.text,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Záloha patrí účtu',
+                style: TextStyle(color: palette.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                backupFriendCode.isEmpty
+                    ? backupNickname
+                    : '$backupNickname  ·  kód $backupFriendCode',
+                style: TextStyle(
+                  color: palette.text,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Prezývka, kamošský kód, kamoši a zdieľané balíky patria k účtu, '
+                'nie k lokálnym dátam. Ak prevziať účet zo zálohy, tento telefón '
+                'sa prihlási do účtu zo zálohy. Ak rovnaký účet používaš aj na '
+                'starom telefóne, tam sa po chvíli odhlási a vytvorí si nový '
+                'anonymný účet.',
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(context, _RestoreAccountChoice.cancel),
+            child: Text('Zrušiť', style: TextStyle(color: palette.muted)),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(context, _RestoreAccountChoice.keepCurrent),
+            child: const Text('Ponechať tento účet'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.accent,
+              foregroundColor: palette.onAccent,
+            ),
+            onPressed: () =>
+                Navigator.pop(context, _RestoreAccountChoice.adoptBackup),
+            child: const Text('Prevziať zo zálohy'),
+          ),
+        ],
+      ),
+    );
+    return result ?? _RestoreAccountChoice.cancel;
   }
 
   Future<String?> _askRestorePassword() async {
@@ -3982,3 +4188,7 @@ class _RaritioTCGState extends State<RaritioTCG>
     );
   }
 }
+
+enum _RestoreAccountChoice { cancel, keepCurrent, adoptBackup }
+
+enum _RestoreAccountOutcome { notInBackup, sameAccount, adopted, keptCurrent, failed }

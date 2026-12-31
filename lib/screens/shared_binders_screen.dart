@@ -20,11 +20,21 @@ class SharedBindersScreen extends StatefulWidget {
     required this.service,
     this.onAccountDeleted,
     this.theme = 'classic',
+    this.initialTab = tabShared,
   });
+
+  static const int tabShared = 0;
+  static const int tabMine = 1;
+  static const int tabFriends = 2;
+  static const int tabPlayers = 3;
 
   final SharedBinderService service;
   final VoidCallback? onAccountDeleted;
   final String theme;
+
+  /// Tab shown on open. Used when a notification jumps straight to friend
+  /// requests (tabPlayers) or to the friends list (tabFriends).
+  final int initialTab;
 
   @override
   State<SharedBindersScreen> createState() => _SharedBindersScreenState();
@@ -55,6 +65,9 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
   late final TabController _tabController = TabController(
     length: 4,
     vsync: this,
+    initialIndex: widget.initialTab < 0
+        ? 0
+        : (widget.initialTab > 3 ? 3 : widget.initialTab),
   );
   Timer? _refreshTimer;
 
@@ -175,8 +188,13 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
     );
     if (!mounted) return;
     await _refreshBadges();
-    if (action == 'friends' && mounted) {
-      _tabController.animateTo(3);
+    if (action == 'friend_requests' && mounted) {
+      // Pending requests sit at the top of the Hráči tab.
+      _tabController.animateTo(SharedBindersScreen.tabPlayers);
+      unawaited(_load(quiet: true));
+    } else if (action == 'friends' && mounted) {
+      _tabController.animateTo(SharedBindersScreen.tabFriends);
+      unawaited(_load(quiet: true));
     }
   }
 
@@ -1295,6 +1313,20 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
+          // Pending friend requests come first so a notification tap lands
+          // right on the accept / decline buttons.
+          if (_requests.isNotEmpty) ...[
+            _sectionTitle('Žiadosti o kamošstvo'),
+            ..._requests.map(
+              (request) => _RequestTile(
+                palette: _palette,
+                request: request,
+                onAccept: () => _respondRequest(request, true),
+                onDecline: () => _respondRequest(request, false),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           Text(
             'Nájsť hráčov',
             style: TextStyle(
@@ -1355,18 +1387,6 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
               onPressed: _editProfile,
             ),
           ),
-          if (_requests.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _sectionTitle('Žiadosti o kamošstvo'),
-            ..._requests.map(
-              (request) => _RequestTile(
-                palette: _palette,
-                request: request,
-                onAccept: () => _respondRequest(request, true),
-                onDecline: () => _respondRequest(request, false),
-              ),
-            ),
-          ],
           if (_searching)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),

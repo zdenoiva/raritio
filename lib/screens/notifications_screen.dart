@@ -86,47 +86,55 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _openEntry(NotificationEntry entry) async {
     final item = entry.primary;
-    if (item.isBinderTransfer) {
-      if (item.transferToken.isEmpty) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ReceiveBinderScreen(
-            service: widget.service,
-            theme: widget.theme,
-            token: item.transferToken,
-            onImported: widget.onImportTransfer,
+    switch (notificationTargetFor(item)) {
+      case NotificationTarget.friendRequests:
+        // Straight to the Hráči tab where the request can be accepted.
+        Navigator.pop(context, 'friend_requests');
+        return;
+      case NotificationTarget.friends:
+        Navigator.pop(context, 'friends');
+        return;
+      case NotificationTarget.transfer:
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ReceiveBinderScreen(
+              service: widget.service,
+              theme: widget.theme,
+              token: item.transferToken,
+              onImported: widget.onImportTransfer,
+            ),
           ),
-        ),
-      );
-      if (!mounted) return;
-      widget.onChanged?.call();
-      await _load();
-      return;
-    }
-    if (item.isFriendRequest || item.isFriendAccepted) {
-      Navigator.pop(context, 'friends');
-      return;
-    }
-    if (item.interestId.isNotEmpty) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => InterestThreadScreen(
-            service: widget.service,
-            interestId: item.interestId,
-            theme: widget.theme,
-            onChanged: widget.onChanged,
+        );
+        if (!mounted) return;
+        widget.onChanged?.call();
+        await _load();
+        return;
+      case NotificationTarget.interestThread:
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => InterestThreadScreen(
+              service: widget.service,
+              interestId: item.interestId,
+              theme: widget.theme,
+              onChanged: widget.onChanged,
+            ),
           ),
-        ),
-      );
-      if (!mounted) return;
-      widget.onChanged?.call();
-      await _load();
-      return;
-    }
-    if (item.binderId.isNotEmpty) {
-      await _openBinder(item.binderId);
+        );
+        if (!mounted) return;
+        widget.onChanged?.call();
+        await _load();
+        return;
+      case NotificationTarget.binder:
+        await _openBinder(item.binderId);
+        return;
+      case NotificationTarget.none:
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Obsah upozornenia už nie je dostupný.')),
+        );
+        return;
     }
   }
 

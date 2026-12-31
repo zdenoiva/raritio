@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.7] - 2026-12-31
+
+- 🔔 **Klik na oznam ťa zavedie priamo na miesto činu** – žiadosť o kamošstvo otvorí rovno zoznam žiadostí s tlačidlami Prijať / Odmietnuť, lajk balík, záujem či správa konverzáciu, prijatý balík jeho prevzatie a prijaté kamošstvo zoznam kamošov.
+- 📥 **Žiadosti o kamošstvo navrchu** – v záložke Hráči sú čakajúce žiadosti prvé, takže ich vidíš hneď po otvorení a nemusíš hľadať pod vyhľadávaním.
+- 👤 **Obnova už neprepíše cudzí účet** – ak je telefón prihlásený do iného pomenovaného účtu, appka sa pred obnovou spýta: ponechať účet telefónu, alebo prevziať účet zo zálohy (rovnaká prezývka, kamošský kód a kamoši). Na novom telefóne bez účtu sa účet zo zálohy prevezme automaticky a appka upozorní, že starý telefón sa odhlási.
+
 ## [1.0.6] - 2026-12-31
 
 - 🔔 **Zvonček upozornení je vidieť aj počuť** – keď máš neprečítané upozornenie (napr. žiadosť o kamošstvo), zvonček sa rozsvieti a ukáže číslo. Pri novom ozname krátko zacinkne a jemne sa rozhojdá.

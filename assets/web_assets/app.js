@@ -9136,6 +9136,9 @@ function onRestoreResult(success, message) {
         if (overlay) overlay.classList.add('hidden');
         state.settings.onboardingCompleted = true;
         saveState();
+        // The settings status line is hidden behind the closed onboarding,
+        // so surface the restore result (for example which account was kept).
+        showToast(message);
     }
     if (success) syncSettingsUI();
 }
