@@ -1,11 +1,12 @@
 {
-  "version": "1.0.8",
-  "versionCode": 1008,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.8/raritio-1.0.8.apk",
-  "sha256": "9d105e27f4779e16fc2cf8a809406834ac804f052da153fa310c738de1b8843f",
-  "size": 167693711,
-  "publishedAt": "2026-12-31T12:59:22Z",
+  "version": "1.0.9",
+  "versionCode": 1009,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.9/raritio-1.0.9.apk",
+  "sha256": "2a9c5b9145969132e366dcdf2d80408e5fe0de3b4350b3ba4dd08e15d2838c40",
+  "size": 167693947,
+  "publishedAt": "2026-12-31T14:03:18Z",
   "changelog": [
-    "✏️ **Jazyková úprava** – žiadosti sa teraz volajú „Žiadosti o kamarátstvo“ a v obnove zálohy sa používa „kamarátsky kód“ namiesto nesprávneho výrazu."
+    "✨ **Hviezdičky na úvodnej obrazovke** – na kartu s R pribudli dve žiarivé iskry ako v ikonke appky (zlatá a biela), ktoré jemne žiaria a blikajú.",
+    "🃏 **Karty sa stihnú načítať** – úvodná obrazovka sa mierne predĺži (najmenej 0,9 s) a na načítanie viditeľných kariet počká až 4,8 s, takže sa po otvorení appky nezobrazujú postupne."
   ]
 }
