@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.2.1",
+    "date": "2026-12-31",
+    "changes": [
+      "🔁 Plynulé opakovanie hudby – skladby sa prehrávajú cez Web Audio s presnou slučkou, takže medzi koncom a začiatkom už nie je počuť medzeru."
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-31",
     "changes": [

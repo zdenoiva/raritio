@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -94,6 +95,14 @@ class CardImageCacheService {
   Timer? _pruneTimer;
   Future<void>? _pruneFuture;
   final Map<String, Future<File?>> _inflight = <String, Future<File?>>{};
+  final Map<String, Uint8List> _audioCache = <String, Uint8List>{};
+  static const Map<String, String> _audioAssets = <String, String>{
+    'classic.ogg': 'assets/web_assets/audio/classic.ogg',
+    'poke.ogg': 'assets/web_assets/audio/poke.ogg',
+    'magic.ogg': 'assets/web_assets/audio/magic.ogg',
+    'stone.ogg': 'assets/web_assets/audio/stone.ogg',
+    'glass.ogg': 'assets/web_assets/audio/glass.ogg',
+  };
   int _usedBytes = 0;
   bool _started = false;
 
@@ -182,12 +191,21 @@ class CardImageCacheService {
   Future<void> _handleRequest(HttpRequest request) async {
     final response = request.response;
     try {
+      final segments = request.uri.pathSegments;
+      final knownRoute = segments.length == 3 &&
+          _constantTimeEquals(segments[0], _token);
+      final isAudio = knownRoute && segments[1] == 'audio';
+      if (isAudio && request.method == 'OPTIONS') {
+        _setAudioCors(response);
+        response.statusCode = HttpStatus.noContent;
+        await response.close();
+        return;
+      }
       if (request.method != 'GET' && request.method != 'HEAD') {
         await _plain(response, HttpStatus.methodNotAllowed, 'Method not allowed');
         return;
       }
-      final segments = request.uri.pathSegments;
-      if (segments.length != 3 || !_constantTimeEquals(segments[0], _token)) {
+      if (!knownRoute) {
         await _plain(response, HttpStatus.forbidden, 'Forbidden');
         return;
       }
@@ -195,6 +213,8 @@ class CardImageCacheService {
         await _serveRemote(request, segments[2]);
       } else if (segments[1] == 'photo') {
         await _servePhoto(request, segments[2]);
+      } else if (segments[1] == 'audio') {
+        await _serveAudio(request, segments[2]);
       } else {
         await _plain(response, HttpStatus.notFound, 'Not found');
       }
@@ -203,6 +223,46 @@ class CardImageCacheService {
         await _plain(response, HttpStatus.internalServerError, 'Error');
       } catch (_) {}
     }
+  }
+
+  void _setAudioCors(HttpResponse response) {
+    response.headers.set(HttpHeaders.accessControlAllowOriginHeader, '*');
+    response.headers.set(
+      HttpHeaders.accessControlAllowMethodsHeader,
+      'GET, HEAD, OPTIONS',
+    );
+    response.headers.set(HttpHeaders.accessControlAllowHeadersHeader, '*');
+    response.headers.set('Access-Control-Allow-Private-Network', 'true');
+  }
+
+  Future<void> _serveAudio(HttpRequest request, String name) async {
+    final response = request.response;
+    _setAudioCors(response);
+    final asset = _audioAssets[name];
+    if (asset == null) {
+      await _plain(response, HttpStatus.notFound, 'Not found');
+      return;
+    }
+    var bytes = _audioCache[name];
+    if (bytes == null) {
+      try {
+        final data = await rootBundle.load(asset);
+        bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+        _audioCache[name] = bytes;
+      } catch (_) {
+        await _plain(response, HttpStatus.notFound, 'Not found');
+        return;
+      }
+    }
+    response.statusCode = HttpStatus.ok;
+    response.headers.set(HttpHeaders.contentTypeHeader, 'audio/ogg');
+    response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+    response.headers.set('X-Content-Type-Options', 'nosniff');
+    response.contentLength = bytes.length;
+    if (request.method != 'HEAD') {
+      response.add(bytes);
+    }
+    await response.close();
   }
 
   Future<void> _serveRemote(HttpRequest request, String encoded) async {

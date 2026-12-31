@@ -299,6 +299,9 @@ const CACHEABLE_IMAGE_HOSTS = new Set([
 // Called by Flutter as soon as the local image store is listening.
 function setImageCacheBase(base) {
     imageCacheBase = String(base || '').trim().replace(/\/+$/, '');
+    if (window.RaritioMusic && typeof window.RaritioMusic.setBase === 'function') {
+        window.RaritioMusic.setBase(imageCacheBase);
+    }
 }
 
 function isCacheableCardImageUrl(value) {

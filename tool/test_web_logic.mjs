@@ -250,6 +250,12 @@ test('app and website are localized into English, German and Czech', () => {
         assert.ok(fs.existsSync(path.join(root, 'assets', 'web_assets', 'audio', `${theme}.ogg`)), `missing music loop ${theme}.ogg`);
     }
     assert.ok(music.includes('window.RaritioMusic') && music.includes('setAppPaused') && music.includes('getState'), 'music player module incomplete');
+    assert.ok(music.includes('createBufferSource') && music.includes('source.loop = true'), 'gapless Web Audio loop missing');
+    assert.ok(music.includes('AudioContext') && music.includes('decodeAudioData'), 'Web Audio engine missing');
+    assert.ok(html.includes("connect-src 'self' http://127.0.0.1:*") && html.includes("media-src 'self' http://127.0.0.1:*"), 'CSP must allow local audio');
+    assert.ok(js.includes('RaritioMusic.setBase('), 'music must receive the local server base URL');
+    const cacheService = fs.readFileSync(path.join(root, 'lib', 'services', 'card_image_cache_service.dart'), 'utf8');
+    assert.ok(cacheService.includes('_serveAudio(') && cacheService.includes("'audio/ogg'") && cacheService.includes('rootBundle.load'), 'loopback audio endpoint missing');
     assert.ok(js.includes('function syncAppMusic(') && js.includes('function setMusicVolume(') && js.includes('musicVolume: 0.35'), 'music settings wiring missing');
     assert.ok(main.includes('_pushAppPausedToWeb') && main.includes('setAppPaused('), 'music pause bridge missing');
     const splash = fs.readFileSync(path.join(root, 'lib', 'widgets', 'glass_splash_screen.dart'), 'utf8');

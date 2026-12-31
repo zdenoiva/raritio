@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.1] - 2026-12-31
+
+- 🔁 Plynulé opakovanie hudby – skladby sa prehrávajú cez Web Audio s presnou slučkou, takže medzi koncom a začiatkom už nie je počuť medzeru.
+
 ## [1.2.0] - 2026-12-31
 
 - 🎵 Hudba v pozadí podľa témy – Classic hrá Aurora Chamber, Pokémon Sunlit Route, Magic Arcane Conclave, Stone Ember Picker a Glass Prism Overture.
