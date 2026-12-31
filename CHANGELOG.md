@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.2] - 2026-12-31
+
+- ✨ **Holo efekt ako v prvých verziách** – jemný biely a dúhový lesk bez výrazného bieleho pásu. Reverse Holo má jemnú štruktúru a MTG Foil rovnaký efekt.
+- ⚡ **Balíky sa otvárajú okamžite** – výber balíkov sa zobrazí hneď po kliknutí, náhľady kariet sa načítajú až po otvorení a veľká mriežka balíka sa vykreslí až po zatvorení výberu.
+
 ## [1.0.1] - 2026-12-30
 
 - ⚡ **Rýchlejšie otváranie balíkov** – veľké balíky sa načítajú okamžite po častiach, prvé karty vidíš hneď.

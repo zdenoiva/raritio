@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.0.2",
+    "date": "2026-12-31",
+    "changes": [
+      "✨ Holo efekt ako v prvých verziách – jemný biely a dúhový lesk bez výrazného bieleho pásu. Reverse Holo má jemnú štruktúru a MTG Foil rovnaký efekt.",
+      "⚡ Balíky sa otvárajú okamžite – výber balíkov sa zobrazí hneď po kliknutí, náhľady kariet sa načítajú až po otvorení a veľká mriežka balíka sa vykreslí až po zatvorení výberu."
+    ]
+  },
+  {
     "version": "1.0.1",
     "date": "2026-12-30",
     "changes": [
