@@ -1,13 +1,11 @@
 {
-  "version": "1.2.2",
-  "versionCode": 1202,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.2/raritio-1.2.2.apk",
-  "sha256": "64a8ba49a3fbe62ee7b147acb71128b20b41145459ee4aec10cdea9adb1a6a32",
-  "size": 172682634,
-  "publishedAt": "2026-12-31T22:16:13Z",
+  "version": "1.2.3",
+  "versionCode": 1203,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.3/raritio-1.2.3.apk",
+  "sha256": "82995e83967c217be4e1b6434885ed043ab19dd69882a1f0f81f2cbe668fe5cd",
+  "size": 172683422,
+  "publishedAt": "2026-12-31T23:01:13Z",
   "changelog": [
-    "🎸 Realistickejšie skladby všetkých tém – Classic, Pokémon, Magic, Stone aj Glass sú nové verzie nahraté zo skutočných akustických nástrojov (gitara, klavír, harfa, organ, recorder, tympány, vodné sklá) namiesto syntetických zvukov.",
-    "🔉 Nižšia predvolená hlasitosť hudby – predvolená hlasitosť klesla z 35 % na 25 %; pôvodná nezmenená hodnota 35 % sa pri aktualizácii automaticky zníži na 25 %.",
-    "🎵 Hudba sa spustí hneď po otvorení – skladba sa rozohrá automaticky po štarte aplikácie, bez čakania na prvý dotyk alebo otvorenie Nastavení."
+    "🪨 Opravené orezanie kariet v Stone téme – obrázky kariet už nemajú zvláštne orezané horné rohy a vykresľujú sa normálne ako v ostatných témach."
   ]
 }
