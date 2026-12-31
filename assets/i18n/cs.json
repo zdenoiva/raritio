@@ -2246,6 +2246,7 @@
  "📷 Výkon skenera": "📷 Výkon skeneru",
  "📷 Výraznejší neonový rámik s rohovými akcentmi a stmavením okolia.": "📷 Výraznější neonový rámeček s rohovými akcenty a ztmavením okolí.",
  "📷 Časovanie zvuku skenu": "📷 Časování zvuku skenu",
+ "🔁 Plynulejší prechod pri opakovaní hudby – skladby sú zakódované s vyššou kvalitou, takže pri návrate z konca na začiatok už nie je počuť jemné prasknutie.": "🔁 Plynulejší přechod při opakování hudby – skladby jsou zakódované ve vyšší kvalitě, takže při návratu z konce na začátek už není slyšet jemné prasknutí.",
  "🔁 Plynulé opakovanie hudby – skladby sa prehrávajú cez Web Audio s presnou slučkou, takže medzi koncom a začiatkom už nie je počuť medzeru.": "🔁 Plynulé opakování hudby – skladby se přehrávají přes Web Audio s přesnou smyčkou, takže mezi koncem a začátkem už není slyšet mezera.",
  "🔄 Ceny na pozadí najviac raz za 3 dni – automatická aktualizácia sa spustí až v pokoji a iba ak je posledná aktualizácia staršia ako 3 dni. Tlačidlo „Aktualizovať ceny“ je v Nastaveniach → Ceny a história.": "🔄 Ceny na pozadí nejvýše jednou za 3 dny – automatická aktualizace se spustí až v klidu a jen pokud je poslední aktualizace starší než 3 dny. Tlačítko „Aktualizovat ceny“ je v Nastavení → Ceny a historie.",
  "🔉 Nižšia predvolená hlasitosť hudby – predvolená hlasitosť klesla z 35 % na 25 %; pôvodná nezmenená hodnota 35 % sa pri aktualizácii automaticky zníži na 25 %.": "🔉 Nižší výchozí hlasitost hudby – výchozí hlasitost klesla z 35 % na 25 %; původní nezměněná hodnota 35 % se po aktualizaci automaticky sníží na 25 %.",

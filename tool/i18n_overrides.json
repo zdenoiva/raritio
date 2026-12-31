@@ -568,5 +568,10 @@
   "en": "🪨 Fixed card clipping in the Stone theme – card images no longer have oddly clipped top corners and render normally like in the other themes.",
   "de": "🪨 Kartenbeschneidung im Stone-Theme behoben – Kartenbilder haben keine seltsam abgeschnittenen oberen Ecken mehr und werden wie in den anderen Themes normal dargestellt.",
   "cs": "🪨 Opravené oříznutí karet v motivu Stone – obrázky karet už nemají zvláštně oříznuté horní rohy a vykreslují se normálně jako v ostatních motivech."
+ },
+ "🔁 Plynulejší prechod pri opakovaní hudby – skladby sú zakódované s vyššou kvalitou, takže pri návrate z konca na začiatok už nie je počuť jemné prasknutie.": {
+  "en": "🔁 Smoother music loop transition – tracks are encoded at higher quality, so there is no longer a faint click when the end wraps back to the start.",
+  "de": "🔁 Sanfterer Übergang bei der Musikwiederholung – die Titel sind in höherer Qualität kodiert, sodass beim Zurückspringen vom Ende zum Anfang kein leichtes Knacken mehr zu hören ist.",
+  "cs": "🔁 Plynulejší přechod při opakování hudby – skladby jsou zakódované ve vyšší kvalitě, takže při návratu z konce na začátek už není slyšet jemné prasknutí."
  }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.4] - 2027-01-01
+
+- 🔁 Plynulejší prechod pri opakovaní hudby – skladby sú zakódované s vyššou kvalitou, takže pri návrate z konca na začiatok už nie je počuť jemné prasknutie.
+
 ## [1.2.3] - 2026-12-31
 
 - 🪨 Opravené orezanie kariet v Stone téme – obrázky kariet už nemajú zvláštne orezané horné rohy a vykresľujú sa normálne ako v ostatných témach.

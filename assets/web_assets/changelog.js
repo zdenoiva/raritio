@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.2.4",
+    "date": "2027-01-01",
+    "changes": [
+      "🔁 Plynulejší prechod pri opakovaní hudby – skladby sú zakódované s vyššou kvalitou, takže pri návrate z konca na začiatok už nie je počuť jemné prasknutie."
+    ]
+  },
+  {
     "version": "1.2.3",
     "date": "2026-12-31",
     "changes": [
