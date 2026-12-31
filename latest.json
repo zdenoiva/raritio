@@ -1,13 +1,15 @@
 {
-  "version": "1.0.5",
-  "versionCode": 1005,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.5/raritio-1.0.5.apk",
-  "sha256": "7f560168f23efcf0296d5e4250706fa0691b0798820b74db189bc57c6ef024c7",
-  "size": 167659063,
-  "publishedAt": "2026-12-31T10:33:51Z",
+  "version": "1.0.6",
+  "versionCode": 1006,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.6/raritio-1.0.6.apk",
+  "sha256": "b0e3298e1f0963801cf8c867d8de19142b5c846621fa9f997e2674c84f17c2b2",
+  "size": 167660459,
+  "publishedAt": "2026-12-31T12:01:14Z",
   "changelog": [
-    "🌌 **Úvodná obrazovka Glass Aurora** – vrstvené priehľadné karty, gradientové R a jemný vlnový efekt na nápise RARITIO.",
-    "🖤 **Tmavý štart bez bieleho orámovania** – natívny launch screen používa tmavé pozadie a rovnaký kartový znak ako úvodná obrazovka.",
-    "🖼️ **Prednačítanie kariet počas štartu** – úvodná obrazovka využije čas na načítanie viditeľných kariet aktuálneho balíka, takže sa po otvorení appky nezobrazujú postupne."
+    "🔔 **Zvonček upozornení je vidieť aj počuť** – keď máš neprečítané upozornenie (napr. žiadosť o kamošstvo), zvonček sa rozsvieti a ukáže číslo. Pri novom ozname krátko zacinkne a jemne sa rozhojdá.",
+    "⚡ **Kontrola upozornení hneď po návrate** – po otvorení appky alebo návrate z pozadia sa nové oznamy načítajú okamžite, nie až po ďalšej pravidelnej kontrole.",
+    "🔧 **Plný výkon znova zapne všetky efekty** – prepnutie z Úsporného režimu späť na Plný výkon vráti Holo, žiaru aj herné efekty a prepínače v Nastaveniach sa s ním zhodujú.",
+    "🗝️ **Komfortnejšie zadávanie PINu** – okno na vytvorenie PINu je nižšie, po zadaní 6 číslic samo preskočí na zopakovanie a pri otvorenej klávesnici sa tlačidlá neprekrývajú s poľami.",
+    "🌐 **Web a pomoc** – upozornenia na PIN, AI grading a súkromie sú na stránke nad sekciou Inštalácia a problémy, veľkosť APK sa už v pomoci neuvádza napevno."
   ]
 }
