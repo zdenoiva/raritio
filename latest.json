@@ -1,14 +1,11 @@
 {
-  "version": "1.2.0",
-  "versionCode": 1200,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.0/raritio-1.2.0.apk",
-  "sha256": "7488ca401d052af0b940b88b43a357cd243486466646263a1265a92ad9c8e8c1",
-  "size": 171710206,
-  "publishedAt": "2026-12-31T20:53:20Z",
+  "version": "1.2.1",
+  "versionCode": 1201,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.1/raritio-1.2.1.apk",
+  "sha256": "3fadf3a0ba505da855a0d251487bd6809a5d6acf31719c6f7a6f587a954ee792",
+  "size": 171729342,
+  "publishedAt": "2026-12-31T21:27:45Z",
   "changelog": [
-    "🎵 Hudba v pozadí podľa témy – Classic hrá Aurora Chamber, Pokémon Sunlit Route, Magic Arcane Conclave, Stone Ember Picker a Glass Prism Overture.",
-    "🔊 Nastavenia hudby – v Nastaveniach pribudla sekcia Hudba s prepínačom a hlasitosťou, oddelene od zvukov aplikácie.",
-    "⏸️ Pauza a pokračovanie – hudba sa zastaví na pozadí aj pri zamknutí appky a po návrate plynulo pokračuje.",
-    "✨ Splash a hlavičky – RARITIO na splash screene je bez vlnového efektu a X na zatváranie balíkov je vyššie."
+    "🔁 Plynulé opakovanie hudby – skladby sa prehrávajú cez Web Audio s presnou slučkou, takže medzi koncom a začiatkom už nie je počuť medzeru."
   ]
 }
