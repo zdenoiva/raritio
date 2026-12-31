@@ -18,6 +18,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Načítavam zbierku…'), findsOneWidget);
+    // Glowing sparkles from the app icon sit on the R card.
+    expect(find.byKey(const ValueKey('splash-star-gold')), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash-star-light')), findsOneWidget);
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });

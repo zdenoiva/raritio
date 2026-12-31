@@ -98,6 +98,8 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
   double _splashOpacity = 1;
   bool _splashContentReady = false;
   bool _splashHiding = false;
+  bool _splashMinElapsed = false;
+  Timer? _splashMinTimer;
   Timer? _splashFailsafeTimer;
   Timer? _splashRemoveTimer;
 
@@ -105,11 +107,17 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // The splash never adds a fixed delay: it disappears as soon as the
-    // WebView has hydrated (or immediately when the lock screen is next).
+    // Keep the splash up briefly so the opening moment is not a flicker and
+    // the first binder cards can finish loading behind it. After that it
+    // disappears as soon as the visible cards are ready.
+    _splashMinTimer = Timer(const Duration(milliseconds: 900), () {
+      _splashMinElapsed = true;
+      _maybeHideSplash();
+    });
     _splashFailsafeTimer = Timer(
-      const Duration(seconds: 8),
+      const Duration(seconds: 10),
       () {
+        _splashMinElapsed = true;
         _splashContentReady = true;
         _maybeHideSplash();
       },
@@ -125,9 +133,9 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
   }
 
   void _maybeHideSplash() {
-    if (!mounted || _splashHiding) return;
+    if (!mounted || _splashHiding || !_splashMinElapsed) return;
     // With app lock on, the WebView is not loaded yet; reveal the lock screen
-    // immediately instead of waiting for hydration.
+    // after the short minimum instead of waiting for hydration.
     if (!_splashContentReady && !widget.security.locked) return;
     _splashHiding = true;
     setState(() => _splashOpacity = 0);
@@ -138,6 +146,7 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _splashMinTimer?.cancel();
     _splashFailsafeTimer?.cancel();
     _splashRemoveTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -549,7 +558,7 @@ class _RaritioTCGState extends State<RaritioTCG>
     }
     // Let the splash preload the currently visible binder thumbnails before
     // it reveals the app. JS answers with binderReady:; this fallback stops
-    // the splash from ever waiting more than ~2.6 s for images.
+    // the splash from ever waiting more than ~5.2 s for images.
     unawaited(
       _controller
           .runJavaScript('prepareSplashContent()')
@@ -560,7 +569,7 @@ class _RaritioTCGState extends State<RaritioTCG>
     );
     _splashReadyFallback?.cancel();
     _splashReadyFallback = Timer(
-      const Duration(milliseconds: 2600),
+      const Duration(milliseconds: 5200),
       _signalContentReady,
     );
     unawaited(_sendSecurityState());

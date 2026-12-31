@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.9] - 2026-12-31
+
+- ✨ **Hviezdičky na úvodnej obrazovke** – na kartu s R pribudli dve žiarivé iskry ako v ikonke appky (zlatá a biela), ktoré jemne žiaria a blikajú.
+- 🃏 **Karty sa stihnú načítať** – úvodná obrazovka sa mierne predĺži (najmenej 0,9 s) a na načítanie viditeľných kariet počká až 4,8 s, takže sa po otvorení appky nezobrazujú postupne.
+
 ## [1.0.8] - 2026-12-31
 
 - ✏️ **Jazyková úprava** – žiadosti sa teraz volajú „Žiadosti o kamarátstvo“ a v obnove zálohy sa používa „kamarátsky kód“ namiesto nesprávneho výrazu.

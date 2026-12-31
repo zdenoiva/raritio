@@ -76,7 +76,7 @@ class _GlassSplashScreenState extends State<GlassSplashScreen>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _SplashCardStack(scale: scale),
+                          _SplashCardStack(scale: scale, animation: _controller),
                           SizedBox(height: 8 * scale),
                           _WaveWordmark(animation: _controller, scale: scale),
                           SizedBox(height: 14 * scale),
@@ -118,9 +118,10 @@ class _GlassSplashScreenState extends State<GlassSplashScreen>
 }
 
 class _SplashCardStack extends StatelessWidget {
-  const _SplashCardStack({required this.scale});
+  const _SplashCardStack({required this.scale, required this.animation});
 
   final double scale;
+  final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +177,7 @@ class _SplashCardStack extends StatelessWidget {
               width: cardWidth,
               height: cardHeight,
               scale: scale,
+              animation: animation,
             ),
           ),
         ],
@@ -222,94 +224,251 @@ class _CenterCard extends StatelessWidget {
     required this.width,
     required this.height,
     required this.scale,
+    required this.animation,
   });
 
   final double width;
   final double height;
   final double scale;
+  final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) {
     final border = 2.2 * scale;
-    return Container(
+    final bigStar = 46 * scale;
+    final smallStar = 22 * scale;
+    return SizedBox(
       width: width,
       height: height,
-      padding: EdgeInsets.all(border),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18 * scale),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF7DD3FC), Color(0xFFC084FC), Color(0xFFF0ABFC)],
-          stops: [0.0, 0.55, 1.0],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xB3070B12),
-            blurRadius: 30 * scale,
-            offset: Offset(0, 14 * scale),
-          ),
-        ],
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15 * scale),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0D192B), Color(0xFF101A2B)],
-          ),
-        ),
-        child: Container(
-          margin: EdgeInsets.all(6 * scale),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10 * scale),
-            border: Border.all(color: const Color(0x24FFFFFF)),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (bounds) => const LinearGradient(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Container(
+              padding: EdgeInsets.all(border),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18 * scale),
+                gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xFFF0FAFF),
                     Color(0xFF7DD3FC),
                     Color(0xFFC084FC),
                     Color(0xFFF0ABFC),
                   ],
-                  stops: [0.0, 0.38, 0.72, 1.0],
-                ).createShader(bounds),
-                child: Text(
-                  'R',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 72 * scale,
-                    fontWeight: FontWeight.w900,
-                    height: 1,
-                    letterSpacing: -1.5 * scale,
-                  ),
+                  stops: [0.0, 0.55, 1.0],
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xB3070B12),
+                    blurRadius: 30 * scale,
+                    offset: Offset(0, 14 * scale),
+                  ),
+                ],
               ),
-              SizedBox(height: 8 * scale),
-              Container(
-                width: 50 * scale,
-                height: 3 * scale,
+              child: Container(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(15 * scale),
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF7DD3FC), Color(0xFFF0ABFC)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF0D192B), Color(0xFF101A2B)],
+                  ),
+                ),
+                child: Container(
+                  margin: EdgeInsets.all(6 * scale),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10 * scale),
+                    border: Border.all(color: const Color(0x24FFFFFF)),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ShaderMask(
+                        blendMode: BlendMode.srcIn,
+                        shaderCallback: (bounds) => const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFFF0FAFF),
+                            Color(0xFF7DD3FC),
+                            Color(0xFFC084FC),
+                            Color(0xFFF0ABFC),
+                          ],
+                          stops: [0.0, 0.38, 0.72, 1.0],
+                        ).createShader(bounds),
+                        child: Text(
+                          'R',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 72 * scale,
+                            fontWeight: FontWeight.w900,
+                            height: 1,
+                            letterSpacing: -1.5 * scale,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 8 * scale),
+                      Container(
+                        width: 50 * scale,
+                        height: 3 * scale,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(3),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF7DD3FC), Color(0xFFF0ABFC)],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+          // Glowing sparkles from the app icon, twinkling at the top-right
+          // corner of the R card. Only transforms and opacity are animated.
+          Positioned(
+            left: width - 2 * scale - bigStar * 1.1,
+            top: 54 * scale - bigStar * 1.1,
+            child: _GlowStar(
+              key: const ValueKey('splash-star-gold'),
+              animation: animation,
+              size: bigStar,
+              phase: 0.2,
+              colors: const [
+                Color(0xFFFFF8DC),
+                Color(0xFFF5D67B),
+                Color(0xFFE0A93B),
+              ],
+              glow: const Color(0xFFFFD36B),
+            ),
+          ),
+          Positioned(
+            left: width - 34 * scale - smallStar * 1.1,
+            top: 10 * scale - smallStar * 1.1,
+            child: _GlowStar(
+              key: const ValueKey('splash-star-light'),
+              animation: animation,
+              size: smallStar,
+              phase: 1.9,
+              colors: const [
+                Color(0xFFFFFFFF),
+                Color(0xFFE6F8FF),
+                Color(0xFF9BDCFF),
+              ],
+              glow: const Color(0xFFBDEBFF),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Four-pointed star like the one in the app icon. It has a soft radial halo
+/// and slowly twinkles; the 2.2x box keeps the glowing halo from being clipped.
+class _GlowStar extends StatelessWidget {
+  const _GlowStar({
+    super.key,
+    required this.animation,
+    required this.size,
+    required this.phase,
+    required this.colors,
+    required this.glow,
+  });
+
+  final Animation<double> animation;
+  final double size;
+  final double phase;
+  final List<Color> colors;
+  final Color glow;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (context, _) {
+          final pulse =
+              (math.sin(animation.value * math.pi * 2 - phase) + 1) / 2;
+          final halo = size * (1.7 + 0.3 * pulse);
+          return SizedBox(
+            width: size * 2.2,
+            height: size * 2.2,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: halo,
+                  height: halo,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        glow.withValues(alpha: 0.34 + 0.26 * pulse),
+                        glow.withValues(alpha: 0.10 + 0.08 * pulse),
+                        glow.withValues(alpha: 0.0),
+                      ],
+                      stops: const [0.0, 0.42, 1.0],
+                    ),
+                  ),
+                ),
+                Transform.scale(
+                  scale: 0.9 + 0.14 * pulse,
+                  child: CustomPaint(
+                    size: Size.square(size),
+                    painter: _SparklePainter(colors),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SparklePainter extends CustomPainter {
+  const _SparklePainter(this.colors);
+
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    final cy = h / 2;
+    const pull = 0.17;
+    final path = Path()
+      ..moveTo(cx, 0)
+      ..quadraticBezierTo(cx + w * pull, cy - h * pull, w, cy)
+      ..quadraticBezierTo(cx + w * pull, cy + h * pull, cx, h)
+      ..quadraticBezierTo(cx - w * pull, cy + h * pull, 0, cy)
+      ..quadraticBezierTo(cx - w * pull, cy - h * pull, cx, 0)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+    canvas.drawCircle(
+      Offset(cx, cy),
+      w * 0.07,
+      Paint()
+        ..color = const Color(0xCCFFFFFF)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklePainter oldDelegate) =>
+      oldDelegate.colors != colors;
 }
 
 /// "RARITIO" with each letter bobbing like a wave. The gradient is static so

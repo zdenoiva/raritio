@@ -165,4 +165,18 @@ test('notification polling resumes immediately and plays a native chime', () => 
     assert.ok(kotlin.includes('notificationSfxNotes()'), 'native bell notes missing');
 });
 
+test('the splash gives cards enough time to load before it reveals the app', () => {
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    const dart = fs.readFileSync(path.join(root, 'lib', 'main.dart'), 'utf8');
+    const screen = fs.readFileSync(
+        path.join(root, 'lib', 'widgets', 'glass_splash_screen.dart'),
+        'utf8',
+    );
+    assert.ok(js.includes('setTimeout(signalSplashBinderReady, 4800)'), 'image wait should be 4.8 s');
+    assert.ok(dart.includes('Duration(milliseconds: 5200)'), 'Flutter fallback should wait 5.2 s');
+    assert.ok(dart.includes('Duration(milliseconds: 900)'), 'splash minimum should be 0.9 s');
+    assert.ok(screen.includes("ValueKey('splash-star-gold')"), 'gold sparkle missing');
+    assert.ok(screen.includes("ValueKey('splash-star-light')"), 'light sparkle missing');
+});
+
 console.log(`\n${passed} web logic checks passed.`);

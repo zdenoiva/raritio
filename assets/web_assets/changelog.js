@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.0.9",
+    "date": "2026-12-31",
+    "changes": [
+      "✨ Hviezdičky na úvodnej obrazovke – na kartu s R pribudli dve žiarivé iskry ako v ikonke appky (zlatá a biela), ktoré jemne žiaria a blikajú.",
+      "🃏 Karty sa stihnú načítať – úvodná obrazovka sa mierne predĺži (najmenej 0,9 s) a na načítanie viditeľných kariet počká až 4,8 s, takže sa po otvorení appky nezobrazujú postupne."
+    ]
+  },
+  {
     "version": "1.0.8",
     "date": "2026-12-31",
     "changes": [

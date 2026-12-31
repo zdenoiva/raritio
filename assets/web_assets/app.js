@@ -1615,7 +1615,7 @@ function prepareSplashContent() {
     const viewportHeight = window.innerHeight || 800;
     const pending = new Set(images.filter(img => {
         const rect = img.getBoundingClientRect();
-        return rect.top < viewportHeight + 360 && rect.bottom > -140;
+        return rect.top < viewportHeight + 480 && rect.bottom > -140;
     }));
     if (pending.size === 0) {
         setTimeout(signalSplashBinderReady, 30);
@@ -1628,7 +1628,10 @@ function prepareSplashContent() {
             signalSplashBinderReady();
         }
     };
-    const splashImageTimeout = setTimeout(signalSplashBinderReady, 2200);
+    // The splash is held until the visible cards are loaded, but never
+    // longer than this. Slower connections get more time so cards do not
+    // pop in one by one after the splash is gone.
+    const splashImageTimeout = setTimeout(signalSplashBinderReady, 4800);
     pending.forEach(img => {
         if (img.dataset.loaded === '1' && img.complete) {
             finished(img);
