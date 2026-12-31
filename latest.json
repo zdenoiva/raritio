@@ -1,15 +1,13 @@
 {
-  "version": "1.0.6",
-  "versionCode": 1006,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.6/raritio-1.0.6.apk",
-  "sha256": "b0e3298e1f0963801cf8c867d8de19142b5c846621fa9f997e2674c84f17c2b2",
-  "size": 167660459,
-  "publishedAt": "2026-12-31T12:01:14Z",
+  "version": "1.0.7",
+  "versionCode": 1007,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.7/raritio-1.0.7.apk",
+  "sha256": "61f66bbf68f76c32710c8f4c2b8a984f16bd5e2fee2a7adb2c79acbfbc23f1e3",
+  "size": 167693631,
+  "publishedAt": "2026-12-31T12:19:03Z",
   "changelog": [
-    "🔔 **Zvonček upozornení je vidieť aj počuť** – keď máš neprečítané upozornenie (napr. žiadosť o kamošstvo), zvonček sa rozsvieti a ukáže číslo. Pri novom ozname krátko zacinkne a jemne sa rozhojdá.",
-    "⚡ **Kontrola upozornení hneď po návrate** – po otvorení appky alebo návrate z pozadia sa nové oznamy načítajú okamžite, nie až po ďalšej pravidelnej kontrole.",
-    "🔧 **Plný výkon znova zapne všetky efekty** – prepnutie z Úsporného režimu späť na Plný výkon vráti Holo, žiaru aj herné efekty a prepínače v Nastaveniach sa s ním zhodujú.",
-    "🗝️ **Komfortnejšie zadávanie PINu** – okno na vytvorenie PINu je nižšie, po zadaní 6 číslic samo preskočí na zopakovanie a pri otvorenej klávesnici sa tlačidlá neprekrývajú s poľami.",
-    "🌐 **Web a pomoc** – upozornenia na PIN, AI grading a súkromie sú na stránke nad sekciou Inštalácia a problémy, veľkosť APK sa už v pomoci neuvádza napevno."
+    "🔔 **Klik na oznam ťa zavedie priamo na miesto činu** – žiadosť o kamošstvo otvorí rovno zoznam žiadostí s tlačidlami Prijať / Odmietnuť, lajk balík, záujem či správa konverzáciu, prijatý balík jeho prevzatie a prijaté kamošstvo zoznam kamošov.",
+    "📥 **Žiadosti o kamošstvo navrchu** – v záložke Hráči sú čakajúce žiadosti prvé, takže ich vidíš hneď po otvorení a nemusíš hľadať pod vyhľadávaním.",
+    "👤 **Obnova už neprepíše cudzí účet** – ak je telefón prihlásený do iného pomenovaného účtu, appka sa pred obnovou spýta: ponechať účet telefónu, alebo prevziať účet zo zálohy (rovnaká prezývka, kamošský kód a kamoši). Na novom telefóne bez účtu sa účet zo zálohy prevezme automaticky a appka upozorní, že starý telefón sa odhlási."
   ]
 }
