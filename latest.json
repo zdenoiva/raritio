@@ -1,11 +1,13 @@
 {
-  "version": "1.2.1",
-  "versionCode": 1201,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.1/raritio-1.2.1.apk",
-  "sha256": "3fadf3a0ba505da855a0d251487bd6809a5d6acf31719c6f7a6f587a954ee792",
-  "size": 171729342,
-  "publishedAt": "2026-12-31T21:27:45Z",
+  "version": "1.2.2",
+  "versionCode": 1202,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.2/raritio-1.2.2.apk",
+  "sha256": "64a8ba49a3fbe62ee7b147acb71128b20b41145459ee4aec10cdea9adb1a6a32",
+  "size": 172682634,
+  "publishedAt": "2026-12-31T22:16:13Z",
   "changelog": [
-    "🔁 Plynulé opakovanie hudby – skladby sa prehrávajú cez Web Audio s presnou slučkou, takže medzi koncom a začiatkom už nie je počuť medzeru."
+    "🎸 Realistickejšie skladby všetkých tém – Classic, Pokémon, Magic, Stone aj Glass sú nové verzie nahraté zo skutočných akustických nástrojov (gitara, klavír, harfa, organ, recorder, tympány, vodné sklá) namiesto syntetických zvukov.",
+    "🔉 Nižšia predvolená hlasitosť hudby – predvolená hlasitosť klesla z 35 % na 25 %; pôvodná nezmenená hodnota 35 % sa pri aktualizácii automaticky zníži na 25 %.",
+    "🎵 Hudba sa spustí hneď po otvorení – skladba sa rozohrá automaticky po štarte aplikácie, bez čakania na prvý dotyk alebo otvorenie Nastavení."
   ]
 }
