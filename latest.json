@@ -1,13 +1,13 @@
 {
-  "version": "1.1.2",
-  "versionCode": 1102,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.1.2/raritio-1.1.2.apk",
-  "sha256": "ce47f8d6f849b8b8c21557ec6c06c78ab0cc70282f3fd11ce9aa322db5ed1475",
-  "size": 168304846,
-  "publishedAt": "2026-12-31T19:10:44Z",
+  "version": "1.1.3",
+  "versionCode": 1103,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.1.3/raritio-1.1.3.apk",
+  "sha256": "60cc49f9ff188c71fed2f0317930a38e35b00c6d84454e9dad83cc3eada5d451",
+  "size": 168307922,
+  "publishedAt": "2026-12-31T19:45:08Z",
   "changelog": [
-    "🗂️ Opravené nepreložené texty v prehľade decku – štatistiky (landy, hodnota), farby a „navrhnuté automatikou“ sa už prekladajú do všetkých jazykov.",
-    "⚙️ Výber jazyka v Nastaveniach – sekcia sa volá „Jazyk aplikácie“, bez zbytočného popisu a bez chybného otvárania natívneho výberu.",
-    "🔍 Kompletné prekontrolovanie prekladov – doplnené chýbajúce texty v Pokémon deckoch, pravidlách a tooltipoch."
+    "🎯 Ikona zatvorenia v kruhu je presne vystredená – všetky modály používajú rovnakú vycentrovanú SVG ikonu.",
+    "🌐 Popis karty sa prekladá celý – v hornej časti sa už prekladajú aj „typ“, „evolvuje z“ a ďalšie údaje.",
+    "🈯 Tlačidlo prekladu karty sa prispôsobí jazyku – v angličtine sa nezobrazuje, v nemčine ponúka preklad do nemčiny a v češtine do češtiny."
   ]
 }
