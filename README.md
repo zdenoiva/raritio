@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **1.0.7**
+- **1.0.8**
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -70,7 +70,7 @@ Raritio používa anonymný Supabase účet. PINom chránená záloha obsahuje a
 - PIN má 6 číslic a nastavuje sa v sprievodcovi pri prvom spustení alebo v **Nastaveniach → PIN a ochrana aplikácie**. Dá sa preskočiť, ale bez PINu sa automatické zálohy nespustia a manuálna záloha sa nedá vytvoriť.
 - Záloha je šifrovaná AES-256-GCM kľúčom odvodeným z PINu (PBKDF2-SHA256). Obsahuje balíky, karty a vlastné fotky, decky, históriu, nastavenia, Supabase účet, Ximilar token a voľbu ochrany aplikácie. PIN sa nikde neukladá.
 - Obnova na novom zariadení: **Sprievodca → Mám zálohu**, vybrať súbor a zadať PIN. Obnoví sa všetko vrátane účtu, Ximilar tokenu a ochrany aplikácie; PIN sa zároveň nastaví pre ďalšie zálohy.
-- Prezývka, kamošský kód, kamoši a zdieľané balíky patria k anonymnému účtu (Supabase), nie k lokálnym dátam. Záloha nesie prihlásenie k účtu: na novom telefóne bez vlastného pomenovaného profilu sa účet zo zálohy prevezme automaticky (starý telefón sa po rotácii session odhlási a vytvorí si nový účet — anonymný účet môže byť aktívny len na jednom telefóne). Ak má telefón už iný pomenovaný účet, appka pred obnovou ponúkne ponechať účet telefónu (obnovia sa len lokálne dáta) alebo prevziať účet zo zálohy. Rovnaký účet sa pri obnove vlastnej zálohy znovu neprihlasuje.
+- Prezývka, kamarátsky kód, kamoši a zdieľané balíky patria k anonymnému účtu (Supabase), nie k lokálnym dátam. Záloha nesie prihlásenie k účtu: na novom telefóne bez vlastného pomenovaného profilu sa účet zo zálohy prevezme automaticky (starý telefón sa po rotácii session odhlási a vytvorí si nový účet — anonymný účet môže byť aktívny len na jednom telefóne). Ak má telefón už iný pomenovaný účet, appka pred obnovou ponúkne ponechať účet telefónu (obnovia sa len lokálne dáta) alebo prevziať účet zo zálohy. Rovnaký účet sa pri obnove vlastnej zálohy znovu neprihlasuje.
 - Staré zálohy (`app`, `device`, heslo) sa dajú iba obnoviť; nové zálohy sa vytvárajú vždy s PINom.
 - Po zmene PINu nové zálohy používajú nový PIN. Staršie zálohy vytvorené pred zmenou si vyžiadajú pôvodný PIN.
 - Ochrana aplikácie je predvolene vypnutá. Po zapnutí sa PIN vyžaduje pri studenom štarte a po návrate z pozadia po viac ako 60 sekundách. PIN sa nedá obnoviť; pri zabudnutí pomôže iba vymazanie dát appky.

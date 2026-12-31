@@ -3994,7 +3994,7 @@ class _RaritioTCGState extends State<RaritioTCG>
       final backupLabel = backupNickname.isEmpty ? 'Hráč' : backupNickname;
       final backupCodeLabel = backupFriendCode.isEmpty
           ? ''
-          : ' (kamošský kód $backupFriendCode)';
+          : ' (kamarátsky kód $backupFriendCode)';
       final keptLabel = keptFriendCode.isEmpty
           ? '„$keptNickname“'
           : '„$keptNickname“ (kód $keptFriendCode)';
@@ -4086,7 +4086,7 @@ class _RaritioTCGState extends State<RaritioTCG>
               ),
               const SizedBox(height: 12),
               Text(
-                'Prezývka, kamošský kód, kamoši a zdieľané balíky patria k účtu, '
+                'Prezývka, kamarátsky kód, kamoši a zdieľané balíky patria k účtu, '
                 'nie k lokálnym dátam. Ak prevziať účet zo zálohy, tento telefón '
                 'sa prihlási do účtu zo zálohy. Ak rovnaký účet používaš aj na '
                 'starom telefóne, tam sa po chvíli odhlási a vytvorí si nový '

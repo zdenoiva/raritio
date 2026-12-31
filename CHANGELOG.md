@@ -1,14 +1,18 @@
 # Changelog
 
+## [1.0.8] - 2026-12-31
+
+- ✏️ **Jazyková úprava** – žiadosti sa teraz volajú „Žiadosti o kamarátstvo“ a v obnove zálohy sa používa „kamarátsky kód“ namiesto nesprávneho výrazu.
+
 ## [1.0.7] - 2026-12-31
 
-- 🔔 **Klik na oznam ťa zavedie priamo na miesto činu** – žiadosť o kamošstvo otvorí rovno zoznam žiadostí s tlačidlami Prijať / Odmietnuť, lajk balík, záujem či správa konverzáciu, prijatý balík jeho prevzatie a prijaté kamošstvo zoznam kamošov.
-- 📥 **Žiadosti o kamošstvo navrchu** – v záložke Hráči sú čakajúce žiadosti prvé, takže ich vidíš hneď po otvorení a nemusíš hľadať pod vyhľadávaním.
-- 👤 **Obnova už neprepíše cudzí účet** – ak je telefón prihlásený do iného pomenovaného účtu, appka sa pred obnovou spýta: ponechať účet telefónu, alebo prevziať účet zo zálohy (rovnaká prezývka, kamošský kód a kamoši). Na novom telefóne bez účtu sa účet zo zálohy prevezme automaticky a appka upozorní, že starý telefón sa odhlási.
+- 🔔 **Klik na oznam ťa zavedie priamo na miesto činu** – žiadosť o kamarátstvo otvorí rovno zoznam žiadostí s tlačidlami Prijať / Odmietnuť, lajk balík, záujem či správa konverzáciu, prijatý balík jeho prevzatie a prijaté kamarátstvo zoznam kamošov.
+- 📥 **Žiadosti o kamarátstvo navrchu** – v záložke Hráči sú čakajúce žiadosti prvé, takže ich vidíš hneď po otvorení a nemusíš hľadať pod vyhľadávaním.
+- 👤 **Obnova už neprepíše cudzí účet** – ak je telefón prihlásený do iného pomenovaného účtu, appka sa pred obnovou spýta: ponechať účet telefónu, alebo prevziať účet zo zálohy (rovnaká prezývka, kamarátsky kód a kamoši). Na novom telefóne bez účtu sa účet zo zálohy prevezme automaticky a appka upozorní, že starý telefón sa odhlási.
 
 ## [1.0.6] - 2026-12-31
 
-- 🔔 **Zvonček upozornení je vidieť aj počuť** – keď máš neprečítané upozornenie (napr. žiadosť o kamošstvo), zvonček sa rozsvieti a ukáže číslo. Pri novom ozname krátko zacinkne a jemne sa rozhojdá.
+- 🔔 **Zvonček upozornení je vidieť aj počuť** – keď máš neprečítané upozornenie (napr. žiadosť o kamarátstvo), zvonček sa rozsvieti a ukáže číslo. Pri novom ozname krátko zacinkne a jemne sa rozhojdá.
 - ⚡ **Kontrola upozornení hneď po návrate** – po otvorení appky alebo návrate z pozadia sa nové oznamy načítajú okamžite, nie až po ďalšej pravidelnej kontrole.
 - 🔧 **Plný výkon znova zapne všetky efekty** – prepnutie z Úsporného režimu späť na Plný výkon vráti Holo, žiaru aj herné efekty a prepínače v Nastaveniach sa s ním zhodujú.
 - 🗝️ **Komfortnejšie zadávanie PINu** – okno na vytvorenie PINu je nižšie, po zadaní 6 číslic samo preskočí na zopakovanie a pri otvorenej klávesnici sa tlačidlá neprekrývajú s poľami.

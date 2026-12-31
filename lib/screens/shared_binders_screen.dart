@@ -567,7 +567,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
         backgroundColor: palette.surface,
         title: Text('Zmazať účet?'),
         content: Text(
-          'Vymažú sa tvoje zdieľané balíky, lajky, kamošské väzby a účet. '
+          'Vymažú sa tvoje zdieľané balíky, lajky, kamarátske vzťahy a účet. '
           'Lokálne balíky v tomto zariadení zostanú. Táto akcia sa nedá vrátiť.',
         ),
         actions: [
@@ -1316,7 +1316,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
           // Pending friend requests come first so a notification tap lands
           // right on the accept / decline buttons.
           if (_requests.isNotEmpty) ...[
-            _sectionTitle('Žiadosti o kamošstvo'),
+            _sectionTitle('Žiadosti o kamarátstvo'),
             ..._requests.map(
               (request) => _RequestTile(
                 palette: _palette,

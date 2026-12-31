@@ -1,9 +1,9 @@
--- Raritio 1.0.6 - oprava upozornení na žiadosti o kamošstvo.
+-- Raritio 1.0.6 - oprava upozornení na žiadosti o kamarátstvo.
 --
 -- Prečo: trigger na friend_requests vzniká v migrácii 0.6.1
 -- (2026-12-13_interest_notifications.sql), ale tabuľku friend_requests vytvára
 -- migrácia 0.6.0 (2026-12-13_player_discovery.sql). Ak sa 0.6.1 spustila pred
--- 0.6.0, trigger sa nevytvoril a žiadosť o kamošstvo nepridala žiadne
+-- 0.6.0, trigger sa nevytvoril a žiadosť o kamarátstvo nepridala žiadne
 -- upozornenie (zvonec zostal bez červeného čísla).
 --
 -- Tento skript je idempotentný: dá sa bezpečne spustiť aj opakovane.

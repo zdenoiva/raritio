@@ -56,7 +56,7 @@ Migrácia pridá:
 
 - `shared_card_interests` – kto má záujem o ktorú kartu a v akom stave,
 - `shared_card_interest_messages` – krátke textové správy k záujmu,
-- `notifications` – upozornenia na lajky, záujmy, správy a žiadosti o kamošstvo,
+- `notifications` – upozornenia na lajky, záujmy, správy a žiadosti o kamarátstvo,
 - RPC pre odoslanie záujmu, odpoveď, správy a čítanie upozornení.
 
 Migrácia zároveň **zviditeľní existujúcich hráčov**: všetkým profilom s
@@ -66,7 +66,7 @@ vypne si to v profile (Zdieľané → Upraviť profil). Tento blok je určený n
 jedno spustenie.
 
 Ak sa 0.6.1 niekedy spustila pred 0.6.0, trigger na upozornenia pri
-`friend_requests` sa nevytvoril a žiadosť o kamošstvo nepridala zvonceku žiadne
+`friend_requests` sa nevytvoril a žiadosť o kamarátstvo nepridala zvonceku žiadne
 upozornenie. Opraví to idempotentný skript (dá sa spustiť kedykoľvek):
 
 ```text
