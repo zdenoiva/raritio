@@ -1,13 +1,11 @@
 {
-  "version": "1.0.7",
-  "versionCode": 1007,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.7/raritio-1.0.7.apk",
-  "sha256": "61f66bbf68f76c32710c8f4c2b8a984f16bd5e2fee2a7adb2c79acbfbc23f1e3",
-  "size": 167693631,
-  "publishedAt": "2026-12-31T12:19:03Z",
+  "version": "1.0.8",
+  "versionCode": 1008,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.8/raritio-1.0.8.apk",
+  "sha256": "9d105e27f4779e16fc2cf8a809406834ac804f052da153fa310c738de1b8843f",
+  "size": 167693711,
+  "publishedAt": "2026-12-31T12:59:22Z",
   "changelog": [
-    "🔔 **Klik na oznam ťa zavedie priamo na miesto činu** – žiadosť o kamošstvo otvorí rovno zoznam žiadostí s tlačidlami Prijať / Odmietnuť, lajk balík, záujem či správa konverzáciu, prijatý balík jeho prevzatie a prijaté kamošstvo zoznam kamošov.",
-    "📥 **Žiadosti o kamošstvo navrchu** – v záložke Hráči sú čakajúce žiadosti prvé, takže ich vidíš hneď po otvorení a nemusíš hľadať pod vyhľadávaním.",
-    "👤 **Obnova už neprepíše cudzí účet** – ak je telefón prihlásený do iného pomenovaného účtu, appka sa pred obnovou spýta: ponechať účet telefónu, alebo prevziať účet zo zálohy (rovnaká prezývka, kamošský kód a kamoši). Na novom telefóne bez účtu sa účet zo zálohy prevezme automaticky a appka upozorní, že starý telefón sa odhlási."
+    "✏️ **Jazyková úprava** – žiadosti sa teraz volajú „Žiadosti o kamarátstvo“ a v obnove zálohy sa používa „kamarátsky kód“ namiesto nesprávneho výrazu."
   ]
 }
