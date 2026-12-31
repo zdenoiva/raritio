@@ -222,6 +222,7 @@ test('app and website are localized into English, German and Czech', () => {
     const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');
     const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
     const i18n = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'i18n.js'), 'utf8');
+    const music = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'music.js'), 'utf8');
     const main = fs.readFileSync(path.join(root, 'lib', 'main.dart'), 'utf8');
     assert.ok(html.indexOf('src="i18n_catalog.js"') > 0 && html.indexOf('src="i18n_catalog.js"') < html.indexOf('src="i18n.js"'));
     assert.ok(html.indexOf('src="i18n.js"') < html.indexOf('src="app.js"'), 'i18n must load before app.js');
@@ -242,6 +243,17 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(i18n.includes('SENTENCE_SPLIT_RE'), 'sentence-level translation fallback missing');
     assert.ok(i18n.includes('function formatMessage('), 'runtime format helper missing');
     assert.ok(i18n.includes('function translateComposite('), 'composed label translation fallback missing');
+    assert.ok(html.indexOf('src="music.js"') > 0 && html.indexOf('src="music.js"') < html.indexOf('src="app.js"'), 'music module must load before app.js');
+    assert.ok(html.includes('data-setting="musicEnabled"') && html.includes('data-setting="musicVolume"'), 'music settings controls missing');
+    assert.ok(/\.modal-header \.close-btn\s*\{[^}]*align-self:\s*flex-start/.test(html), 'modal close buttons must align to the header top');
+    for (const theme of ['classic', 'poke', 'magic', 'stone', 'glass']) {
+        assert.ok(fs.existsSync(path.join(root, 'assets', 'web_assets', 'audio', `${theme}.ogg`)), `missing music loop ${theme}.ogg`);
+    }
+    assert.ok(music.includes('window.RaritioMusic') && music.includes('setAppPaused') && music.includes('getState'), 'music player module incomplete');
+    assert.ok(js.includes('function syncAppMusic(') && js.includes('function setMusicVolume(') && js.includes('musicVolume: 0.35'), 'music settings wiring missing');
+    assert.ok(main.includes('_pushAppPausedToWeb') && main.includes('setAppPaused('), 'music pause bridge missing');
+    const splash = fs.readFileSync(path.join(root, 'lib', 'widgets', 'glass_splash_screen.dart'), 'utf8');
+    assert.ok(splash.includes('_SplashWordmark') && !splash.includes('_WaveWordmark'), 'splash wordmark must be static');
     assert.ok(i18n.includes('NO_COMPOSITE_SELECTOR'), 'user-entered names must not be partially translated');
     assert.ok(html.includes('<div class="settings-section-title">Jazyk aplikácie</div>'), 'language section title missing');
     assert.ok(!html.includes('<strong>Jazyk aplikácie</strong>'), 'old language row label must be removed');
@@ -273,7 +285,10 @@ test('app and website are localized into English, German and Czech', () => {
     assert.equal(catalogs[1]['evolvuje z {0}'], 'entwickelt sich aus {0}');
     assert.equal(catalogs[2]['Preložiť do češtiny'], 'Přeložit do češtiny');
     assert.equal(catalogs[1]['Preložiť do nemčiny'], 'Ins Deutsche übersetzen');
-    for (const marker of ['landov', 'hodnota', 'navrhnuté automatikou', 'Bez typu']) {
+    assert.equal(catalogs[0]['Hudba'], 'Music');
+    assert.equal(catalogs[1]['Hudba v pozadí'], 'Hintergrundmusik');
+    assert.equal(catalogs[2]['Hlasitosť hudby'], 'Hlasitost hudby');
+    for (const marker of ['landov', 'hodnota', 'navrhnuté automatikou', 'Bez typu', 'Hudba', 'Hudba v pozadí', 'Hlasitosť hudby']) {
         assert.equal(catalogs[0][marker] !== undefined, true, `missing deck label ${marker}`);
     }
     const rootPage = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');

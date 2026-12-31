@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-31
+
+- 🎵 Hudba v pozadí podľa témy – Classic hrá Aurora Chamber, Pokémon Sunlit Route, Magic Arcane Conclave, Stone Ember Picker a Glass Prism Overture.
+- 🔊 Nastavenia hudby – v Nastaveniach pribudla sekcia Hudba s prepínačom a hlasitosťou, oddelene od zvukov aplikácie.
+- ⏸️ Pauza a pokračovanie – hudba sa zastaví na pozadí aj pri zamknutí appky a po návrate plynulo pokračuje.
+- ✨ Splash a hlavičky – RARITIO na splash screene je bez vlnového efektu a X na zatváranie balíkov je vyššie.
+
 ## [1.1.3] - 2026-12-31
 
 - 🎯 Ikona zatvorenia v kruhu je presne vystredená – všetky modály používajú rovnakú vycentrovanú SVG ikonu.

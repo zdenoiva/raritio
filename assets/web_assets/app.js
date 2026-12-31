@@ -20,6 +20,8 @@ const DEFAULT_SETTINGS = {
     holoEffect: true,
     gameEffects: true,
     appSounds: true,
+    musicEnabled: true,
+    musicVolume: 0.35,
     priceCharting: true,
     autoBackup: true,
     glowThreshold: 20,
@@ -402,6 +404,9 @@ function normalizeSettings(raw) {
         } else if (key === 'deckMaxCardPrice') {
             const value = Number(safe[key]);
             if (Number.isFinite(value) && value >= 0) settings[key] = value;
+        } else if (key === 'musicVolume') {
+            const value = Number(safe[key]);
+            if (Number.isFinite(value)) settings.musicVolume = Math.min(1, Math.max(0, value));
         } else if (key === 'theme') {
             const value = String(safe[key] || '');
             if (THEMES.some(theme => theme.id === value)) settings.theme = value;
@@ -2422,10 +2427,21 @@ function applySettings() {
     applyTheme(settings.theme || 'classic');
 }
 
+function syncAppMusic() {
+    const settings = state.settings || DEFAULT_SETTINGS;
+    if (!window.RaritioMusic) return;
+    window.RaritioMusic.configure({
+        enabled: settings.musicEnabled !== false,
+        volume: Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.35))),
+        theme: settings.theme || 'classic'
+    });
+}
+
 function applyTheme(theme) {
     const value = THEMES.some(item => item.id === theme) ? theme : 'classic';
     document.body.dataset.theme = value;
     renderThemePicker();
+    syncAppMusic();
     if (window.flutterBridge) {
         try {
             window.flutterBridge.postMessage('setAppTheme:' + JSON.stringify({ theme: value }));
@@ -9119,6 +9135,11 @@ function syncSettingsUI() {
         const key = input.dataset.setting;
         if (key === 'glowThreshold') {
             input.value = String(settings.glowThreshold || 20);
+        } else if (key === 'musicVolume') {
+            const percent = Math.round(Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.35))) * 100);
+            input.value = String(percent);
+            const label = document.getElementById('music-volume-value');
+            if (label) label.textContent = percent + ' %';
         } else if (input.type === 'checkbox') {
             input.checked = settings[key] !== false;
         }
@@ -9181,6 +9202,16 @@ function setGlowThreshold(value) {
     saveStateDebounced();
     applySettings();
     renderBinder();
+}
+
+function setMusicVolume(value) {
+    const percent = Math.min(100, Math.max(0, Math.round(Number(value))));
+    if (!Number.isFinite(percent)) return;
+    state.settings.musicVolume = percent / 100;
+    const label = document.getElementById('music-volume-value');
+    if (label) label.textContent = percent + ' %';
+    syncAppMusic();
+    saveStateDebounced();
 }
 
 function setDataStatus(message) {

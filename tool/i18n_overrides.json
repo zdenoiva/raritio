@@ -498,5 +498,50 @@
   "en": "🈯 The card translation button follows the language – hidden in English, offers translation into German in German and into Czech in Czech.",
   "de": "🈯 Die Karten-Übersetzungsschaltfläche folgt der Sprache – in Englisch ausgeblendet, auf Deutsch übersetzt sie ins Deutsche, auf Tschechisch ins Tschechische.",
   "cs": "🈯 Tlačítko překladu karty se přizpůsobí jazyku – v angličtině se nezobrazuje, v němčině nabízí překlad do němčiny a v češtině do češtiny."
+ },
+ "Hudba": {
+  "en": "Music",
+  "de": "Musik",
+  "cs": "Hudba"
+ },
+ "Hudba v pozadí": {
+  "en": "Background music",
+  "de": "Hintergrundmusik",
+  "cs": "Hudba na pozadí"
+ },
+ "Pustí hudbu podľa vybraného vzhľadu a hrá potichu, kým je appka otvorená.": {
+  "en": "Plays music matching the selected theme softly while the app is open.",
+  "de": "Spielt passend zum gewählten Design leise Musik, solange die App geöffnet ist.",
+  "cs": "Přehrává hudbu podle zvoleného vzhledu potichu, dokud je aplikace otevřená."
+ },
+ "Hlasitosť hudby": {
+  "en": "Music volume",
+  "de": "Musiklautstärke",
+  "cs": "Hlasitost hudby"
+ },
+ "Potichu v pozadí, hlasnejšie keď chceš.": {
+  "en": "Quiet in the background, louder when you want.",
+  "de": "Leise im Hintergrund, lauter wenn du möchtest.",
+  "cs": "Potichu na pozadí, hlasitěji, když chceš."
+ },
+ "🎵 Hudba v pozadí podľa témy – Classic hrá Aurora Chamber, Pokémon Sunlit Route, Magic Arcane Conclave, Stone Ember Picker a Glass Prism Overture.": {
+  "en": "🎵 Background music for every theme – Classic plays Aurora Chamber, Pokémon Sunlit Route, Magic Arcane Conclave, Stone Ember Picker and Glass Prism Overture.",
+  "de": "🎵 Hintergrundmusik für jedes Design – Classic spielt Aurora Chamber, Pokémon Sunlit Route, Magic Arcane Conclave, Stone Ember Picker und Glass Prism Overture.",
+  "cs": "🎵 Hudba na pozadí podle motivu – Classic hraje Aurora Chamber, Pokémon Sunlit Route, Magic Arcane Conclave, Stone Ember Picker a Glass Prism Overture."
+ },
+ "🔊 Nastavenia hudby – v Nastaveniach pribudla sekcia Hudba s prepínačom a hlasitosťou, oddelene od zvukov aplikácie.": {
+  "en": "🔊 Music settings – Settings has a new Music section with a toggle and volume control, separate from app sounds.",
+  "de": "🔊 Musikeinstellungen – in den Einstellungen gibt es jetzt den Abschnitt Musik mit Schalter und Lautstärke, getrennt von den App-Tönen.",
+  "cs": "🔊 Nastavení hudby – v Nastavení přibyla sekce Hudba s přepínačem a hlasitostí, odděleně od zvuků aplikace."
+ },
+ "⏸️ Pauza a pokračovanie – hudba sa zastaví na pozadí aj pri zamknutí appky a po návrate plynulo pokračuje.": {
+  "en": "⏸️ Pause and resume – music stops in the background or when the app is locked and continues smoothly when you return.",
+  "de": "⏸️ Pause und Fortsetzen – die Musik stoppt im Hintergrund sowie bei gesperrter App und läuft bei der Rückkehr sanft weiter.",
+  "cs": "⏸️ Pauza a pokračování – hudba se zastaví na pozadí i při uzamčení aplikace a po návratu plynule pokračuje."
+ },
+ "✨ Splash a hlavičky – RARITIO na splash screene je bez vlnového efektu a X na zatváranie balíkov je vyššie.": {
+  "en": "✨ Splash and headers – the RARITIO wordmark on the splash screen no longer waves and the binder close X sits higher.",
+  "de": "✨ Splash und Kopfzeilen – die RARITIO-Schrift auf dem Splash-Screen wellt sich nicht mehr und das X zum Schließen der Binder sitzt höher.",
+  "cs": "✨ Splash a hlavičky – RARITIO na splash screenu je bez vlnového efektu a X pro zavírání balíků je výš."
  }
 }

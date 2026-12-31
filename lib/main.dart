@@ -314,6 +314,7 @@ class _RaritioTCGState extends State<RaritioTCG>
   String _lastHandledLink = '';
   bool _webViewLoaded = false;
   bool _deepLinksInitialized = false;
+  bool _appPaused = false;
   bool _contentReadySignaled = false;
   Timer? _splashReadyFallback;
 
@@ -360,6 +361,11 @@ class _RaritioTCGState extends State<RaritioTCG>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final paused = state != AppLifecycleState.resumed;
+    if (paused != _appPaused) {
+      _appPaused = paused;
+      _pushAppPausedToWeb();
+    }
     if (state == AppLifecycleState.resumed && _contentReadySignaled) {
       // Do not wait for the next periodic tick after returning to the app:
       // new likes, friend requests and messages show up right away.
@@ -375,6 +381,19 @@ class _RaritioTCGState extends State<RaritioTCG>
         unawaited(_pollNotifications(notify: true));
       }
     }
+    _pushAppPausedToWeb();
+  }
+
+  void _pushAppPausedToWeb() {
+    if (!_webViewLoaded) return;
+    final paused = _appPaused || _security.locked;
+    unawaited(
+      _controller
+          .runJavaScript('setAppPaused(${paused ? 'true' : 'false'})')
+          .catchError((Object error) {
+            debugPrint('Music pause sync error: $error');
+          }),
+    );
   }
 
   void _ensureWebViewLoaded() {
@@ -631,6 +650,7 @@ class _RaritioTCGState extends State<RaritioTCG>
     _startNotificationPolling();
     unawaited(_cardService.warmUpSets());
     unawaited(_prepareVisualMatch());
+    _pushAppPausedToWeb();
   }
 
   void _startNotificationPolling() {

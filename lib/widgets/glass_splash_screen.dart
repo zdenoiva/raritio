@@ -5,8 +5,8 @@ import 'package:raritio/l10n/localized_material.dart';
 const Color _splashBg = Color(0xFF080D16);
 
 /// The opening "Glass Aurora" screen. It sits above the app while the WebView
-/// hydrates, then fades away. The RARITIO wordmark has a gentle travelling wave
-/// and the three cards echo the prism card stack used in the app icon.
+/// hydrates, then fades away. The RARITIO wordmark is static and the three
+/// cards echo the prism card stack used in the app icon.
 class GlassSplashScreen extends StatefulWidget {
   const GlassSplashScreen({super.key});
 
@@ -78,7 +78,7 @@ class _GlassSplashScreenState extends State<GlassSplashScreen>
                         children: [
                           _SplashCardStack(scale: scale, animation: _controller),
                           SizedBox(height: 8 * scale),
-                          _WaveWordmark(animation: _controller, scale: scale),
+                          _SplashWordmark(scale: scale),
                           SizedBox(height: 14 * scale),
                           _SplashRule(scale: scale),
                           SizedBox(height: 14 * scale),
@@ -473,10 +473,9 @@ class _SparklePainter extends CustomPainter {
 
 /// "RARITIO" with each letter bobbing like a wave. The gradient is static so
 /// the animation stays calm and cheap; only transforms are repainted.
-class _WaveWordmark extends StatelessWidget {
-  const _WaveWordmark({required this.animation, required this.scale});
+class _SplashWordmark extends StatelessWidget {
+  const _SplashWordmark({required this.scale});
 
-  final Animation<double> animation;
   final double scale;
 
   @override
@@ -485,42 +484,30 @@ class _WaveWordmark extends StatelessWidget {
     return Semantics(
       label: 'RARITIO',
       child: ExcludeSemantics(
-        child: AnimatedBuilder(
-          animation: animation,
-          builder: (context, _) {
-            final phase = animation.value * math.pi * 2;
-            return SizedBox(
-              height: 48 * scale,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < letters.length; i++)
-                    Transform.translate(
-                      offset: Offset(
-                        0,
-                        math.sin(phase - i * 0.62) * 3.2 * scale,
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: i < letters.length - 1 ? 11 * scale : 0,
-                        ),
-                        child: Text(
-                          letters[i],
-                          style: TextStyle(
-                            color: const Color(0xFFF4F9FF),
-                            fontSize: 34 * scale,
-                            fontWeight: FontWeight.w900,
-                            height: 1,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                      ),
+        child: SizedBox(
+          height: 48 * scale,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              for (var i = 0; i < letters.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    right: i < letters.length - 1 ? 11 * scale : 0,
+                  ),
+                  child: Text(
+                    letters[i],
+                    style: TextStyle(
+                      color: const Color(0xFFF4F9FF),
+                      fontSize: 34 * scale,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
+                      letterSpacing: 0,
                     ),
-                ],
-              ),
-            );
-          },
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
