@@ -2274,7 +2274,8 @@ function syncLibraryPickerLayout() {
     if (label) {
         if (isDecks) {
             const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
-            label.innerText = deck ? deck.name : 'Žiadny deck';
+            if (deck && typeof deckDisplayNameHtml === 'function') label.innerHTML = deckDisplayNameHtml(deck);
+            else label.innerText = deck ? deck.name : 'Žiadny deck';
         } else {
             const binder = typeof getCurrentBinder === 'function' ? getCurrentBinder() : null;
             label.innerText = binder ? binder.name : '—';
@@ -2362,15 +2363,54 @@ function deckRolesHtml(stats) {
     const order = ['creature', 'removal', 'wipe', 'counter', 'draw', 'ramp', 'finisher', 'commander'];
     const chips = order
         .filter(role => Number(roles[role]) > 0)
-        .map(role => `<span class="deck-role-chip">${Number(roles[role])}× ${escapeHtml(deckRoleLabel(role))}</span>`);
+        .map(role => `<span class="deck-role-chip">${Number(roles[role])}× <span>${escapeHtml(deckRoleLabel(role))}</span></span>`);
     return chips.length ? `<div class="deck-roles">${chips.join('')}</div>` : '';
 }
 
 function deckSideboardRowsHtml(sideboard) {
     return (Array.isArray(sideboard) ? sideboard : []).map(card => {
         const qty = Math.max(1, Number(card.quantity) || 1);
-        return `<div class="deck-sideboard-row"><b>${qty > 1 ? `${qty}× ` : ''}${escapeHtml(card.name || '')}</b><span>${escapeHtml(deckRoleLabel(card.deckRole || ''))}</span></div>`;
+        return `<div class="deck-sideboard-row"><b>${qty > 1 ? `${qty}× ` : ''}<span>${escapeHtml(card.name || '')}</span></b><span>${escapeHtml(deckRoleLabel(card.deckRole || ''))}</span></div>`;
     }).join('');
+}
+
+function deckSubtitlePart(text) {
+    return `<span>${escapeHtml(text)}</span>`;
+}
+
+function deckColorSubtitleHtml(colors) {
+    const list = Array.isArray(colors) ? colors : [];
+    if (!list.length) return deckSubtitlePart('Bezfarebný');
+    return list.map(color => deckSubtitlePart(MTG_DECK_COLOR_NAMES[color] || color)).join(' + ');
+}
+
+function deckTypeSubtitleHtml(types) {
+    const list = Array.isArray(types) ? types : [];
+    if (!list.length) return deckSubtitlePart('Bez typu');
+    return list.map(type => deckSubtitlePart(pokemonTypeLabel(type))).join(' / ');
+}
+
+function deckDisplayNameHtml(deck) {
+    const name = String(deck && deck.name || 'Deck');
+    if (deck && deck.game === 'pokemon') {
+        const types = Array.isArray(deck.types) ? deck.types : [];
+        const style = deck.style || deck.archetype || 'auto';
+        if (name === pokemonDeckAutoName(types, style)) {
+            const list = types.map(pokemonTypeKey).filter(type => type && type !== 'Colorless');
+            const primary = list[0] || 'Colorless';
+            const adj = POKEMON_TYPE_ADJECTIVES[primary] || primary;
+            const suffix = { fast: 'rýchly', evolution: 'evolučný', control: 'control', type: 'mono-typ', auto: 'vyvážený' }[style] || 'deck';
+            return `${deckSubtitlePart(adj)} ${deckSubtitlePart(suffix)} ${deckSubtitlePart('deck')}`;
+        }
+    } else if (deck) {
+        const colors = Array.isArray(deck.colors) ? deck.colors : [];
+        const archetype = deck.archetype || 'midrange';
+        const format = deck.format || 'casual';
+        if (name === mtgDeckAutoName(colors, archetype, format)) {
+            return `${deckColorSubtitleHtml(colors)} ${deckSubtitlePart(mtgDeckArchetypeLabel(archetype))}${format === 'commander' ? ' Commander' : ''}`;
+        }
+    }
+    return escapeHtml(name);
 }
 
 function renderDeckPanelHtml(deck) {
@@ -2382,7 +2422,7 @@ function renderDeckPanelHtml(deck) {
     return `
         <div class="deck-toolbar">
             <button class="deck-picker-button" type="button" onclick="showDeckPicker()" title="Vybrať deck">
-                <span>🃏 ${escapeHtml(deck.name || 'Deck')}</span>
+                <span>🃏 ${deckDisplayNameHtml(deck)}</span>
                 <span aria-hidden="true">▾</span>
             </button>
             <button class="btn-primary" type="button" onclick="openDeckBuilder()">+ Zostaviť deck</button>
@@ -2391,8 +2431,8 @@ function renderDeckPanelHtml(deck) {
         <div class="deck-summary">
             <div class="deck-summary-head">
                 <div>
-                    <div class="deck-summary-name">${escapeHtml(deck.name || 'Deck')} ${deckColorDotsHtml(deck.colors)}</div>
-                    <div class="deck-summary-sub">${escapeHtml(mtgDeckFormatLabel(deck.format))} · ${escapeHtml(mtgDeckArchetypeLabel(deck.archetype))} · ${escapeHtml(mtgDeckColorLabel(deck.colors))}${deck.generatedBy === 'deck-builder' ? ' · navrhnuté automatikou' : ''}</div>
+                    <div class="deck-summary-name">${deckDisplayNameHtml(deck)} ${deckColorDotsHtml(deck.colors)}</div>
+                    <div class="deck-summary-sub">${deckSubtitlePart(mtgDeckFormatLabel(deck.format))} · ${deckSubtitlePart(mtgDeckArchetypeLabel(deck.archetype))} · ${deckColorSubtitleHtml(deck.colors)}${deck.generatedBy === 'deck-builder' ? ' ' + deckSubtitlePart('· navrhnuté automatikou') : ''}</div>
                 </div>
                 <span class="deck-format-pill">${escapeHtml(format.label)}</span>
             </div>
@@ -2420,7 +2460,7 @@ function renderPokemonDeckPanelHtml(deck) {
     return `
         <div class="deck-toolbar">
             <button class="deck-picker-button" type="button" onclick="showDeckPicker()" title="Vybrať deck">
-                <span>🃏 ${escapeHtml(deck.name || 'Deck')}</span>
+                <span>🃏 ${deckDisplayNameHtml(deck)}</span>
                 <span aria-hidden="true">▾</span>
             </button>
             <button class="btn-primary" type="button" onclick="openDeckBuilder()">+ Zostaviť deck</button>
@@ -2429,8 +2469,8 @@ function renderPokemonDeckPanelHtml(deck) {
         <div class="deck-summary game-pokemon">
             <div class="deck-summary-head">
                 <div>
-                    <div class="deck-summary-name">${escapeHtml(deck.name || 'Deck')} ${pokemonTypeDotsHtml(types)} ${gameBadgeHtml('pokemon', 'game-identity')}</div>
-                    <div class="deck-summary-sub">${escapeHtml(POKEMON_DECK_FORMAT.label)} · ${escapeHtml(pokemonStyleLabel(style))} · ${escapeHtml(typeText)}${deck.generatedBy === 'deck-builder' ? ' · navrhnuté automatikou' : ''}</div>
+                    <div class="deck-summary-name">${deckDisplayNameHtml(deck)} ${pokemonTypeDotsHtml(types)} ${gameBadgeHtml('pokemon', 'game-identity')}</div>
+                    <div class="deck-summary-sub">${deckSubtitlePart(POKEMON_DECK_FORMAT.label)} · ${deckSubtitlePart(pokemonStyleLabel(style))} · ${deckTypeSubtitleHtml(types)}${deck.generatedBy === 'deck-builder' ? ' ' + deckSubtitlePart('· navrhnuté automatikou') : ''}</div>
                 </div>
                 <span class="deck-format-pill">Pokémon</span>
             </div>
@@ -2472,7 +2512,7 @@ function deckPokemonRolesHtml(stats) {
     ];
     const chips = order
         .filter(role => Number(roles[role]) > 0)
-        .map(role => `<span class="deck-role-chip">${Number(roles[role])}× ${escapeHtml(deckRoleLabel(role))}</span>`);
+        .map(role => `<span class="deck-role-chip">${Number(roles[role])}× <span>${escapeHtml(deckRoleLabel(role))}</span></span>`);
     return chips.length ? `<div class="deck-roles">${chips.join('')}</div>` : '';
 }
 
@@ -2574,7 +2614,7 @@ function renderDeckPicker() {
                  role="button" tabindex="0"
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDeck(${jsString(deck.id)});}">
                 <div class="binder-card-top">
-                    <div class="binder-card-name" title="${escapeHtml(deck.name || 'Deck')}">${escapeHtml(deck.name || 'Deck')}</div>
+                    <div class="binder-card-name" title="${escapeHtml(deck.name || 'Deck')}">${deckDisplayNameHtml(deck)}</div>
                     <button class="binder-edit-btn" onclick="event.stopPropagation();openRenameDeck(${jsString(deck.id)})" title="Premenovať deck" aria-label="Premenovať deck">✎</button>
                 </div>
                 <div class="binder-card-meta">
@@ -2660,16 +2700,16 @@ function renderDeckActions() {
         ? summarizePokemonDeck(deck.cards, mtgDeckExchangeRate())
         : summarizeMtgDeck(deck.cards, deck.sideboard, deck.format, mtgDeckExchangeRate());
     const deckSize = isPokemon ? POKEMON_DECK_FORMAT.deckSize : stats.format.deckSize;
-    const metaLabel = isPokemon
-        ? `${POKEMON_DECK_FORMAT.label} · ${pokemonStyleLabel(deck.style || deck.archetype || 'auto')} · ${(Array.isArray(deck.types) && deck.types.length ? deck.types : stats.typeList).map(pokemonTypeLabel).join(' / ') || 'bez typu'}`
-        : `${mtgDeckFormatLabel(deck.format)} · ${mtgDeckColorLabel(deck.colors)}`;
+    const metaHtml = isPokemon
+        ? `${deckSubtitlePart(POKEMON_DECK_FORMAT.label)} · ${deckSubtitlePart(pokemonStyleLabel(deck.style || deck.archetype || 'auto'))} · ${deckTypeSubtitleHtml(Array.isArray(deck.types) && deck.types.length ? deck.types : stats.typeList)}`
+        : `${deckSubtitlePart(mtgDeckFormatLabel(deck.format))} · ${deckColorSubtitleHtml(deck.colors)}`;
     container.innerHTML = `
         <div class="binder-actions-summary">
             <div class="binder-actions-name-row">
-                <div class="binder-actions-name">${escapeHtml(deck.name || 'Deck')}</div>
+                <div class="binder-actions-name">${deckDisplayNameHtml(deck)}</div>
                 <button class="binder-actions-edit" onclick="openRenameDeck(${jsString(deck.id)})" title="Premenovať deck" aria-label="Premenovať deck">✎</button>
             </div>
-            <div class="binder-actions-meta">${stats.count}/${deckSize} kariet · ${escapeHtml(metaLabel)}</div>
+            <div class="binder-actions-meta">${deckSubtitlePart(`${stats.count}/${deckSize} kariet`)} · ${metaHtml}</div>
         </div>
         <div class="settings-section">
             <div class="settings-section-title">Upraviť</div>
@@ -3608,18 +3648,18 @@ function renderPokemonDeckBuilderResult(result) {
     const types = Array.isArray(result.types) ? result.types : [];
     const typeText = types.length ? types.map(pokemonTypeLabel).join(' / ') : 'Bez typu';
     if (title) title.innerText = 'Navrhnutý Pokémon deck';
-    if (subtitle) subtitle.innerText = `${POKEMON_DECK_FORMAT.label} · ${pokemonStyleLabel(result.style)} · ${typeText}`;
+    if (subtitle) subtitle.innerHTML = `${deckSubtitlePart(POKEMON_DECK_FORMAT.label)} · ${deckSubtitlePart(pokemonStyleLabel(result.style))} · ${deckTypeSubtitleHtml(types)}`;
     const stats = summarizePokemonDeck(result.cards, mtgDeckExchangeRate());
     const groups = collectPokemonCardsByGroup(result.cards);
     const groupsHtml = groups.map(group => `
-        <div class="deck-result-group">${escapeHtml(group.label)} — ${group.count}</div>
+        <div class="deck-result-group"><span>${escapeHtml(group.label)}</span> — ${group.count}</div>
         <div class="deck-result-list">
             ${group.cards.map(card => {
                 const qty = Math.max(1, Number(card.quantity) || 1);
                 const profile = pokemonCardProfile(card);
                 const role = card.deckRole || profile.primaryRole;
                 return `<div class="deck-result-row">
-                    <span>${qty > 1 ? `${qty}× ` : ''}${escapeHtml(card.name || '')}${card.virtual ? ' <span class="badge-virtual">Virtuálna</span>' : ''}${profile.types.length ? `<span class="deck-result-tag">${pokemonTypeDotsHtml(profile.types.slice(0, 2))}</span>` : ''}</span>
+                    <span>${qty > 1 ? `${qty}× ` : ''}<span>${escapeHtml(card.name || '')}</span>${card.virtual ? ' <span class="badge-virtual">Virtuálna</span>' : ''}${profile.types.length ? `<span class="deck-result-tag">${pokemonTypeDotsHtml(profile.types.slice(0, 2))}</span>` : ''}</span>
                     <span>${escapeHtml(role ? deckRoleLabel(role) : '')}</span>
                 </div>`;
             }).join('')}
@@ -3631,8 +3671,8 @@ function renderPokemonDeckBuilderResult(result) {
         <div class="deck-result-summary game-pokemon">
             <div class="deck-summary-head">
                 <div>
-                    <div class="deck-summary-name">${escapeHtml(result.autoName || 'Nový Pokémon deck')} ${pokemonTypeDotsHtml(types)} ${gameBadgeHtml('pokemon', 'game-identity')}</div>
-                    <div class="deck-summary-sub">${escapeHtml(POKEMON_DECK_FORMAT.label)} · ${escapeHtml(pokemonStyleLabel(result.style))} · ${escapeHtml(typeText)}</div>
+                    <div class="deck-summary-name">${deckDisplayNameHtml({ ...result, game: 'pokemon', name: result.autoName || 'Nový Pokémon deck', style: result.style, types })} ${pokemonTypeDotsHtml(types)} ${gameBadgeHtml('pokemon', 'game-identity')}</div>
+                    <div class="deck-summary-sub">${deckSubtitlePart(POKEMON_DECK_FORMAT.label)} · ${deckSubtitlePart(pokemonStyleLabel(result.style))} · ${deckTypeSubtitleHtml(types)}</div>
                 </div>
                 <span class="deck-format-pill">Pokémon</span>
             </div>
@@ -3667,16 +3707,16 @@ function renderDeckBuilderResult() {
     const title = document.getElementById('deck-builder-title');
     const subtitle = document.getElementById('deck-builder-subtitle');
     if (title) title.innerText = 'Navrhnutý deck';
-    if (subtitle) subtitle.innerText = `${mtgDeckFormatLabel(result.format)} · ${mtgDeckArchetypeLabel(result.archetype)} · ${mtgDeckColorLabel(result.colors)}`;
+    if (subtitle) subtitle.innerHTML = `${deckSubtitlePart(mtgDeckFormatLabel(result.format))} · ${deckSubtitlePart(mtgDeckArchetypeLabel(result.archetype))} · ${deckColorSubtitleHtml(result.colors)}`;
     const stats = summarizeMtgDeck(result.cards, result.sideboard, result.format, mtgDeckExchangeRate());
     const groups = collectMtgCardsByGroup(result.cards);
     const groupsHtml = groups.map(group => `
-        <div class="deck-result-group">${escapeHtml(group.label)} — ${group.count}</div>
+        <div class="deck-result-group"><span>${escapeHtml(group.label)}</span> — ${group.count}</div>
         <div class="deck-result-list">
             ${group.cards.map(card => {
                 const qty = Math.max(1, Number(card.quantity) || 1);
                 return `<div class="deck-result-row">
-                    <span>${qty > 1 ? `${qty}× ` : ''}${escapeHtml(card.name || '')}${card.virtual ? ' <span class="badge-virtual">Virtuálna</span>' : ''}${card.isCommander ? ' <span class="badge-commander">Commander</span>' : ''}</span>
+                    <span>${qty > 1 ? `${qty}× ` : ''}<span>${escapeHtml(card.name || '')}</span>${card.virtual ? ' <span class="badge-virtual">Virtuálna</span>' : ''}${card.isCommander ? ' <span class="badge-commander">Commander</span>' : ''}</span>
                     <span>${escapeHtml(card.deckRole ? deckRoleLabel(card.deckRole) : '')}</span>
                 </div>`;
             }).join('')}
@@ -3684,15 +3724,15 @@ function renderDeckBuilderResult() {
     `).join('');
     const sideboardRows = (result.sideboard || []).map(card => {
         const qty = Math.max(1, Number(card.quantity) || 1);
-        return `<div class="deck-result-row"><span>${qty > 1 ? `${qty}× ` : ''}${escapeHtml(card.name || '')}</span><span>${escapeHtml(deckRoleLabel(card.deckRole || 'sideboard'))}</span></div>`;
+        return `<div class="deck-result-row"><span>${qty > 1 ? `${qty}× ` : ''}<span>${escapeHtml(card.name || '')}</span></span><span>${escapeHtml(deckRoleLabel(card.deckRole || 'sideboard'))}</span></div>`;
     }).join('');
     content.innerHTML = `
         <input id="deck-builder-name-input" class="text-input deck-result-name-input" type="text" maxlength="50" value="${escapeHtml(result.autoName || 'Nový deck')}" aria-label="Názov decku">
         <div class="deck-result-summary">
             <div class="deck-summary-head">
                 <div>
-                    <div class="deck-summary-name">${escapeHtml(result.autoName || 'Nový deck')} ${deckColorDotsHtml(result.colors)}</div>
-                    <div class="deck-summary-sub">${escapeHtml(mtgDeckFormatLabel(result.format))} · ${escapeHtml(mtgDeckArchetypeLabel(result.archetype))}</div>
+                    <div class="deck-summary-name">${deckDisplayNameHtml({ ...result, name: result.autoName || 'Nový deck' })} ${deckColorDotsHtml(result.colors)}</div>
+                    <div class="deck-summary-sub">${deckSubtitlePart(mtgDeckFormatLabel(result.format))} · ${deckSubtitlePart(mtgDeckArchetypeLabel(result.archetype))} · ${deckColorSubtitleHtml(result.colors)}</div>
                 </div>
                 <span class="deck-format-pill">${escapeHtml((MTG_DECK_FORMATS[result.format] || MTG_DECK_FORMATS.casual).label)}</span>
             </div>

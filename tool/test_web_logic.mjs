@@ -241,6 +241,12 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(!i18n.includes("if (typeof hit === 'string') result = lead + hit + trail;"), 'untranslated strings must never be blanked');
     assert.ok(i18n.includes('SENTENCE_SPLIT_RE'), 'sentence-level translation fallback missing');
     assert.ok(i18n.includes('function formatMessage('), 'runtime format helper missing');
+    assert.ok(i18n.includes('function translateComposite('), 'composed label translation fallback missing');
+    assert.ok(i18n.includes('NO_COMPOSITE_SELECTOR'), 'user-entered names must not be partially translated');
+    assert.ok(html.includes('<div class="settings-section-title">Jazyk aplikácie</div>'), 'language section title missing');
+    assert.ok(!html.includes('<strong>Jazyk aplikácie</strong>'), 'old language row label must be removed');
+    assert.ok(!html.includes('Pri prvom spustení sa vyberie podľa jazyka telefónu.'), 'old language description must be removed');
+    assert.ok(/<div class="setting-row"[^>]*>\s*<select id="language-select"/.test(html), 'language select must not be wrapped in a label');
     assert.ok(js.includes('runtimeFormat('), 'performance info must use the localized formatter');
     assert.ok(/#performance-mode-select-trigger,\s*#language-select-trigger\s*\{/.test(html), 'language picker must share the settings select style');
     const catalogs = ['en', 'de', 'cs'].map((lang) =>
@@ -257,6 +263,9 @@ test('app and website are localized into English, German and Czech', () => {
     assert.equal(catalogs[0]['Uložiť'], 'Save');
     assert.equal(catalogs[1]['Uložiť'], 'Speichern');
     assert.equal(catalogs[2]['Uložiť'], 'Uložit');
+    for (const marker of ['landov', 'hodnota', 'navrhnuté automatikou', 'Bez typu']) {
+        assert.equal(catalogs[0][marker] !== undefined, true, `missing deck label ${marker}`);
+    }
     const rootPage = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
     assert.ok(rootPage.includes('class="lang-switch"'), 'root page language switch missing');
     assert.ok(rootPage.includes('window.SITE_T'), 'root page SITE strings missing');

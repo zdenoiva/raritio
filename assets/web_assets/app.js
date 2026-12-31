@@ -3935,9 +3935,12 @@ function renderBinderSelector() {
     const deck = (state.decks || []).find(item => item.id === state.currentDeckId);
     const label = document.getElementById('binder-picker-label');
     if (label) {
-        label.innerText = libraryView === 'decks'
-            ? (deck ? deck.name : 'Decky')
-            : (binder ? binder.name : 'Balíky');
+        if (libraryView === 'decks') {
+            if (deck && typeof deckDisplayNameHtml === 'function') label.innerHTML = deckDisplayNameHtml(deck);
+            else label.innerText = deck ? deck.name : 'Decky';
+        } else {
+            label.innerText = binder ? binder.name : 'Balíky';
+        }
     }
     syncScanTarget();
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();

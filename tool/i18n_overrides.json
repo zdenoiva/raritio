@@ -298,5 +298,145 @@
   "en": "low performance",
   "de": "sparsame Leistung",
   "cs": "úsporný výkon"
+ },
+ "landov": {
+  "en": "lands",
+  "de": "Länder",
+  "cs": "země"
+ },
+ "hodnota": {
+  "en": "value",
+  "de": "Wert",
+  "cs": "hodnota"
+ },
+ "bez typu": {
+  "en": "no type",
+  "de": "kein Typ",
+  "cs": "bez typu"
+ },
+ "navrhnuté automatikou": {
+  "en": "suggested automatically",
+  "de": "automatisch vorgeschlagen",
+  "cs": "navrženo automaticky"
+ },
+ "{2} ks": {
+  "en": "{2} pcs",
+  "de": "{2} Stk.",
+  "cs": "{2} ks"
+ },
+ "Creatures": {
+  "en": "Creatures",
+  "de": "Kreaturen",
+  "cs": "Tvorové"
+ },
+ "Planeswalkers": {
+  "en": "Planeswalkers",
+  "de": "Planeswalker",
+  "cs": "Planeswalkeři"
+ },
+ "Instants & Sorceries": {
+  "en": "Instants & Sorceries",
+  "de": "Spontanzauber & Hexereien",
+  "cs": "Okamžitá kouzla & Rituály"
+ },
+ "Artifacts & Enchantments": {
+  "en": "Artifacts & Enchantments",
+  "de": "Artefakte & Verzauberungen",
+  "cs": "Artefakty & Očarování"
+ },
+ "Lands": {
+  "en": "Lands",
+  "de": "Länder",
+  "cs": "Země"
+ },
+ "Other": {
+  "en": "Other",
+  "de": "Sonstige",
+  "cs": "Ostatní"
+ },
+ "Travná: {0}": {
+  "en": "Grass: {0}",
+  "de": "Pflanze: {0}",
+  "cs": "Travná: {0}"
+ },
+ "Ohnivá: {0}": {
+  "en": "Fire: {0}",
+  "de": "Feuer: {0}",
+  "cs": "Ohnivá: {0}"
+ },
+ "Vodná: {0}": {
+  "en": "Water: {0}",
+  "de": "Wasser: {0}",
+  "cs": "Vodní: {0}"
+ },
+ "Elektrická: {0}": {
+  "en": "Electric: {0}",
+  "de": "Elektro: {0}",
+  "cs": "Elektrická: {0}"
+ },
+ "Psychická: {0}": {
+  "en": "Psychic: {0}",
+  "de": "Psycho: {0}",
+  "cs": "Psychická: {0}"
+ },
+ "Bojová: {0}": {
+  "en": "Fighting: {0}",
+  "de": "Kampf: {0}",
+  "cs": "Bojová: {0}"
+ },
+ "Temná: {0}": {
+  "en": "Dark: {0}",
+  "de": "Finsternis: {0}",
+  "cs": "Temná: {0}"
+ },
+ "Kovová: {0}": {
+  "en": "Metal: {0}",
+  "de": "Metall: {0}",
+  "cs": "Kovová: {0}"
+ },
+ "Vílí: {0}": {
+  "en": "Fairy: {0}",
+  "de": "Fee: {0}",
+  "cs": "Vílí: {0}"
+ },
+ "Dračia: {0}": {
+  "en": "Dragon: {0}",
+  "de": "Drachen: {0}",
+  "cs": "Dračí: {0}"
+ },
+ "Bezfarebná: {0}": {
+  "en": "Colorless: {0}",
+  "de": "Farblos: {0}",
+  "cs": "Bezbarvá: {0}"
+ },
+ "🗂️ Opravené nepreložené texty v prehľade decku – štatistiky (landy, hodnota), farby a „navrhnuté automatikou“ sa už prekladajú do všetkých jazykov.": {
+  "en": "🗂️ Fixed untranslated deck-overview texts – the stats (lands, value), colors and “suggested automatically” now translate into all languages.",
+  "de": "🗂️ Unübersetzte Texte in der Deck-Übersicht behoben – die Statistiken (Länder, Wert), Farben und „automatisch vorgeschlagen“ werden jetzt in alle Sprachen übersetzt.",
+  "cs": "🗂️ Opraveny nepřeložené texty v přehledu deku – statistiky (země, hodnota), barvy a „navrženo automaticky“ se už překládají do všech jazyků."
+ },
+ "⚙️ Výber jazyka v Nastaveniach – sekcia sa volá „Jazyk aplikácie“, bez zbytočného popisu a bez chybného otvárania natívneho výberu.": {
+  "en": "⚙️ Language picker in Settings – the section is now called “App language”, without the unnecessary description and without the broken native picker opening.",
+  "de": "⚙️ Sprachauswahl in den Einstellungen – der Abschnitt heißt jetzt „App-Sprache“, ohne unnötige Beschreibung und ohne fehlerhaftes Öffnen der nativen Auswahl.",
+  "cs": "⚙️ Výběr jazyka v Nastavení – sekce se jmenuje „Jazyk aplikace“, bez zbytečného popisu a bez chybného otevírání nativního výběru."
+ },
+ "🔍 Kompletné prekontrolovanie prekladov – doplnené chýbajúce texty v Pokémon deckoch, pravidlách a tooltipoch.": {
+  "en": "🔍 Complete translation review – added the missing texts in Pokémon decks, rules and tooltips.",
+  "de": "🔍 Vollständige Überprüfung der Übersetzungen – fehlende Texte in Pokémon-Decks, Regeln und Tooltips ergänzt.",
+  "cs": "🔍 Kompletní kontrola překladů – doplněny chybějící texty v Pokémon dekech, pravidlech a popiscích."
+ },
+ "{0}/{1} kariet": {
+  "en": "{0}/{1} cards",
+  "de": "{0}/{1} Karten",
+  "cs": "{0}/{1} karet"
+ },
+ "mono-typ": {
+  "en": "mono-type",
+  "de": "Mono-Typ",
+  "cs": "mono-typ"
+ },
+ "deck": {
+  "en": "deck",
+  "de": "Deck",
+  "cs": "deck"
  }
 }

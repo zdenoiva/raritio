@@ -46,7 +46,7 @@ JS_CODE_HINTS = ("function", "=>", "document.", "window.", "getElementById", "qu
 DEBUG_HINTS = ("error:", " failed", "invalid ", "exception", "missing ", "payload", "mismatch", "unsupported", "cannot ", "could not", "unable to", "not found", "already ", "timeout", "unexpected", "not implemented", "checkbox", "query", "handler", "callback", "released", "debug")
 
 
-def looks_like_text(value: str) -> bool:
+def looks_like_text(value: str, allow_lowercase: bool = False) -> bool:
     v = value.strip()
     if len(v) < 2 or len(v) > 260:
         return False
@@ -93,7 +93,7 @@ def looks_like_text(value: str) -> bool:
         return False
     if any(h in v for h in JS_CODE_HINTS):
         return False
-    if re.fullmatch(r"[a-z0-9_\-]+", v):
+    if not allow_lowercase and re.fullmatch(r"[a-z0-9_\-]+", v):
         return False
     if re.fullmatch(r"(?:[a-z]+[A-Z][A-Za-z]*|[a-z]+_[a-z_0-9]+|[A-Z][A-Z0-9_]+)", v):
         return False
@@ -105,13 +105,13 @@ def looks_like_text(value: str) -> bool:
     return True
 
 
-def add_candidate(exact: set, patterns: set, text: str, allow_patterns=True):
+def add_candidate(exact: set, patterns: set, text: str, allow_patterns=True, allow_lowercase=False):
     text = html.unescape(text or "").replace("\u00a0", " ").strip()
     if not text:
         return
     if "\n" in text:
         for line in text.splitlines():
-            add_candidate(exact, patterns, line, allow_patterns)
+            add_candidate(exact, patterns, line, allow_patterns, allow_lowercase)
         return
     text = re.sub(r"[ \t]+", " ", text)
     if not allow_patterns and ("{" in text or "}" in text):
@@ -120,12 +120,12 @@ def add_candidate(exact: set, patterns: set, text: str, allow_patterns=True):
         core = re.sub(r"\{\d+\}", "", text)
         if not re.search(r"[A-Za-zÁ-ž]{2,}", core):
             return
-        if not looks_like_text(re.sub(r"\{\d+\}", " X ", core)):
+        if not looks_like_text(re.sub(r"\{\d+\}", " X ", core), allow_lowercase):
             return
         if allow_patterns:
             patterns.add(text.strip())
         return
-    if looks_like_text(text):
+    if looks_like_text(text, allow_lowercase):
         exact.add(text)
 
 
@@ -136,7 +136,7 @@ def split_sentences(text: str):
     return [part.strip() for part in SENTENCE_SPLIT.split(text) if part.strip()]
 
 
-def add_chunk(exact: set, patterns: set, text: str):
+def add_chunk(exact: set, patterns: set, text: str, allow_lowercase: bool = False):
     """Adds a DOM text chunk (or a full plain-text string). Whitespace is
     collapsed like the runtime does, and sentence-level pieces are added too
     so fragments split by inline tags or template expressions are covered."""
@@ -144,12 +144,12 @@ def add_chunk(exact: set, patterns: set, text: str):
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
         return
-    add_candidate(exact, patterns, text)
+    add_candidate(exact, patterns, text, allow_lowercase=allow_lowercase)
     parts = split_sentences(text)
     if len(parts) > 1:
         for part in parts:
             if part != text:
-                add_candidate(exact, patterns, part)
+                add_candidate(exact, patterns, part, allow_lowercase=allow_lowercase)
 
 
 # ---------------------------------------------------------------------------
@@ -482,10 +482,10 @@ class _TemplateHtmlCollector(HTMLParser):
     def handle_starttag(self, tag, attrs):
         for k, v in attrs:
             if k in ("placeholder", "title", "aria-label", "alt") and v:
-                add_chunk(self.exact, self.patterns, v)
+                add_chunk(self.exact, self.patterns, v, allow_lowercase=True)
 
     def handle_data(self, data):
-        add_chunk(self.exact, self.patterns, data)
+        add_chunk(self.exact, self.patterns, data, allow_lowercase=True)
 
 
 def collect_from_js_value(exact: set, patterns: set, val: str):
@@ -516,7 +516,7 @@ class HtmlCollector(HTMLParser):
             self.skip += 1
         for k, v in attrs:
             if k in ("placeholder", "title", "aria-label", "alt") and v:
-                add_chunk(self.exact, self.patterns, v)
+                add_chunk(self.exact, self.patterns, v, allow_lowercase=True)
 
     def handle_endtag(self, tag):
         if tag in ("script", "style") and self.skip > 0:
@@ -524,7 +524,7 @@ class HtmlCollector(HTMLParser):
 
     def handle_data(self, data):
         if self.skip == 0:
-            add_chunk(self.exact, self.patterns, data)
+            add_chunk(self.exact, self.patterns, data, allow_lowercase=True)
 
 
 def blank_between(src: str, start_marker: str, end_marker: str) -> str:

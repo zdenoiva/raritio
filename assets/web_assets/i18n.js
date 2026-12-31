@@ -16,6 +16,8 @@
   var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1 };
   var PLACEHOLDER_RE = /\{(\d+)\}/g;
   var SENTENCE_SPLIT_RE = /(?<=[.!?…])\s+(?=[A-ZÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ„"'(\[])/;
+  var COMPOSITE_SPLIT_RE = /(\s+[·+]\s+|\s+\/\s+)/;
+  var NO_COMPOSITE_SELECTOR = '.deck-summary-name,.binder-actions-name,.binder-card-name,.binder-name,.card-name,.search-result-name,.deck-picker-button,.binder-actions-name-row,input,textarea';
 
   var catalogSource = window.RARITIO_I18N || {};
   var catalogs = {};
@@ -184,13 +186,35 @@
     return null;
   }
 
-  function translateText(text) {
+  function translateComposite(text) {
+    if (!COMPOSITE_SPLIT_RE.test(text)) return null;
+    var pieces = text.split(COMPOSITE_SPLIT_RE);
+    var changed = false;
+    var out = [];
+    for (var i = 0; i < pieces.length; i++) {
+      var piece = pieces[i];
+      if (i % 2 === 1) {
+        out.push(piece);
+        continue;
+      }
+      var hit = lookupString(piece.trim());
+      if (hit !== null) {
+        out.push(hit);
+        changed = true;
+      } else {
+        out.push(piece);
+      }
+    }
+    return changed ? out.join('') : null;
+  }
+
+  function translateText(text, allowComposite) {
     if (!text || current === 'sk') return text;
     var lead = text.match(/^\s*/)[0];
     var trail = text.match(/\s*$/)[0];
     var core = text.slice(lead.length, text.length - trail.length);
     if (!core) return text;
-    var cacheKey = current + '\u0000' + core;
+    var cacheKey = current + '\u0000' + (allowComposite === false ? 'n' : 'y') + '\u0000' + text;
     var cached = cache.get(cacheKey);
     if (cached !== undefined) return cached;
     var result = text;
@@ -201,7 +225,7 @@
       // Wrapped multi-line HTML sentences: try collapsed whitespace.
       var collapsed = core.replace(/\s+/g, ' ').trim();
       if (collapsed !== core) translated = lookupString(collapsed);
-      if (translated === null) {
+      if (translated === null && allowComposite !== false) {
         // A text node can hold several sentences, e.g. around an inline link
         // or a <strong> fragment. Translate each sentence on its own.
         var parts = collapsed.split(SENTENCE_SPLIT_RE);
@@ -209,7 +233,9 @@
           var changed = false;
           var out = [];
           for (var p = 0; p < parts.length; p++) {
-            var pieceHit = lookupString(parts[p].trim());
+            var piece = parts[p].trim();
+            var pieceHit = lookupString(piece);
+            if (pieceHit === null) pieceHit = translateComposite(piece);
             if (pieceHit !== null) {
               out.push(pieceHit);
               changed = true;
@@ -218,6 +244,10 @@
             }
           }
           if (changed) translated = out.join(' ');
+        } else {
+          // Composed labels like "Casual 60 · Ramp · Black + Red · auto":
+          // translate each part separated by ·, + or / on its own.
+          translated = translateComposite(collapsed);
         }
       }
       if (translated !== null) result = lead + translated + trail;
@@ -237,7 +267,9 @@
       original = value;
       textOriginal.set(node, original);
     }
-    var translated = translateText(original);
+    var parent = node.parentElement;
+    var allowComposite = !(parent && parent.closest && parent.closest(NO_COMPOSITE_SELECTOR));
+    var translated = translateText(original, allowComposite);
     if (translated !== value) node.nodeValue = translated;
     textLast.set(node, node.nodeValue);
   }
@@ -251,7 +283,7 @@
     var originals = attrOriginal.get(el);
     if (!originals) { originals = {}; attrOriginal.set(el, originals); }
     if (originals[attr] === undefined || last !== value) originals[attr] = value;
-    var translated = translateText(originals[attr]);
+    var translated = translateText(originals[attr], false);
     if (translated !== value) el.setAttribute(attr, translated);
     if (!lasts) { lasts = {}; attrLast.set(el, lasts); }
     lasts[attr] = el.getAttribute(attr);
@@ -260,7 +292,7 @@
   function reapplyAttr(el, attr) {
     var originals = attrOriginal.get(el);
     if (!originals || originals[attr] === undefined) return;
-    var translated = translateText(originals[attr]);
+    var translated = translateText(originals[attr], false);
     if (el.getAttribute(attr) !== translated) el.setAttribute(attr, translated);
     var lasts = attrLast.get(el);
     if (!lasts) { lasts = {}; attrLast.set(el, lasts); }
@@ -270,7 +302,9 @@
   function reapplyTextNode(node) {
     var original = textOriginal.get(node);
     if (original === undefined) return;
-    var translated = translateText(original);
+    var parent = node.parentElement;
+    var allowComposite = !(parent && parent.closest && parent.closest(NO_COMPOSITE_SELECTOR));
+    var translated = translateText(original, allowComposite);
     if (node.nodeValue !== translated) node.nodeValue = translated;
     textLast.set(node, node.nodeValue);
   }
