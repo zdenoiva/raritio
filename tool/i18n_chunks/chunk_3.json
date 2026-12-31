@@ -1,0 +1,807 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Naskenovať QR kód"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Nastav PIN"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Nastavenia skenera"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Nastavený PIN"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Nastaviť PIN"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Navrhnutý deck"
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Navrhnutý Pokémon deck"
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Načítavam"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Načítavam karty…"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Načítavam popis karty…"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Načítavam zbierku…"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Načítavam…"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Načítať balík"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Nebezpečné akcie"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Nechaj ma nájsť"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Nechaj na algoritmus"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Nechať"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "nenašiel"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Neplatná soľ zálohy."
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Neplatná záloha."
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Neplatné parametre šifrovania zálohy."
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Neplatné údaje aktualizácie."
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Neplatný index."
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Nepodarilo sa odfotiť. Skús to znova."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Nepodarilo sa poslať balík — vybraní kamoši sa nenašli."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Nepodarilo sa prečítať text z karty."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Nepodarilo sa pripraviť balík na poslanie."
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Nepodarilo sa vybrať Základného Pokémona — skontroluj pravidlá kariet v zbierke."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Nepodarilo sa vytvoriť kód balíka."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Nepodarilo sa vytvoriť unikátny friend kód."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Nepodarilo sa vytvoriť zdieľanie."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Nepodporovaný formát indexu."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Neskôr"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Nesprávny PIN."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Nesprávny PIN. Skús to znova."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Neuvedené"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Neznáma"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Neznáma karta"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Neznámy formát zálohy."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Neznámy jazyk"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "neznámy čas"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Nie je nastavený PIN."
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Nikto sa nenašiel. Skontroluj prezývku alebo friend kód."
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Normal"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Nový 6-miestny PIN"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Nový balík"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Nový deck"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Nový PIN"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Nový PIN bude chrániť nové zálohy. Zálohy vytvorené pred zmenou PINu si vyžiadajú starý PIN, ak ich chceš obnoviť."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Nový PIN musí byť iný ako pôvodný."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Nový Zéland"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Náhľad AI"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Nájsť hráčov"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Nástroj"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Návrh karty"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Názov balíka"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Názov decku"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Nórsko"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "O aplikácii a súkromí"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Obnova"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Obnoviť"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Obnoviť zo súboru"
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Obrázky kariet"
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Obrázky kariet sa ukladajú do tohto telefónu (limit 500 MB, najstaršie sa postupne nahrádzajú). Vlastné fotky kariet sú v telefóne tiež, do limitu sa nepočítajú a sú súčasťou PINom chránenej zálohy."
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Obsah upozornenia už nie je dostupný."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Ochrana aplikácie"
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Odfotiť"
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Odfotiť zadnú"
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Odfotiť znova"
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Odfoť najprv prednú, potom zadnú stranu."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Odhad stavu"
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Odkaz"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Odkaz chce pridať zdieľaný balík do tvojho zoznamu. Pokračovať?"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Odkaz na balík je skopírovaný."
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Odmietnuté"
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Odmietnuť"
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Odobrať"
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Odobrať 1 ks"
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Odobrať kamoša"
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Odobrať kartu"
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Odobrať karty"
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Odosielam..."
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Odoslané"
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Odoslať na ohodnotenie"
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Odstrániť"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Odstrániť z decku"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Odznak Pokémon alebo MTG na karte."
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Odznak pre Holo, Reverse, Cosmos, Texture, Rainbow a Gold."
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Ohnivá"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Ohnivá energia"
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Ohnivý"
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Ohodnotenie karty"
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Ohodnotená karta"
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Ohodnotiť znova"
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Ohodnoť kartu"
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Ostatné"
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Other"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Otoč kartu a odfoť zadnú stranu. Na zadnej strane AI hodnotí hlavne rohy, okraje a povrch."
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Otvor balík v appke, zvoľ Spravovať balík → Zdieľať balík."
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Otvoriť"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Otvoriť konverzáciu"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Otvoriť Ximilar a prihlásiť sa alebo vytvoriť účet."
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Otvoriť Ximilar → Settings → Token"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Otvoriť zdieľaný balík?"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Otváram inštalátor aktualizácie..."
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "PDF export balíka z Raritia."
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "PDF je pripravené na zdieľanie."
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "PDF sa nepodarilo exportovať."
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "PIN a ochrana aplikácie"
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "PIN chráni zálohy a pri obnove na novom zariadení ho budeš potrebovať. Zapamätaj si ho – nedá sa obnoviť."
+ },
+ {
+  "id": "k111",
+  "kind": "e",
+  "sk": "PIN je nastavený ✓"
+ },
+ {
+  "id": "k112",
+  "kind": "e",
+  "sk": "PIN k zálohe"
+ },
+ {
+  "id": "k113",
+  "kind": "e",
+  "sk": "PIN musí mať presne 6 číslic."
+ },
+ {
+  "id": "k114",
+  "kind": "e",
+  "sk": "PIN nemôže byť rad číslic za sebou."
+ },
+ {
+  "id": "k115",
+  "kind": "e",
+  "sk": "PIN nemôže mať všetky číslice rovnaké."
+ },
+ {
+  "id": "k116",
+  "kind": "e",
+  "sk": "PIN nie je nastavený. Automatické zálohy sú vypnuté, kým si PIN nenastavíš."
+ },
+ {
+  "id": "k117",
+  "kind": "e",
+  "sk": "PIN nie je nastavený. Bez PINu sa automatické zálohy nespustia."
+ },
+ {
+  "id": "k118",
+  "kind": "e",
+  "sk": "PIN sa nedá obnoviť – bez neho zálohu neotvoríš."
+ },
+ {
+  "id": "k119",
+  "kind": "e",
+  "sk": "PIN zatiaľ nie je nastavený"
+ },
+ {
+  "id": "k120",
+  "kind": "e",
+  "sk": "Plains"
+ },
+ {
+  "id": "k121",
+  "kind": "e",
+  "sk": "Planeswalkers"
+ },
+ {
+  "id": "k122",
+  "kind": "e",
+  "sk": "Platí 7 dní · jednorazový kód. Kamoš ho zadá v Balíky → Prijať balík alebo naskenuje QR."
+ },
+ {
+  "id": "k123",
+  "kind": "e",
+  "sk": "Plný výkon – všetky efekty"
+ },
+ {
+  "id": "k124",
+  "kind": "e",
+  "sk": "Po obnove sa tento PIN nastaví aj pre túto aplikáciu. Ak si PIN neskôr zmenil, staršie zálohy si vyžiadajú pôvodný PIN."
+ },
+ {
+  "id": "k125",
+  "kind": "e",
+  "sk": "Po prijatí to bude úplne normálny balík v tvojej zbierke. Karty sa načítajú z tvojich zdrojov a ceny sa budú aktualizovať rovnako ako pri vlastnom balíku."
+ },
+ {
+  "id": "k126",
+  "kind": "e",
+  "sk": "Po spustení sa ceny aktualizujú na pozadí najviac raz za 3 dni. Tlačidlom vieš aktualizovať všetky ceny hneď."
+ },
+ {
+  "id": "k127",
+  "kind": "e",
+  "sk": "Podpora"
+ },
+ {
+  "id": "k128",
+  "kind": "e",
+  "sk": "Podľa edície"
+ },
+ {
+  "id": "k129",
+  "kind": "e",
+  "sk": "Podľa názvu karty od A po Z."
+ },
+ {
+  "id": "k130",
+  "kind": "e",
+  "sk": "Podľa rarity"
+ },
+ {
+  "id": "k131",
+  "kind": "e",
+  "sk": "Poke"
+ },
+ {
+  "id": "k132",
+  "kind": "e",
+  "sk": "Pokračovať"
+ },
+ {
+  "id": "k133",
+  "kind": "e",
+  "sk": "Pokračovať bez PINu"
+ },
+ {
+  "id": "k134",
+  "kind": "e",
+  "sk": "Pokračovať bez profilu"
+ },
+ {
+  "id": "k135",
+  "kind": "e",
+  "sk": "Pokračovať na pozadí"
+ },
+ {
+  "id": "k136",
+  "kind": "e",
+  "sk": "Poké Ball"
+ },
+ {
+  "id": "k137",
+  "kind": "e",
+  "sk": "POKÉMON"
+ },
+ {
+  "id": "k138",
+  "kind": "e",
+  "sk": "pokémon"
+ },
+ {
+  "id": "k139",
+  "kind": "e",
+  "sk": "Pokémon Casual 60"
+ },
+ {
+  "id": "k140",
+  "kind": "e",
+  "sk": "Pokémon deck sa nepodarilo zostaviť."
+ },
+ {
+  "id": "k141",
+  "kind": "e",
+  "sk": "Pokémon TCG"
+ },
+ {
+  "id": "k142",
+  "kind": "e",
+  "sk": "Pokémon Tool"
+ },
+ {
+  "id": "k143",
+  "kind": "e",
+  "sk": "Polož kartu na tmavú, rovnú podložku."
+ },
+ {
+  "id": "k144",
+  "kind": "e",
+  "sk": "Pomoc a návod"
+ },
+ {
+  "id": "k145",
+  "kind": "e",
+  "sk": "Ponechať tento účet"
+ },
+ {
+  "id": "k146",
+  "kind": "e",
+  "sk": "Popis karty"
+ },
+ {
+  "id": "k147",
+  "kind": "e",
+  "sk": "Popis karty sa nepodarilo načítať."
+ },
+ {
+  "id": "k148",
+  "kind": "e",
+  "sk": "Popis karty sa nepodarilo načítať. Skús to znova neskôr."
+ },
+ {
+  "id": "k149",
+  "kind": "e",
+  "sk": "Posielam…"
+ },
+ {
+  "id": "k150",
+  "kind": "e",
+  "sk": "Poslať balík"
+ },
+ {
+  "id": "k151",
+  "kind": "e",
+  "sk": "Poslať cez aplikácie"
+ },
+ {
+  "id": "k152",
+  "kind": "e",
+  "sk": "Poslať kamošovi v Raritio"
+ },
+ {
+  "id": "k153",
+  "kind": "e",
+  "sk": "Poslať správu"
+ },
+ {
+  "id": "k154",
+  "kind": "e",
+  "sk": "Poslať záujem"
+ },
+ {
+  "id": "k155",
+  "kind": "e",
+  "sk": "Posunúť nižšie"
+ },
+ {
+  "id": "k156",
+  "kind": "e",
+  "sk": "Posunúť vyššie"
+ },
+ {
+  "id": "k157",
+  "kind": "e",
+  "sk": "Potvrdenie"
+ },
+ {
+  "id": "k158",
+  "kind": "e",
+  "sk": "Potvrdiť"
+ },
+ {
+  "id": "k159",
+  "kind": "e",
+  "sk": "Použi vyhľadávanie alebo skenovanie na pridanie kariet."
+ },
+ {
+  "id": "k160",
+  "kind": "e",
+  "sk": "Použiť aj tak"
+ },
+ {
+  "id": "k161",
+  "kind": "e",
+  "sk": "Pozvi kamoša friend kódom alebo QR kódom."
+ }
+]

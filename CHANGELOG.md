@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2026-12-31
+
+- 🌍 **Raritio po anglicky, nemecky a česky** – preložená je celá appka: balíky, skener, detail karty, zdieľanie, upozornenia, nastavenia aj všetky hlášky.
+- 🗣️ **Jazyk podľa telefónu** – pri prvom spustení si appka vezme jazyk telefónu (slovenčina, angličtina, nemčina, čeština); nepodporovaný jazyk použije angličtinu. Kedykoľvek ho zmeníš v Nastaveniach → Jazyk.
+- 🌐 **Web v štyroch jazykoch** – stránka Raritia má slovenskú, anglickú, nemeckú a českú verziu s prepínačom jazyka.
+
 ## [1.0.10] - 2026-12-31
 
 - 🖼️ **Obrázky kariet v telefóne** – stiahnuté karty sa ukladajú do lokálnej cache s limitom 500 MB (najdlhšie nepoužité sa automaticky nahrádzajú), takže sa už znovu nesťahujú a zobrazia sa aj bez internetu.

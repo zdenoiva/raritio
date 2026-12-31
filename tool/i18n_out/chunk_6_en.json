@@ -1,0 +1,236 @@
+{
+  "k001": "The backup belongs to the account",
+  "k002": "Back up now",
+  "k003": "Interest",
+  "k004": "Interest declined",
+  "k005": "The interest was declined, so no more messages can be sent.",
+  "k006": "Interest declined. The conversation is closed.",
+  "k007": "The interest is declined.",
+  "k008": "Interest accepted",
+  "k009": "Interest accepted. You can arrange the details in the messages.",
+  "k010": "Interest in a card",
+  "k011": "Interest in this card",
+  "k012": "Interest sent, waiting for a reply",
+  "k013": "The interest is no longer available.",
+  "k014": "Ireland",
+  "k015": "Power-saving – for weaker phones",
+  "k016": "Attacker",
+  "k017": "The account and shared data have been deleted.",
+  "k018": "The account in the backup is different",
+  "k019": "Pending",
+  "k020": "Waiting for a reply",
+  "k021": "Red",
+  "k022": "Czechia",
+  "k023": "Black",
+  "k024": "Chile",
+  "k025": "which is 10 front and back gradings. The account is free.",
+  "k026": "What changed in each version of Raritio.",
+  "k027": "What are you scanning?",
+  "k028": "China",
+  "k029": "Chinese (Traditional)",
+  "k030": "Chinese (Simplified)",
+  "k031": "Number",
+  "k032": "other",
+  "k033": "Other players",
+  "k034": "others",
+  "k035": "Spain",
+  "k036": "Special Energy",
+  "k037": "Stadium",
+  "k038": "Play style",
+  "k039": "Switzerland",
+  "k040": "Sweden",
+  "k041": "Tap a card to see its details",
+  "k042": "No cards",
+  "k043": "No cards.",
+  "k044": "No notifications",
+  "k045": "No results.",
+  "k046": "No deck",
+  "k047": "Friend requests",
+  "k048": "Glow or energy depending on the selected theme.",
+  "k049": "• tap for details",
+  "k050": "• no longer in the collection",
+  "k051": "✨ Suggest a deck",
+  "k052": "✨ Suggest a Pokémon deck",
+  "k053": "✨ Build your first deck",
+  "k054": "🇨🇳 Chinese",
+  "k055": "🇩🇪 German",
+  "k056": "🇪🇸 Spanish",
+  "k057": "🇫🇷 French",
+  "k058": "🇬🇧 English",
+  "k059": "🇮🇹 Italian",
+  "k060": "🇯🇵 Japanese",
+  "k061": "🇰🇷 Korean",
+  "k062": "🇵🇹 Portuguese",
+  "k063": "🇹🇼 Chinese (Traditional)",
+  "k064": "(friend code {0})",
+  "k065": {
+    "one": "({0} pc)",
+    "other": "({0} pcs)"
+  },
+  "k066": "Updated {0}",
+  "k067": "Automatic backup: {0}",
+  "k068": "Automatically suggests a {8}-card sideboard from other cards in your collection.",
+  "k069": "Binder sent to friends: {0}. They'll get a notification in the app.",
+  "k070": "Binder {0} added to your binders.",
+  "k071": "Binder “{0}” will no longer be available to friends. The cards in your binder will stay.",
+  "k072": "Basic Land — {0}",
+  "k073": "Price at grade {0}",
+  "k074": "Camera error: {0}",
+  "k075": {
+    "one": "Missing {0} land — there aren't enough basic lands in the collection and virtual filling is turned off.",
+    "other": "Missing {0} lands — there aren't enough basic lands in the collection and virtual filling is turned off."
+  },
+  "k076": {
+    "one": "Missing {0} basic Energy — there isn't enough Energy in the collection and virtual filling is turned off.",
+    "other": "Missing {0} basic Energy — there isn't enough Energy in the collection and virtual filling is turned off."
+  },
+  "k077": {
+    "one": "{0} basic Energy was missing — filled in from your own Special/other cards.",
+    "other": "{0} basic Energy were missing — filled in from your own Special/other cards."
+  },
+  "k078": "The deck has {0} of {1} cards ({2} missing).",
+  "k079": {
+    "one": "Added {0} virtual basic land (marked “Virtual”).",
+    "other": "Added {0} virtual basic lands (marked “Virtual”)."
+  },
+  "k080": {
+    "one": "Added {0} virtual basic land (marked “Virtual”).",
+    "other": "Added {0} virtual basic lands (marked “Virtual”)."
+  },
+  "k081": "Export binder {0}",
+  "k082": "Colors {3}",
+  "k083": "Couldn't check the photo: {0}",
+  "k084": "Friend code: {0}",
+  "k085": "Friend {0} has been added.",
+  "k086": {
+    "one": "A friend gave {0} {1}.",
+    "other": "Friends gave {0} {1}."
+  },
+  "k087": "Couldn't recognize the card: {0}",
+  "k088": "Couldn't save the like: {0}",
+  "k089": "Local data and the Ximilar token have been restored. The account on this phone stays {0} — the account from the backup “{1}” was not taken over, so it wouldn't be signed out on the original phone.",
+  "k090": "You have the current version {0}.",
+  "k091": "You've received binder “{0}” — tap to add it to your binders",
+  "k092": "Couldn't verify the grading status: {0}",
+  "k093": "New version {0}",
+  "k094": "This link wants to add a friend with code {0} to your list. Continue?",
+  "k095": "Remove {0}?",
+  "k096": "Verifying… {0}",
+  "k097": "Verifying… {0} • {1}",
+  "k098": "I'm sending you the binder “{0}” in Raritio.",
+  "k099": {
+    "one": "{0} day ago",
+    "other": "{0} days ago"
+  },
+  "k100": {
+    "one": "{0} h ago",
+    "other": "{0} h ago"
+  },
+  "k101": {
+    "one": "{0} min ago",
+    "other": "{0} min ago"
+  },
+  "k102": "Add me on Raritio. Friend code: {0}",
+  "k103": "Add my binder “{0}” in Raritio.",
+  "k104": {
+    "one": "Add {0} pc",
+    "other": "Add {0} pcs"
+  },
+  "k105": "Too many attempts. Try again in {0} s.",
+  "k106": "Raritio - {0}",
+  "k107": "Raritio – CSV export of binder {0}",
+  "k108": "Raritio – PDF export of binder {0}",
+  "k109": "Raritio – {0}",
+  "k110": "raritio-{0}-{1}.{2}",
+  "k111": "Recognition failed: {0}",
+  "k112": "The sideboard has only {0} of {1} cards (there aren't enough other suitable cards in the collection).",
+  "k113": "Downloading Raritio {0}",
+  "k114": "Type {5}",
+  "k115": {
+    "one": "Notifications ({0} unread)",
+    "other": "Notifications ({0} unread)"
+  },
+  "k116": {
+    "one": "The collection is missing {0} suitable spell for this deck ({1} of {2} found).",
+    "other": "The collection is missing {0} suitable spells for this deck ({1} of {2} found)."
+  },
+  "k117": "The collection doesn't have a Basic Pokémon of type {0} for this deck.",
+  "k118": {
+    "one": "Virtual basic Energy: {0} pc — marked with a purple “Virtual” badge and not counted toward the deck's value.",
+    "other": "Virtual basic Energy: {0} pcs — marked with a purple “Virtual” badge and not counted toward the deck's value."
+  },
+  "k119": "Couldn't save the selection: {0}",
+  "k120": "Couldn't contact Ximilar: {0}",
+  "k121": "Ximilar returned error {0}. {1}",
+  "k122": "Block {0}?",
+  "k123": "Shares {0}",
+  "k124": "Couldn't stop sharing: {0}",
+  "k125": "Detected: {0} GB RAM{1}.",
+  "k126": "Delete deck “{0}”? The cards in the collection will stay.",
+  "k127": "{0} % of the collection",
+  "k128": "{0} (copy)",
+  "k129": "{0} and {1} {2} liked your card {3}",
+  "k130": {
+    "one": "{0} card · {1}",
+    "other": "{0} cards · {1}"
+  },
+  "k131": {
+    "one": "{0} card · {1} €{2}",
+    "other": "{0} cards · {1} €{2}"
+  },
+  "k132": {
+    "one": "{0} pc • {1} record • total {2}{3}",
+    "other": "{0} pcs • {1} records • total {2}{3}"
+  },
+  "k133": "{0}M €",
+  "k134": "{0} is interested in card {1}",
+  "k135": "{0} may not be suitable",
+  "k136": {
+    "one": "{0} new interest",
+    "other": "{0} new interests"
+  },
+  "k137": "{0} declined your interest in card {1}",
+  "k138": "{0} replied to the interest in card {1}",
+  "k139": "{0} accepted your interest in card {1}",
+  "k140": "{0} accepted your friend request",
+  "k141": "{0} wants to add you as a friend",
+  "k142": "{0}K €",
+  "k143": {
+    "one": "{0} selected",
+    "other": "{0} selected"
+  },
+  "k144": "{0} looks good",
+  "k145": {
+    "one": "{0} interest",
+    "other": "{0} interests"
+  },
+  "k146": "{0} {1} interest.",
+  "k147": "{0} {1} · wants to add you",
+  "k148": "{0} · code {1}",
+  "k149": "{0} · new event",
+  "k150": {
+    "one": "{0} · {1} card · {2}",
+    "other": "{0} · {1} cards · {2}"
+  },
+  "k151": "{0}/photo/{1}",
+  "k152": {
+    "one": "{1} ({2} pc)",
+    "other": "{1} ({2} pcs)"
+  },
+  "k153": {
+    "one": "{2}/{3} card · {4}",
+    "other": "{2}/{3} cards · {4}"
+  },
+  "k154": {
+    "one": "{8}/{9} card",
+    "other": "{8}/{9} cards"
+  },
+  "k155": "The account from the backup “{0}”{1} has been taken over and the data with the Ximilar token has been restored. If you still use the app on the old phone, stop using it — the sign-in has moved here.",
+  "k156": "Request to {0} sent.",
+  "k157": "“{0}” (code {1})",
+  "k158": {
+    "one": "• {0} pc",
+    "other": "• {0} pcs"
+  },
+  "k159": "→ Binder: {0}"
+}

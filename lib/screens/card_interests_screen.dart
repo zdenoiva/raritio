@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:raritio/screens/interest_thread_screen.dart';
@@ -110,14 +110,14 @@ class _CardInterestsScreenState extends State<CardInterestsScreen> {
             actions: [
               IconButton(
                 onPressed: _load,
-                tooltip: 'Obnoviť',
+                tooltip: tr('Obnoviť'),
                 icon: const Icon(Icons.refresh_rounded),
               ),
             ],
-            bottom: const TabBar(
+            bottom: TabBar(
               tabs: [
-                Tab(text: 'Prijaté'),
-                Tab(text: 'Odoslané'),
+                Tab(text: tr('Prijaté')),
+                Tab(text: tr('Odoslané')),
               ],
             ),
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/theme/app_theme_palette.dart';
@@ -210,8 +210,8 @@ Future<String?> showCardInterestSheet({
                     textCapitalization: TextCapitalization.sentences,
                     style: TextStyle(color: palette.text, fontSize: 13),
                     decoration: InputDecoration(
-                      labelText: 'Krátka správa (nepovinné)',
-                      hintText: 'napr. Máš ju ešte? Viem ponúknuť…',
+                      labelText: tr('Krátka správa (nepovinné)'),
+                      hintText: tr('napr. Máš ju ešte? Viem ponúknuť…'),
                       labelStyle: TextStyle(color: palette.muted),
                       hintStyle: TextStyle(color: palette.muted),
                       counterStyle: TextStyle(color: palette.muted),

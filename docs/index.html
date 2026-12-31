@@ -41,9 +41,14 @@
     header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.12rem; letter-spacing: -0.02em; text-decoration: none; }
     .brand img { width: 36px; height: 36px; border-radius: 11px; }
+    .header-right { display: flex; align-items: center; gap: 18px; }
     nav { display: flex; gap: 20px; font-size: 0.9rem; color: var(--muted); }
     nav a { text-decoration: none; }
     nav a:hover { color: var(--text); }
+    .lang-switch { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; }
+    .lang-switch a { text-decoration: none; color: var(--muted); padding: 4px 7px; border-radius: 8px; border: 1px solid transparent; }
+    .lang-switch a:hover { color: var(--text); }
+    .lang-switch a.active { color: var(--text); background: rgba(255, 255, 255, 0.06); border-color: var(--line); }
 
     .hero { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 40px; align-items: center; padding: 38px 0 16px; }
     .hero > div { min-width: 0; }
@@ -213,12 +218,20 @@
 <div class="wrap">
   <header>
     <a class="brand" href="./"><img src="icon.png" alt="Raritio"><span>Raritio</span></a>
-    <nav>
-      <a href="#funkcie">Funkcie</a>
-      <a href="#instalacia">Inštalácia</a>
-      <a href="#pomoc">Pomoc</a>
-      <a href="https://github.com/zdenoiva/raritio">GitHub</a>
-    </nav>
+    <div class="header-right">
+      <nav>
+        <a href="#funkcie">Funkcie</a>
+        <a href="#instalacia">Inštalácia</a>
+        <a href="#pomoc">Pomoc</a>
+        <a href="https://github.com/zdenoiva/raritio">GitHub</a>
+      </nav>
+      <span class="lang-switch" aria-label="Jazyk">
+        <a href="./" class="active" lang="sk" hreflang="sk">SK</a>
+        <a href="en/" lang="en" hreflang="en">EN</a>
+        <a href="de/" lang="de" hreflang="de">DE</a>
+        <a href="cs/" lang="cs" hreflang="cs">CS</a>
+      </span>
+    </div>
   </header>
 
   <section class="hero">
@@ -234,7 +247,7 @@
         <a class="btn btn-ghost" href="#funkcie">Funkcie</a>
       </div>
       <div class="meta">
-        <span class="badge" id="version">verzia 1.0.10</span>
+        <span class="badge" id="version">verzia 1.1.0</span>
         <span class="badge hidden" id="downloads">stiahnutí</span>
         <span class="gold">Prvá slovenská appka na skenovanie kariet</span>
       </div>
@@ -476,6 +489,22 @@
 </div>
 
 <script>
+  const SITE = window.SITE_T || {
+    locale: 'sk-SK',
+    versionPrefix: 'verzia ',
+    versionFallback: 'najnovšia verzia na GitHube',
+    inviteTagFriend: 'Kamoš',
+    inviteTagShare: 'Zdieľaný balík',
+    inviteTagReceive: 'Prijatý balík',
+    inviteTitleFriend: 'Kamoš ťa pozval do Raritia',
+    inviteTitleShare: 'Kamoš ti zdieľa balík',
+    inviteTitleReceive: 'Kamoš ti poslal balík',
+    inviteNoteReceive: 'Po nainštalovaní sa vráť na túto stránku a klikni na „Otvoriť v Rariťiu“ — balík sa pridá medzi tvoje balíky.',
+    copyLabel: 'Kopírovať',
+    copiedLabel: 'Skopírované',
+    copyManualLabel: 'Kód označ ručne',
+    downloads: { one: 'stiahnutie', few: 'stiahnutia', other: 'stiahnutí' },
+  };
   const LATEST_URL = 'https://raw.githubusercontent.com/zdenoiva/raritio/main/latest.json';
   const REPO = 'zdenoiva/raritio';
   const params = new URLSearchParams(window.location.search);
@@ -509,18 +538,17 @@
     invite.classList.remove('hidden');
     inviteCode.textContent = code;
     inviteTag.textContent = friend
-      ? 'Kamoš'
+      ? SITE.inviteTagFriend
       : receive
-        ? 'Prijatý balík'
-        : 'Zdieľaný balík';
+        ? SITE.inviteTagReceive
+        : SITE.inviteTagShare;
     inviteTitle.textContent = friend
-      ? 'Kamoš ťa pozval do Raritia'
+      ? SITE.inviteTitleFriend
       : receive
-        ? 'Kamoš ti poslal balík'
-        : 'Kamoš ti zdieľa balík';
+        ? SITE.inviteTitleReceive
+        : SITE.inviteTitleShare;
     if (receive) {
-      inviteNote.textContent =
-        'Po nainštalovaní sa vráť na túto stránku a klikni na „Otvoriť v Rariťiu“ — balík sa pridá medzi tvoje balíky.';
+      inviteNote.textContent = SITE.inviteNoteReceive;
     }
     if (appLink) {
       openApp.href = appLink;
@@ -541,10 +569,10 @@
   copyCode?.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(code);
-      copyCode.textContent = 'Skopírované';
-      setTimeout(() => { copyCode.textContent = 'Kopírovať'; }, 1600);
+      copyCode.textContent = SITE.copiedLabel;
+      setTimeout(() => { copyCode.textContent = SITE.copyLabel; }, 1600);
     } catch (_) {
-      copyCode.textContent = 'Kód označ ručne';
+      copyCode.textContent = SITE.copyManualLabel;
     }
   });
 
@@ -555,7 +583,7 @@
     })
     .then((data) => {
       if (data.version) {
-        version.textContent = `verzia ${data.version}`;
+        version.textContent = `${SITE.versionPrefix}${data.version}`;
       }
       if (data.apkUrl) {
         download.href = data.apkUrl;
@@ -565,19 +593,17 @@
       }
     })
     .catch(() => {
-      version.textContent = 'najnovšia verzia na GitHube';
+      version.textContent = SITE.versionFallback;
     });
 
-  function skPlural(n) {
-    const m = n % 100;
-    if (m === 1) return 'stiahnutie';
-    if (m >= 2 && m <= 4) return 'stiahnutia';
-    return 'stiahnutí';
+  const downloadPlural = new Intl.PluralRules(SITE.locale).select;
+  function downloadsWord(n) {
+    return SITE.downloads[downloadPlural(n)] || SITE.downloads.other;
   }
 
   function showDownloads(total) {
     if (!total || total < 1) return;
-    downloads.textContent = '⬇ ' + total.toLocaleString('sk-SK') + ' ' + skPlural(total);
+    downloads.textContent = '⬇ ' + total.toLocaleString(SITE.locale) + ' ' + downloadsWord(total);
     downloads.classList.remove('hidden');
   }
 

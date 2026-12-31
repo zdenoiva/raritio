@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:raritio/screens/interest_thread_screen.dart';

@@ -1,0 +1,236 @@
+{
+  "k001": "Die Sicherung gehört zum Konto",
+  "k002": "Jetzt sichern",
+  "k003": "Interesse",
+  "k004": "Interesse abgelehnt",
+  "k005": "Das Interesse wurde abgelehnt, daher kann keine weitere Nachricht gesendet werden.",
+  "k006": "Interesse abgelehnt. Die Unterhaltung ist geschlossen.",
+  "k007": "Das Interesse ist abgelehnt.",
+  "k008": "Interesse angenommen",
+  "k009": "Interesse angenommen. Du kannst die Details in den Nachrichten klären.",
+  "k010": "Interesse an einer Karte",
+  "k011": "Interesse an dieser Karte",
+  "k012": "Interesse gesendet, wartet auf Antwort",
+  "k013": "Das Interesse ist nicht mehr verfügbar.",
+  "k014": "Irland",
+  "k015": "Sparsam – für schwächere Telefone",
+  "k016": "Angreifer",
+  "k017": "Konto und geteilte Daten wurden gelöscht.",
+  "k018": "Das Konto in der Sicherung ist ein anderes",
+  "k019": "Wartet",
+  "k020": "Wartet auf Antwort",
+  "k021": "Rot",
+  "k022": "Tschechien",
+  "k023": "Schwarz",
+  "k024": "Chile",
+  "k025": "was 10 Bewertungen der Vorder- und Rückseite entspricht. Das Konto ist kostenlos.",
+  "k026": "Was sich in den einzelnen Versionen von Raritio geändert hat.",
+  "k027": "Was scannst du?",
+  "k028": "China",
+  "k029": "Chinesisch (traditionell)",
+  "k030": "Chinesisch (vereinfacht)",
+  "k031": "Nummer",
+  "k032": "weitere",
+  "k033": "Weitere Spieler",
+  "k034": "weitere",
+  "k035": "Spanien",
+  "k036": "Spezial-Energie",
+  "k037": "Stadion",
+  "k038": "Spielstil",
+  "k039": "Schweiz",
+  "k040": "Schweden",
+  "k041": "Tippe auf eine Karte, um ihre Details zu sehen",
+  "k042": "Keine Karten",
+  "k043": "Keine Karten.",
+  "k044": "Keine Benachrichtigungen",
+  "k045": "Keine Ergebnisse.",
+  "k046": "Kein Deck",
+  "k047": "Freundschaftsanfragen",
+  "k048": "Leuchten oder Energie je nach ausgewähltem Thema.",
+  "k049": "• tippen für Details",
+  "k050": "• nicht mehr in der Sammlung",
+  "k051": "✨ Deck vorschlagen",
+  "k052": "✨ Pokémon-Deck vorschlagen",
+  "k053": "✨ Erstes Deck erstellen",
+  "k054": "🇨🇳 Chinesisch",
+  "k055": "🇩🇪 Deutsch",
+  "k056": "🇪🇸 Spanisch",
+  "k057": "🇫🇷 Französisch",
+  "k058": "🇬🇧 Englisch",
+  "k059": "🇮🇹 Italienisch",
+  "k060": "🇯🇵 Japanisch",
+  "k061": "🇰🇷 Koreanisch",
+  "k062": "🇵🇹 Portugiesisch",
+  "k063": "🇹🇼 Chinesisch (traditionell)",
+  "k064": "(Freundes-Code {0})",
+  "k065": {
+    "one": "({0} Stk.)",
+    "other": "({0} Stk.)"
+  },
+  "k066": "Aktualisiert {0}",
+  "k067": "Automatische Sicherung: {0}",
+  "k068": "Schlägt automatisch ein {8}-Karten-Sideboard aus weiteren Karten in deiner Sammlung vor.",
+  "k069": "Binder an Freunde gesendet: {0}. Sie erhalten eine Benachrichtigung in der App.",
+  "k070": "Binder {0} zu deinen Bindern hinzugefügt.",
+  "k071": "Der Binder „{0}“ ist für Freunde nicht mehr verfügbar. Die Karten in deinem Binder bleiben erhalten.",
+  "k072": "Basic Land — {0}",
+  "k073": "Preis bei Grade {0}",
+  "k074": "Kamerafehler: {0}",
+  "k075": {
+    "one": "Es fehlt {0} Land — in der Sammlung gibt es nicht genug Basis-Länder und das virtuelle Ergänzen ist ausgeschaltet.",
+    "other": "Es fehlen {0} Länder — in der Sammlung gibt es nicht genug Basis-Länder und das virtuelle Ergänzen ist ausgeschaltet."
+  },
+  "k076": {
+    "one": "Es fehlt {0} Basis-Energie — in der Sammlung gibt es nicht genug Energie und das virtuelle Ergänzen ist ausgeschaltet.",
+    "other": "Es fehlen {0} Basis-Energien — in der Sammlung gibt es nicht genug Energie und das virtuelle Ergänzen ist ausgeschaltet."
+  },
+  "k077": {
+    "one": "{0} Basis-Energie fehlte — aus deinen eigenen Spezial-/weiteren Karten ergänzt.",
+    "other": "{0} Basis-Energien fehlten — aus deinen eigenen Spezial-/weiteren Karten ergänzt."
+  },
+  "k078": "Das Deck hat {0} von {1} Karten (fehlend: {2}).",
+  "k079": {
+    "one": "{0} virtuelles Basis-Land ergänzt (markiert als „Virtuell“).",
+    "other": "{0} virtuelle Basis-Länder ergänzt (markiert als „Virtuell“)."
+  },
+  "k080": {
+    "one": "{0} virtuelles Basis-Land ergänzt (markiert als „Virtuell“).",
+    "other": "{0} virtuelle Basis-Länder ergänzt (markiert als „Virtuell“)."
+  },
+  "k081": "Binder {0} exportieren",
+  "k082": "Farben {3}",
+  "k083": "Foto konnte nicht geprüft werden: {0}",
+  "k084": "Freundes-Code: {0}",
+  "k085": "Freund {0} wurde hinzugefügt.",
+  "k086": {
+    "one": "Ein Freund hat {0} {1} gegeben.",
+    "other": "Freunde haben {0} {1} gegeben."
+  },
+  "k087": "Karte konnte nicht erkannt werden: {0}",
+  "k088": "Like konnte nicht gespeichert werden: {0}",
+  "k089": "Lokale Daten und das Ximilar-Token wurden wiederhergestellt. Das Konto auf diesem Telefon bleibt {0} — das Konto aus der Sicherung „{1}“ wurde nicht übernommen, damit es auf dem ursprünglichen Telefon nicht abgemeldet wird.",
+  "k090": "Du hast die aktuelle Version {0}.",
+  "k091": "Du hast den Binder „{0}“ erhalten — tippe, um ihn zu deinen Bindern hinzuzufügen",
+  "k092": "Bewertungsstatus konnte nicht geprüft werden: {0}",
+  "k093": "Neue Version {0}",
+  "k094": "Dieser Link möchte einen Freund mit dem Code {0} zu deiner Liste hinzufügen. Fortfahren?",
+  "k095": "{0} entfernen?",
+  "k096": "Prüfe… {0}",
+  "k097": "Prüfe… {0} • {1}",
+  "k098": "Ich schicke dir den Binder „{0}“ in Raritio.",
+  "k099": {
+    "one": "vor {0} Tag",
+    "other": "vor {0} Tagen"
+  },
+  "k100": {
+    "one": "vor {0} Std.",
+    "other": "vor {0} Std."
+  },
+  "k101": {
+    "one": "vor {0} Min.",
+    "other": "vor {0} Min."
+  },
+  "k102": "Füge mich in Raritio hinzu. Freundes-Code: {0}",
+  "k103": "Füge meinen Binder „{0}“ in Raritio hinzu.",
+  "k104": {
+    "one": "{0} Stk. hinzufügen",
+    "other": "{0} Stk. hinzufügen"
+  },
+  "k105": "Zu viele Versuche. Versuch es in {0} s noch einmal.",
+  "k106": "Raritio - {0}",
+  "k107": "Raritio – CSV-Export des Binders {0}",
+  "k108": "Raritio – PDF-Export des Binders {0}",
+  "k109": "Raritio – {0}",
+  "k110": "raritio-{0}-{1}.{2}",
+  "k111": "Erkennung fehlgeschlagen: {0}",
+  "k112": "Das Sideboard hat nur {0} von {1} Karten (in der Sammlung gibt es nicht genug weitere passende Karten).",
+  "k113": "Lade Raritio {0} herunter",
+  "k114": "Typ {5}",
+  "k115": {
+    "one": "Benachrichtigungen ({0} ungelesen)",
+    "other": "Benachrichtigungen ({0} ungelesen)"
+  },
+  "k116": {
+    "one": "In der Sammlung fehlt {0} passender Spruch für dieses Deck ({1} von {2} gefunden).",
+    "other": "In der Sammlung fehlen {0} passende Sprüche für dieses Deck ({1} von {2} gefunden)."
+  },
+  "k117": "In der Sammlung gibt es keinen Basis-Pokémon vom Typ {0} für dieses Deck.",
+  "k118": {
+    "one": "Virtuelle Basis-Energie: {0} Stk. — mit einem violetten „Virtuell“-Abzeichen markiert und wird nicht zum Deck-Wert gezählt.",
+    "other": "Virtuelle Basis-Energien: {0} Stk. — mit einem violetten „Virtuell“-Abzeichen markiert und werden nicht zum Deck-Wert gezählt."
+  },
+  "k119": "Auswahl konnte nicht gespeichert werden: {0}",
+  "k120": "Ximilar konnte nicht kontaktiert werden: {0}",
+  "k121": "Ximilar hat Fehler {0} zurückgegeben. {1}",
+  "k122": "{0} blockieren?",
+  "k123": "Teilt {0}",
+  "k124": "Freigabe konnte nicht beendet werden: {0}",
+  "k125": "Erkannt: {0} GB RAM{1}.",
+  "k126": "Deck „{0}“ löschen? Die Karten in der Sammlung bleiben erhalten.",
+  "k127": "{0} % der Sammlung",
+  "k128": "{0} (Kopie)",
+  "k129": "{0} und {1} {2} haben deine Karte {3} geliked",
+  "k130": {
+    "one": "{0} Karte · {1}",
+    "other": "{0} Karten · {1}"
+  },
+  "k131": {
+    "one": "{0} Karte · {1} €{2}",
+    "other": "{0} Karten · {1} €{2}"
+  },
+  "k132": {
+    "one": "{0} Stk. • {1} Eintrag • gesamt {2}{3}",
+    "other": "{0} Stk. • {1} Einträge • gesamt {2}{3}"
+  },
+  "k133": "{0} Mio. €",
+  "k134": "{0} hat Interesse an Karte {1}",
+  "k135": "{0} ist möglicherweise nicht geeignet",
+  "k136": {
+    "one": "{0} neues Interesse",
+    "other": "{0} neue Interessen"
+  },
+  "k137": "{0} hat dein Interesse an Karte {1} abgelehnt",
+  "k138": "{0} hat auf das Interesse an Karte {1} geantwortet",
+  "k139": "{0} hat dein Interesse an Karte {1} angenommen",
+  "k140": "{0} hat deine Freundschaftsanfrage angenommen",
+  "k141": "{0} möchte dich als Freund hinzufügen",
+  "k142": "{0} Tsd. €",
+  "k143": {
+    "one": "{0} ausgewählt",
+    "other": "{0} ausgewählt"
+  },
+  "k144": "{0} sieht gut aus",
+  "k145": {
+    "one": "{0} Interesse",
+    "other": "{0} Interessen"
+  },
+  "k146": "{0} {1} Interesse.",
+  "k147": "{0} {1} · möchte dich hinzufügen",
+  "k148": "{0} · Code {1}",
+  "k149": "{0} · neues Ereignis",
+  "k150": {
+    "one": "{0} · {1} Karte · {2}",
+    "other": "{0} · {1} Karten · {2}"
+  },
+  "k151": "{0}/photo/{1}",
+  "k152": {
+    "one": "{1} ({2} Stk.)",
+    "other": "{1} ({2} Stk.)"
+  },
+  "k153": {
+    "one": "{2}/{3} Karte · {4}",
+    "other": "{2}/{3} Karten · {4}"
+  },
+  "k154": {
+    "one": "{8}/{9} Karte",
+    "other": "{8}/{9} Karten"
+  },
+  "k155": "Das Konto aus der Sicherung „{0}“{1} wurde übernommen und die Daten mit dem Ximilar-Token wurden wiederhergestellt. Wenn du die App noch auf dem alten Telefon nutzt, hör damit auf — die Anmeldung wurde hierher verschoben.",
+  "k156": "Anfrage an {0} gesendet.",
+  "k157": "„{0}“ (Code {1})",
+  "k158": {
+    "one": "• {0} Stk.",
+    "other": "• {0} Stk."
+  },
+  "k159": "→ Binder: {0}"
+}

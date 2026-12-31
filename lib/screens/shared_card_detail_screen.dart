@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/theme/app_theme_palette.dart';
@@ -160,7 +160,7 @@ class _SharedCardDetailScreenState extends State<SharedCardDetailScreen> {
             if (widget.threadInterestId != null)
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                tooltip: 'Späť do konverzácie',
+                tooltip: tr('Späť do konverzácie'),
                 icon: const Icon(Icons.forum_outlined),
               ),
           ],

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 
 import 'package:raritio/screens/camera_screen.dart';
 import 'package:raritio/services/card_grading_service.dart';
@@ -386,7 +386,7 @@ class _CardGradingScreenState extends State<CardGradingScreen> {
           leading: IconButton(
             onPressed: _close,
             icon: const Icon(Icons.close_rounded),
-            tooltip: 'Zavrieť',
+            tooltip: tr('Zavrieť'),
           ),
         ),
         body: SafeArea(

@@ -1,0 +1,807 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Počet kusov"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Počítam iný variant…"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Poľsko"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Poškodenie"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Pošli balík kamošovi cez QR alebo Android share menu."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Prah efektu"
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Pre Commander potrebuješ v zbierke legendárneho tvora."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Pre japonské, čínske a kórejské karty TCGdex cenu zatiaľ neposkytuje."
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Pre túto kartu nie je dostupné iné prevedenie."
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Pred prvým ohodnotením karty"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Predná strana"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Predná strana je hotová"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Prehľad"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Prehľad zbierky"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Prekladám…"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Preložiť do slovenčiny"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Preložiť znova"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Premenovať balík"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Premenovať deck"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Prepnutie"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Preskočiť"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Presne tak, ako si karty uložil."
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Presunúť"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Presunúť alebo skopírovať karty"
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Presunúť do iného balíka"
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Presunúť…"
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Presúvať"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Prevedenie"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Prevedenie karty"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "prevzatý"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Prevziať zo zálohy"
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Prezývka"
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Prezývka alebo friend kód"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Prezývka alebo presný friend kód. Friend kód sa v zozname neukazuje."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Prezývka nemôže byť prázdna."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Prečítať"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Pri obnove na novom zariadení zadáš PIN a obnoví sa všetko vrátane prihlásenia a Ximilar tokenu."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Pri spustení a po návrate z pozadia budeš musieť zadať PIN. Predvolene vypnuté."
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Približná zhoda – anglický ekvivalent"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Pricecharting ceny"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Pridaj kamoša podľa friend kódu alebo QR."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Pridať"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Pridať demo balík"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Pridať kamoša"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Pridať kamoša?"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Pridať kód"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Pridať medzi moje balíky"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Pridať sideboard"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Pridať zdieľaný balík"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Pridávam…"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Priesvitný sklenený vzhľad"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Prijaté"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Prijať"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Prijať balík"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Prijať záujem"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Pripravujem deck…"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Psychic"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Psychická"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Psychická energia"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Psychický"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Páči sa ti karta?"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "QR kód"
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "QR kód nie je pre Raritio."
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "QR kód, Android share alebo zrušenie zdieľania."
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Rainbow"
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Rakúsko"
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Ramp"
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Rarita"
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Raritio hráč"
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Raritio je zamknuté"
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Raritio kontroluje novú verziu pri štarte maximálne raz za 24 hodín."
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Raritio štatistiky"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Raritio – pozvánka"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Raritio • export balíka"
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "raritio-custom://"
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Rarity frame"
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Removal"
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Reverse Holo"
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Režim výkonu"
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Rola v decku"
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Rozloženie typov Pokémonov"
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Rozpoznám ju automaticky"
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Rozpoznávam kartu…"
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Rýchle základné Pokémoni s lacnými útokmi, veľa vyhľadávania a dobierania."
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Rýchly"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "rýchly"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Schopnosť"
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Settings → Token"
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Sideboard"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Skenovať"
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Skenovať QR"
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Skontrolovať aktualizácie"
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Skontroluj kvalitu"
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Skontroluj povolenie kamery v nastaveniach aplikácie."
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "skopírovanie"
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Skopírovať"
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Skopírovať do balíka"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Skopírovať do iného balíka"
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Skopírovať…"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Skopíruj token a vlož ho nižšie. Uloží sa len do tohto telefónu."
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Skús to neskôr alebo kartu odfoť znova."
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Skús to znova."
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Skús to znova. Ak to nepomôže, stiahni si APK ručne z GitHubu."
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Skúsiť znova"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Spojené štáty"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Spravovať balík"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Spravovať balík alebo deck"
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Spravovať deck"
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Spravovať zdieľanie"
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Sprievodca aplikáciou"
+ },
+ {
+  "id": "k111",
+  "kind": "e",
+  "sk": "Späť"
+ },
+ {
+  "id": "k112",
+  "kind": "e",
+  "sk": "Späť do konverzácie"
+ },
+ {
+  "id": "k113",
+  "kind": "e",
+  "sk": "Späť na začiatok"
+ },
+ {
+  "id": "k114",
+  "kind": "e",
+  "sk": "Spúšťam kameru..."
+ },
+ {
+  "id": "k115",
+  "kind": "e",
+  "sk": "Stavia ucelené evolučné línie od Základného Pokémona až po Stage 2."
+ },
+ {
+  "id": "k116",
+  "kind": "e",
+  "sk": "Stiahnutia sú zo GitHub Releases, ostatné čísla zo Supabase."
+ },
+ {
+  "id": "k117",
+  "kind": "e",
+  "sk": "Stiahnutá aktualizácia má nesprávnu veľkosť."
+ },
+ {
+  "id": "k118",
+  "kind": "e",
+  "sk": "Stiahnuť a nainštalovať"
+ },
+ {
+  "id": "k119",
+  "kind": "e",
+  "sk": "Stiahnuť ručne"
+ },
+ {
+  "id": "k120",
+  "kind": "e",
+  "sk": "Stone"
+ },
+ {
+  "id": "k121",
+  "kind": "e",
+  "sk": "Supabase štatistiky nie sú dostupné. Spusti SQL migráciu public_stats."
+ },
+ {
+  "id": "k122",
+  "kind": "e",
+  "sk": "Supporter"
+ },
+ {
+  "id": "k123",
+  "kind": "e",
+  "sk": "Swamp"
+ },
+ {
+  "id": "k124",
+  "kind": "e",
+  "sk": "Súčasný PIN nie je správny."
+ },
+ {
+  "id": "k125",
+  "kind": "e",
+  "sk": "Súčasný vzhľad"
+ },
+ {
+  "id": "k126",
+  "kind": "e",
+  "sk": "Temná"
+ },
+ {
+  "id": "k127",
+  "kind": "e",
+  "sk": "Temná energia"
+ },
+ {
+  "id": "k128",
+  "kind": "e",
+  "sk": "Temný"
+ },
+ {
+  "id": "k129",
+  "kind": "e",
+  "sk": "Tento telefón je prihlásený ako"
+ },
+ {
+  "id": "k130",
+  "kind": "e",
+  "sk": "Texture"
+ },
+ {
+  "id": "k131",
+  "kind": "e",
+  "sk": "Threat"
+ },
+ {
+  "id": "k132",
+  "kind": "e",
+  "sk": "Tieto karty nemajú dostupnú cenu."
+ },
+ {
+  "id": "k133",
+  "kind": "e",
+  "sk": "Token nie je nastavený."
+ },
+ {
+  "id": "k134",
+  "kind": "e",
+  "sk": "Token získaš v"
+ },
+ {
+  "id": "k135",
+  "kind": "e",
+  "sk": "Top 3 najhodnotnejšie karty"
+ },
+ {
+  "id": "k136",
+  "kind": "e",
+  "sk": "Top 3 v balíku"
+ },
+ {
+  "id": "k137",
+  "kind": "e",
+  "sk": "Trainer"
+ },
+ {
+  "id": "k138",
+  "kind": "e",
+  "sk": "Trainer energia"
+ },
+ {
+  "id": "k139",
+  "kind": "e",
+  "sk": "Travná"
+ },
+ {
+  "id": "k140",
+  "kind": "e",
+  "sk": "Travná energia"
+ },
+ {
+  "id": "k141",
+  "kind": "e",
+  "sk": "Travný"
+ },
+ {
+  "id": "k142",
+  "kind": "e",
+  "sk": "Tréner"
+ },
+ {
+  "id": "k143",
+  "kind": "e",
+  "sk": "Tréneri"
+ },
+ {
+  "id": "k144",
+  "kind": "e",
+  "sk": "tréneri"
+ },
+ {
+  "id": "k145",
+  "kind": "e",
+  "sk": "Tvoj záujem"
+ },
+ {
+  "id": "k146",
+  "kind": "e",
+  "sk": "Tvoja zbierka. Tvoje ceny. Tvoje karty."
+ },
+ {
+  "id": "k147",
+  "kind": "e",
+  "sk": "Typ"
+ },
+ {
+  "id": "k148",
+  "kind": "e",
+  "sk": "Ukladá sa iba v tomto zariadení a je súčasťou PINom chránenej zálohy, takže sa prenesie aj na nové zariadenie."
+ },
+ {
+  "id": "k149",
+  "kind": "e",
+  "sk": "Ukladám..."
+ },
+ {
+  "id": "k150",
+  "kind": "e",
+  "sk": "Uložiť"
+ },
+ {
+  "id": "k151",
+  "kind": "e",
+  "sk": "Uložiť a pokračovať"
+ },
+ {
+  "id": "k152",
+  "kind": "e",
+  "sk": "Uložiť deck"
+ },
+ {
+  "id": "k153",
+  "kind": "e",
+  "sk": "Uložiť PIN"
+ },
+ {
+  "id": "k154",
+  "kind": "e",
+  "sk": "Uložiť token"
+ },
+ {
+  "id": "k155",
+  "kind": "e",
+  "sk": "Uložiť výber kamošov"
+ },
+ {
+  "id": "k156",
+  "kind": "e",
+  "sk": "Upozornenia"
+ },
+ {
+  "id": "k157",
+  "kind": "e",
+  "sk": "Upraviť"
+ },
+ {
+  "id": "k158",
+  "kind": "e",
+  "sk": "Upraviť profil"
+ },
+ {
+  "id": "k159",
+  "kind": "e",
+  "sk": "User-Agent"
+ },
+ {
+  "id": "k160",
+  "kind": "e",
+  "sk": "V Ximilar App otvor"
+ },
+ {
+  "id": "k161",
+  "kind": "e",
+  "sk": "V zbierke nie je legendárny tvor (Commander) vo zvolených farbách."
+ }
+]

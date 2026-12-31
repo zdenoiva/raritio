@@ -1,0 +1,807 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Finisher"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Fire"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Foil badge"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Forest"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Formát"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Fotka je príliš presvetlená. Zníž svetlo alebo vypni blesk."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Fotka je príliš tmavá. Pridaj svetlo alebo použi blesk."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Fotka je v poriadku"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Fotka môže byť rozmazaná. Podrž telefón pevne a zaostri."
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Fotku sa nepodarilo prečítať. Odfot ju znova."
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Fotky sa nepodarilo pripraviť na odoslanie."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Francúzsko"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Friend kód"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Friend kód je skopírovaný."
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Fínsko"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Game badge"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Glass"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Glossy"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Gold"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Grading ↓"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Grass"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Grécko"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Hearthstone rám"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Heslo"
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Heslo k zálohe"
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "High value"
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "História verzií"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "História verzií nie je dostupná."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Hodnotenie je hotové"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Hodnotenie prebieha"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Hodnotenie trvá príliš dlho. Skús to neskôr alebo kartu odfoť znova."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Hodnotenie trvá príliš dlho. Skús to neskôr."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "holo ?"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Holo effect"
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Hra"
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Hra decku"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Hromadné akcie pre aktuálny balík."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Hráč"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Hráči z tvojej krajiny"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Hľadanie"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Hľadať"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Hľadať karty"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Hľadať ručne"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Hľadať v balíku: názov, text, typ, edícia…"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Hľadám novú verziu Raritio..."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Hľadám..."
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Iba prezývka a krajina. Friend kód sa nezobrazuje."
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Index je príliš malý."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Instants & Sorceries"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Iný variant"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Island"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Item"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Japončina"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Jazyk"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Jemné odlíšenie MTG a Pokémona — farby, odznaky, žiara a pohyb v balíkoch, deckoch a skeneri."
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Jemné zvuky pri skenovaní kariet — iné pre Pokémon a MTG, so špeciálnym zvukom pri drahých kartách."
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Južná Afrika"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Južná Kórea"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Kamera sa ešte spúšťa. Skús to o chvíľu."
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Kameru sa nepodarilo spustiť."
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Kamoš"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Kamoš dostane kópiu celého balíka bez tvojho mena. Po prijatí si ju uloží ako vlastný balík — môže ho upravovať presne ako svoj."
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Kamoš dostane upozornenie v appke. Po kliknutí sa mu rovno otvorí obrazovka na prijatie balíka."
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Kamoš môže naskenovať QR bežnou kamerou. Ak Raritio ešte nemá, otvorí sa jednoduchá stránka s tlačidlom na stiahnutie."
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Kamoš naskenuje kód a pridá si ťa ako kamoša."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Kamoš nebude mať prístup k tvojim novým zdieľaniam."
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "kamoša"
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Kamoša sa nepodarilo pridať."
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Kamoši, ktorí už majú Raritio, uvidia balík hneď po obnovení."
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Karta"
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Karta sa ti páči"
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Karta už v balíku nie je."
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Kartu nebolo možné pridať. Skús to znova."
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Kartu sa nepodarilo nájsť v katalógu."
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Kartu sa nepodarilo rozpoznať."
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Kartu stačí držať v rámiku – rozpozná sa sama. Spúšť použi na ručné odfotenie. Pri slabom svetle zapni blesk."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Keď bude hotovo, upozorníme ťa a ponúkneme Zobraziť hodnotenie."
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Keď niekto klikne na „Mám záujem“ pri karte v tvojom zdieľanom balíku, objaví sa tu."
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Keď niekto lajkne tvoju kartu, prejaví záujem alebo ti napíše, objaví sa to tu."
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Keď ti kamoš pošle kód alebo QR, pridáš si balík sem."
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Klasický 60-kartový deck pre hru s kamošmi. Max. 4 kópie karty, 24 landov, 15-kartový sideboard."
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Klasika"
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Kliknutím skopíruješ názov karty"
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Kopírovať kód"
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Kopírovať odkaz"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Kovová"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Kovová energia"
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Kovový"
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Krajina"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Krátka správa (nepovinné)"
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Krátka správa je nepovinná. Žiadne platby, len dohoda."
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Krátky sprievodca skenovaním, balíkmi, deckami, zdieľaním a posielaním balíkov."
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Kód balíka"
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Kód balíka je skopírovaný."
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Kód zdieľania"
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Kód zdieľania je skopírovaný."
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Kórejčina"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "kúziel"
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Lajky od kamošov"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Lajky, záujmy o karty, správy a prijaté balíky od kamošov. Raritio neposiela push notifikácie, preto sa všetko načíta po otvorení appky."
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Land"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Lands"
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Legenda farieb rarity"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Liečenie"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Lightning"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Limit ceny karty"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Lokálna cache obrázkov: zisťujem…"
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Lokálne dáta a Ximilar token boli obnovené. Záloha neobsahuje účet, prihlásenie na tomto telefóne sa nezmenilo."
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Lokálne dáta a Ximilar token boli obnovené. Účet zo zálohy sa nepodarilo prihlásiť (vypršala session) — na tomto telefóne zostáva pôvodný alebo sa vytvorí nový."
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Lokálne merania"
+ },
+ {
+  "id": "k111",
+  "kind": "e",
+  "sk": "Magic"
+ },
+ {
+  "id": "k112",
+  "kind": "e",
+  "sk": "Majiteľ dostane upozornenie, že máš o kartu záujem. Krátka správa pomôže dohodnúť sa."
+ },
+ {
+  "id": "k113",
+  "kind": "e",
+  "sk": "Majiteľ už vie, že máš záujem. Môžeš mu poslať ďalšiu krátku správu."
+ },
+ {
+  "id": "k114",
+  "kind": "e",
+  "sk": "Master Ball"
+ },
+ {
+  "id": "k115",
+  "kind": "e",
+  "sk": "Maďarsko"
+ },
+ {
+  "id": "k116",
+  "kind": "e",
+  "sk": "Menej kusov"
+ },
+ {
+  "id": "k117",
+  "kind": "e",
+  "sk": "Menšie opravy a vylepšenia."
+ },
+ {
+  "id": "k118",
+  "kind": "e",
+  "sk": "Metal"
+ },
+ {
+  "id": "k119",
+  "kind": "e",
+  "sk": "Midrange"
+ },
+ {
+  "id": "k120",
+  "kind": "e",
+  "sk": "Minimálna cena karty pre efekt."
+ },
+ {
+  "id": "k121",
+  "kind": "e",
+  "sk": "Modrá"
+ },
+ {
+  "id": "k122",
+  "kind": "e",
+  "sk": "Moje"
+ },
+ {
+  "id": "k123",
+  "kind": "e",
+  "sk": "Mono-typový deck postavený okolo jedného energetického typu."
+ },
+ {
+  "id": "k124",
+  "kind": "e",
+  "sk": "Mountain"
+ },
+ {
+  "id": "k125",
+  "kind": "e",
+  "sk": "MTG card back"
+ },
+ {
+  "id": "k126",
+  "kind": "e",
+  "sk": "Mám záujem"
+ },
+ {
+  "id": "k127",
+  "kind": "e",
+  "sk": "Máš nové upozornenie v Zdieľaných."
+ },
+ {
+  "id": "k128",
+  "kind": "e",
+  "sk": "Máš nové upozornenie."
+ },
+ {
+  "id": "k129",
+  "kind": "e",
+  "sk": "Máš o kartu záujem?"
+ },
+ {
+  "id": "k130",
+  "kind": "e",
+  "sk": "Máš prijatý balík — klikni a pridaj si ho medzi svoje balíky"
+ },
+ {
+  "id": "k131",
+  "kind": "e",
+  "sk": "Môj balík"
+ },
+ {
+  "id": "k132",
+  "kind": "e",
+  "sk": "Môj profil"
+ },
+ {
+  "id": "k133",
+  "kind": "e",
+  "sk": "Môj QR kód"
+ },
+ {
+  "id": "k134",
+  "kind": "e",
+  "sk": "Na karte je veľa odleskov. Zmeň uhol alebo svetlo."
+ },
+ {
+  "id": "k135",
+  "kind": "e",
+  "sk": "Na karte sa nenašiel čitateľný názov."
+ },
+ {
+  "id": "k136",
+  "kind": "e",
+  "sk": "Na Pokémon deck potrebuješ aspoň jedného Základného Pokémona v zbierke (s načítanými pravidlami karty)."
+ },
+ {
+  "id": "k137",
+  "kind": "e",
+  "sk": "Na vypnutie ochrany zadaj svoj PIN."
+ },
+ {
+  "id": "k138",
+  "kind": "e",
+  "sk": "Nahor"
+ },
+ {
+  "id": "k139",
+  "kind": "e",
+  "sk": "Najdrahšie karty hore."
+ },
+ {
+  "id": "k140",
+  "kind": "e",
+  "sk": "Najlacnejšie karty hore."
+ },
+ {
+  "id": "k141",
+  "kind": "e",
+  "sk": "Najnovšie"
+ },
+ {
+  "id": "k142",
+  "kind": "e",
+  "sk": "Najprv zadaj svoj súčasný PIN."
+ },
+ {
+  "id": "k143",
+  "kind": "e",
+  "sk": "Najvyššie ohodnotené karty hore."
+ },
+ {
+  "id": "k144",
+  "kind": "e",
+  "sk": "Najvzácnejšie karty hore."
+ },
+ {
+  "id": "k145",
+  "kind": "e",
+  "sk": "Nakláňanie a lesk podľa pohybu telefónu."
+ },
+ {
+  "id": "k146",
+  "kind": "e",
+  "sk": "Namier QR kód na zdieľanie balíka alebo friend kód."
+ },
+ {
+  "id": "k147",
+  "kind": "e",
+  "sk": "Naposledy pridané karty hore."
+ },
+ {
+  "id": "k148",
+  "kind": "e",
+  "sk": "napr. 0,11"
+ },
+ {
+  "id": "k149",
+  "kind": "e",
+  "sk": "napr. 7F3A9C2B8D10"
+ },
+ {
+  "id": "k150",
+  "kind": "e",
+  "sk": "napr. AB3K9Q"
+ },
+ {
+  "id": "k151",
+  "kind": "e",
+  "sk": "Napr. Charizard, リザードン, 喷火龙..."
+ },
+ {
+  "id": "k152",
+  "kind": "e",
+  "sk": "napr. flying, treasure, charizard…"
+ },
+ {
+  "id": "k153",
+  "kind": "e",
+  "sk": "napr. Máš ju ešte? Viem ponúknuť…"
+ },
+ {
+  "id": "k154",
+  "kind": "e",
+  "sk": "napr. Obľúbené"
+ },
+ {
+  "id": "k155",
+  "kind": "e",
+  "sk": "napr. Zdeno"
+ },
+ {
+  "id": "k156",
+  "kind": "e",
+  "sk": "napr. Zelený midrange"
+ },
+ {
+  "id": "k157",
+  "kind": "e",
+  "sk": "Napísať správu"
+ },
+ {
+  "id": "k158",
+  "kind": "e",
+  "sk": "Napíš krátku správu."
+ },
+ {
+  "id": "k159",
+  "kind": "e",
+  "sk": "Napíš krátku správu…"
+ },
+ {
+  "id": "k160",
+  "kind": "e",
+  "sk": "Narušenie"
+ },
+ {
+  "id": "k161",
+  "kind": "e",
+  "sk": "Naskenovať QR balíka"
+ }
+]

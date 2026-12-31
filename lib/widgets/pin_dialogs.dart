@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:raritio/services/app_pin_service.dart';

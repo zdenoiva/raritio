@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 
 import 'package:raritio/services/app_security_controller.dart';
 import 'package:raritio/theme/app_theme_palette.dart';

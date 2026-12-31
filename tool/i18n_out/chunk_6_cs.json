@@ -1,0 +1,261 @@
+{
+  "k001": "Záloha patří k účtu",
+  "k002": "Zálohovat nyní",
+  "k003": "Zájem",
+  "k004": "Zájem byl odmítnut",
+  "k005": "Zájem byl odmítnut, proto už nelze poslat další zprávu.",
+  "k006": "Zájem byl odmítnut. Konverzace je uzavřená.",
+  "k007": "Zájem je odmítnutý.",
+  "k008": "Zájem je přijatý",
+  "k009": "Zájem je přijatý. Můžeš se domluvit ve zprávách.",
+  "k010": "Zájem o kartu",
+  "k011": "Zájem o tuto kartu",
+  "k012": "Zájem odeslán, čeká na odpověď",
+  "k013": "Zájem už není dostupný.",
+  "k014": "Irsko",
+  "k015": "Úsporný – pro slabší telefony",
+  "k016": "Útočník",
+  "k017": "Účet a sdílená data byly smazány.",
+  "k018": "Účet v záloze je jiný",
+  "k019": "Čeká",
+  "k020": "Čeká na odpověď",
+  "k021": "Červená",
+  "k022": "Česko",
+  "k023": "Černá",
+  "k024": "Chile",
+  "k025": "což je 10 hodnocení přední a zadní strany. Účet je zdarma.",
+  "k026": "Co se změnilo v jednotlivých verzích Raritia.",
+  "k027": "Co skenuješ?",
+  "k028": "Čína",
+  "k029": "Čínština (tradiční)",
+  "k030": "Čínština (zjednodušená)",
+  "k031": "Číslo",
+  "k032": "další",
+  "k033": "Další hráči",
+  "k034": "dalších",
+  "k035": "Španělsko",
+  "k036": "Speciální energie",
+  "k037": "Stadion",
+  "k038": "Styl hry",
+  "k039": "Švýcarsko",
+  "k040": "Švédsko",
+  "k041": "Klepni na kartu pro její detail",
+  "k042": "Žádné karty",
+  "k043": "Žádné karty.",
+  "k044": "Žádná upozornění",
+  "k045": "Žádné výsledky.",
+  "k046": "Žádný deck",
+  "k047": "Žádosti o přátelství",
+  "k048": "Záře nebo energie podle zvoleného tématu.",
+  "k049": "• klepni pro detail",
+  "k050": "• už není ve sbírce",
+  "k051": "✨ Navrhnout deck",
+  "k052": "✨ Navrhnout Pokémon deck",
+  "k053": "✨ Sestavit první deck",
+  "k054": "🇨🇳 Čínština",
+  "k055": "🇩🇪 Němčina",
+  "k056": "🇪🇸 Španělština",
+  "k057": "🇫🇷 Francouzština",
+  "k058": "🇬🇧 Angličtina",
+  "k059": "🇮🇹 Italština",
+  "k060": "🇯🇵 Japonština",
+  "k061": "🇰🇷 Korejština",
+  "k062": "🇵🇹 Portugalština",
+  "k063": "🇹🇼 Čínština (tradiční)",
+  "k064": "(kód přítele {0})",
+  "k065": {
+    "one": "({0} ks)",
+    "few": "({0} ks)",
+    "other": "({0} ks)"
+  },
+  "k066": "Aktualizováno {0}",
+  "k067": "Automatická záloha: {0}",
+  "k068": "Automaticky navrhne {8}kartový sideboard z dalších karet ve sbírce.",
+  "k069": "Šanon poslán kamarádům: {0}. Dostanou upozornění v aplikaci.",
+  "k070": "Šanon {0} přidán mezi tvé šanony.",
+  "k071": "Šanon „{0}“ už nebude dostupný kamarádům. Karty v tvém šanonu zůstanou.",
+  "k072": "Basic Land — {0}",
+  "k073": "Cena při grade {0}",
+  "k074": "Chyba kamery: {0}",
+  "k075": {
+    "one": "Chybí {0} land — ve sbírce není dost základních landů a virtuální doplnění je vypnuté.",
+    "few": "Chybí {0} landy — ve sbírce není dost základních landů a virtuální doplnění je vypnuté.",
+    "other": "Chybí {0} landů — ve sbírce není dost základních landů a virtuální doplnění je vypnuté."
+  },
+  "k076": {
+    "one": "Chybí {0} základní energie — ve sbírce není dost energie a virtuální doplnění je vypnuté.",
+    "few": "Chybí {0} základní energie — ve sbírce není dost energie a virtuální doplnění je vypnuté.",
+    "other": "Chybí {0} základních energií — ve sbírce není dost energie a virtuální doplnění je vypnuté."
+  },
+  "k077": {
+    "one": "Chyběla {0} základní energie — doplněno z tvých vlastních speciálních/dalších karet.",
+    "few": "Chyběly {0} základní energie — doplněno z tvých vlastních speciálních/dalších karet.",
+    "other": "Chybělo {0} základních energií — doplněno z tvých vlastních speciálních/dalších karet."
+  },
+  "k078": "Deck má {0} z {1} karet (chybí {2}).",
+  "k079": {
+    "one": "Doplněn {0} virtuální základní land (označený „Virtuální“).",
+    "few": "Doplněny {0} virtuální základní landy (označené „Virtuální“).",
+    "other": "Doplněno {0} virtuálních základních landů (označených „Virtuální“)."
+  },
+  "k080": {
+    "one": "Doplněn {0} virtuální základní land (označený „Virtuální“).",
+    "few": "Doplněny {0} virtuální základní landy (označené „Virtuální“).",
+    "other": "Doplněno {0} virtuálních základních landů (označených „Virtuální“)."
+  },
+  "k081": "Export šanonu {0}",
+  "k082": "Barvy {3}",
+  "k083": "Fotku se nepodařilo zkontrolovat: {0}",
+  "k084": "Kód přítele: {0}",
+  "k085": "Kamarád {0} byl přidán.",
+  "k086": {
+    "one": "Kamarád dal {0} {1}.",
+    "few": "Kamarád dal {0} {1}.",
+    "other": "Kamarád dal {0} {1}."
+  },
+  "k087": "Kartu se nepodařilo rozpoznat: {0}",
+  "k088": "Lajk se nepodařilo uložit: {0}",
+  "k089": "Lokální data a token Ximilar byly obnoveny. Účet na tomto telefonu zůstal {0} — účet ze zálohy „{1}“ se nepřevzal, aby nedošlo k odhlášení na původním telefonu.",
+  "k090": "Máš aktuální verzi {0}.",
+  "k091": "Máš přijatý šanon „{0}“ — klepni a přidej si ho mezi své šanony",
+  "k092": "Nepodařilo se ověřit stav hodnocení: {0}",
+  "k093": "Nová verze {0}",
+  "k094": "Tento odkaz chce přidat kamaráda s kódem {0} do tvého seznamu. Pokračovat?",
+  "k095": "Odebrat {0}?",
+  "k096": "Ověřuji… {0}",
+  "k097": "Ověřuji… {0} • {1}",
+  "k098": "Posílám ti šanon „{0}“ v Raritio.",
+  "k099": {
+    "one": "před {0} dnem",
+    "few": "před {0} dny",
+    "other": "před {0} dny"
+  },
+  "k100": {
+    "one": "před {0} h",
+    "few": "před {0} h",
+    "other": "před {0} h"
+  },
+  "k101": {
+    "one": "před {0} min",
+    "few": "před {0} min",
+    "other": "před {0} min"
+  },
+  "k102": "Přidej si mě v Raritio. Kód přítele: {0}",
+  "k103": "Přidej si můj šanon „{0}“ v Raritio.",
+  "k104": {
+    "one": "Přidat {0} ks",
+    "few": "Přidat {0} ks",
+    "other": "Přidat {0} ks"
+  },
+  "k105": "Příliš mnoho pokusů. Zkus to znovu za {0} s.",
+  "k106": "Raritio - {0}",
+  "k107": "Raritio – CSV export šanonu {0}",
+  "k108": "Raritio – PDF export šanonu {0}",
+  "k109": "Raritio – {0}",
+  "k110": "raritio-{0}-{1}.{2}",
+  "k111": "Rozpoznávání selhalo: {0}",
+  "k112": "Sideboard má jen {0} z {1} karet (ve sbírce není dost dalších vhodných karet).",
+  "k113": "Stahuji Raritio {0}",
+  "k114": "Typ {5}",
+  "k115": {
+    "one": "Upozornění ({0} nepřečtené)",
+    "few": "Upozornění ({0} nepřečtená)",
+    "other": "Upozornění ({0} nepřečtených)"
+  },
+  "k116": {
+    "one": "Ve sbírce chybí {0} vhodné kouzlo pro tento deck (nalezeno {1} z {2}).",
+    "few": "Ve sbírce chybí {0} vhodná kouzla pro tento deck (nalezeno {1} z {2}).",
+    "other": "Ve sbírce chybí {0} vhodných kouzel pro tento deck (nalezeno {1} z {2})."
+  },
+  "k117": "Ve sbírce není základní Pokémon typu {0} pro tento deck.",
+  "k118": {
+    "one": "Virtuální základní energie: {0} ks — označená fialovým odznakem „Virtuální“ a nepočítá se do hodnoty decku.",
+    "few": "Virtuální základní energie: {0} ks — označené fialovým odznakem „Virtuální“ a nepočítají se do hodnoty decku.",
+    "other": "Virtuálních základních energií: {0} ks — označené fialovým odznakem „Virtuální“ a nepočítají se do hodnoty decku."
+  },
+  "k119": "Výběr se nepodařilo uložit: {0}",
+  "k120": "Ximilar se nepodařilo kontaktovat: {0}",
+  "k121": "Ximilar vrátil chybu {0}. {1}",
+  "k122": "Zablokovat {0}?",
+  "k123": "Sdílí {0}",
+  "k124": "Sdílení se nepodařilo zrušit: {0}",
+  "k125": "Zjištěno: {0} GB RAM{1}.",
+  "k126": "Smazat deck „{0}“? Karty ve sbírce zůstanou.",
+  "k127": "{0} % sbírky",
+  "k128": "{0} (kopie)",
+  "k129": "{0} a {1} {2} lajkli tvou kartu {3}",
+  "k130": {
+    "one": "{0} karta · {1}",
+    "few": "{0} karty · {1}",
+    "other": "{0} karet · {1}"
+  },
+  "k131": {
+    "one": "{0} karta · {1} €{2}",
+    "few": "{0} karty · {1} €{2}",
+    "other": "{0} karet · {1} €{2}"
+  },
+  "k132": {
+    "one": "{0} ks • {1} záznam • celkem {2}{3}",
+    "few": "{0} ks • {1} záznamy • celkem {2}{3}",
+    "other": "{0} ks • {1} záznamů • celkem {2}{3}"
+  },
+  "k133": "{0} mil. €",
+  "k134": "{0} má zájem o kartu {1}",
+  "k135": "{0} nemusí být vhodná",
+  "k136": {
+    "one": "{0} nový zájem",
+    "few": "{0} nové zájmy",
+    "other": "{0} nových zájmů"
+  },
+  "k137": "{0} odmítl tvůj zájem o kartu {1}",
+  "k138": "{0} odpověděl na zájem o kartu {1}",
+  "k139": "{0} přijal tvůj zájem o kartu {1}",
+  "k140": "{0} přijal tvou žádost o přátelství",
+  "k141": "{0} si tě chce přidat jako kamaráda",
+  "k142": "{0} tis. €",
+  "k143": {
+    "one": "{0} vybrán",
+    "few": "{0} vybrány",
+    "other": "{0} vybráno"
+  },
+  "k144": "{0} vypadá dobře",
+  "k145": {
+    "one": "{0} zájem",
+    "few": "{0} zájmy",
+    "other": "{0} zájmů"
+  },
+  "k146": "{0} {1} zájem.",
+  "k147": "{0} {1} · chce si tě přidat",
+  "k148": "{0} · kód {1}",
+  "k149": "{0} · nová událost",
+  "k150": {
+    "one": "{0} · {1} karta · {2}",
+    "few": "{0} · {1} karty · {2}",
+    "other": "{0} · {1} karet · {2}"
+  },
+  "k151": "{0}/photo/{1}",
+  "k152": {
+    "one": "{1} ({2} ks)",
+    "few": "{1} ({2} ks)",
+    "other": "{1} ({2} ks)"
+  },
+  "k153": {
+    "one": "{2}/{3} karta · {4}",
+    "few": "{2}/{3} karty · {4}",
+    "other": "{2}/{3} karet · {4}"
+  },
+  "k154": {
+    "one": "{8}/{9} karta",
+    "few": "{8}/{9} karty",
+    "other": "{8}/{9} karet"
+  },
+  "k155": "Účet ze zálohy „{0}“{1} byl převzat a data s tokenem Ximilar byla obnovena. Pokud appku používáš i na starém telefonu, přestaň ho používat — přihlášení se přesunulo sem.",
+  "k156": "Žádost pro {0} byla odeslána.",
+  "k157": "„{0}“ (kód {1})",
+  "k158": {
+    "one": "• {0} ks",
+    "few": "• {0} ks",
+    "other": "• {0} ks"
+  },
+  "k159": "→ Šanon: {0}"
+}

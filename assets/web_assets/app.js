@@ -25,10 +25,63 @@ const DEFAULT_SETTINGS = {
     glowThreshold: 20,
     deckMaxCardPrice: 0,
     theme: 'classic',
+    language: '',
     performanceMode: 'full',
     performanceChosen: false,
     onboardingCompleted: true
 };
+
+const SUPPORTED_LANGUAGES = ['sk', 'en', 'de', 'cs'];
+
+function normalizeLanguageCode(code) {
+    const value = String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+    return SUPPORTED_LANGUAGES.includes(value) ? value : '';
+}
+
+// The phone's language arrives from Flutter; browser language is only a
+// fallback for previews/tests. Unsupported languages fall back to English.
+function resolveDeviceLanguage() {
+    const native = normalizeLanguageCode(window.__raritioNativeLanguage);
+    if (native) return native;
+    const candidates = [];
+    if (Array.isArray(navigator.languages)) candidates.push(...navigator.languages);
+    if (navigator.language) candidates.push(navigator.language);
+    for (const candidate of candidates) {
+        const code = normalizeLanguageCode(candidate);
+        if (code) return code;
+    }
+    return 'en';
+}
+
+function setNativeLanguage(lang) {
+    window.__raritioNativeLanguage = normalizeLanguageCode(lang);
+}
+
+function syncLanguageUI() {
+    const select = document.getElementById('language-select');
+    if (!select) return;
+    const active = normalizeLanguageCode(state.settings && state.settings.language) || resolveDeviceLanguage();
+    select.value = active;
+}
+
+function applyAppLanguage(code) {
+    const value = normalizeLanguageCode(code) || 'en';
+    if (window.RaritioI18n) window.RaritioI18n.setLanguage(value);
+    syncLanguageUI();
+    // Custom select triggers copy the option labels; refresh them after the
+    // DOM translation so they show the text in the new language.
+    if (typeof refreshThemedSelects === 'function') refreshThemedSelects();
+}
+
+function setAppLanguage(code) {
+    const value = normalizeLanguageCode(code) || 'en';
+    state.settings.language = value;
+    applyAppLanguage(value);
+    if (window.flutterBridge) {
+        try { window.flutterBridge.postMessage('setAppLanguage:' + value); } catch (_) {}
+    }
+    if (stateHydrated) saveState();
+}
 
 const THEMES = [
     { id: 'classic', label: 'Klasika', hint: 'Súčasný vzhľad', colors: ['#0a0a0c', '#16161a', '#3b82f6'] },
@@ -346,6 +399,8 @@ function normalizeSettings(raw) {
         } else if (key === 'theme') {
             const value = String(safe[key] || '');
             if (THEMES.some(theme => theme.id === value)) settings.theme = value;
+        } else if (key === 'language') {
+            settings.language = normalizeLanguageCode(safe[key]);
         } else if (key === 'performanceMode') {
             const value = String(safe[key] || '');
             if (value === 'auto') {
@@ -1941,6 +1996,12 @@ function hydrateState(raw, restored = false, firstRun = false) {
     dataBusy = false;
     stateHydrated = true;
     lastUnreadNotificationCount = null;
+
+    // First launch follows the phone's language (sent by Flutter before
+    // hydration); an unsupported phone language ends up as English.
+    const language = normalizeLanguageCode(state.settings.language) || resolveDeviceLanguage();
+    state.settings.language = language;
+    applyAppLanguage(language);
 
     applySettings();
     ensureValueHistory();
@@ -8897,6 +8958,7 @@ function showDataModal() {
     dataBusy = false;
     setDataStatus('');
     syncSettingsUI();
+    if (typeof refreshThemedSelects === 'function') refreshThemedSelects();
     requestGradingConfig();
     document.getElementById('data-modal').classList.add('active');
 }
@@ -9004,6 +9066,7 @@ function syncSettingsUI() {
     });
     syncPerformanceSettingsUI();
     syncSecurityUI();
+    syncLanguageUI();
     requestImageCacheStats();
 }
 

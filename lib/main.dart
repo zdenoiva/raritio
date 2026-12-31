@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:app_links/app_links.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/app_language.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:flutter/services.dart' hide appBuildNumber;
 import 'package:http/http.dart' as http;
 import 'package:cryptography/cryptography.dart' show SecretKey;
@@ -73,15 +75,27 @@ Future<void> main() async {
   );
   final security = AppLockController(AppPinService());
   await security.initialize();
+  await loadTranslations();
+  var savedLanguage = '';
   try {
     final initialState = await StateService().loadState();
     final theme = initialState?['settings']?['theme'];
     if (theme is String && theme.trim().isNotEmpty) {
       security.setThemeId(theme.trim());
     }
+    final settings = initialState?['settings'];
+    if (settings is Map && settings['language'] is String) {
+      savedLanguage = settings['language'] as String;
+    }
   } catch (_) {
     // The default Glass palette is a safe fallback for the lock screen.
   }
+  // First launch follows the phone's language; unsupported languages fall
+  // back to English. A previously chosen language always wins.
+  appLanguage.value = resolveInitialLanguage(
+    savedLanguage,
+    deviceLocale: PlatformDispatcher.instance.locale,
+  );
   runApp(RaritioApp(security: security));
 }
 
@@ -166,7 +180,9 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<String>(
+      valueListenable: appLanguage,
+      builder: (context, language, _) => MaterialApp(
       title: 'Raritio',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
@@ -208,6 +224,7 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
             ),
         ],
       ),
+    ),
     );
   }
 }
@@ -450,6 +467,11 @@ class _RaritioTCGState extends State<RaritioTCG>
       unawaited(_openNotificationsScreen());
     } else if (message.startsWith('notificationSound:')) {
       unawaited(_playNotificationSound());
+    } else if (message.startsWith('setAppLanguage:')) {
+      final code = normalizeLanguageCode(
+        message.substring('setAppLanguage:'.length),
+      );
+      if (code != null) appLanguage.value = code;
     } else if (message.startsWith('getImageCacheStats:')) {
       unawaited(_sendImageCacheStats());
     } else if (message.startsWith('clearImageCache:')) {
@@ -550,6 +572,7 @@ class _RaritioTCGState extends State<RaritioTCG>
 
   Future<void> _hydrateStateFromDisk() async {
     _controller.runJavaScript('setAppVersion(${jsonEncode(appVersion)})');
+    _controller.runJavaScript('setNativeLanguage(${jsonEncode(appLanguage.value)})');
     // Start the local image store before the page renders, so card images are
     // served from disk (or downloaded through it) from the very first paint.
     await _imageCache.start();
@@ -4059,6 +4082,15 @@ class _RaritioTCGState extends State<RaritioTCG>
         debugPrint('Restore photos error: $e');
       }
 
+      // The backup carries the language chosen on the old phone.
+      final restoredSettings = state['settings'];
+      if (restoredSettings is Map) {
+        final restoredLanguage = normalizeLanguageCode(
+          restoredSettings['language']?.toString(),
+        );
+        if (restoredLanguage != null) appLanguage.value = restoredLanguage;
+      }
+
       // Restore device secrets (Ximilar token, app-lock preference). Legacy
       // backups without a secrets block keep the current local token.
       final secrets = envelope['secrets'];
@@ -4233,7 +4265,7 @@ class _RaritioTCGState extends State<RaritioTCG>
           controller: password,
           obscureText: true,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Heslo'),
+          decoration: InputDecoration(labelText: tr('Heslo')),
           onSubmitted: (_) => Navigator.pop(context, password.text),
         ),
         actions: [

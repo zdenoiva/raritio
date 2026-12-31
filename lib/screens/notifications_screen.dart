@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 
 import 'package:raritio/screens/interest_thread_screen.dart';
 import 'package:raritio/screens/receive_binder_screen.dart';
@@ -220,7 +220,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             IconButton(
               onPressed: _load,
-              tooltip: 'Obnoviť',
+              tooltip: tr('Obnoviť'),
               icon: const Icon(Icons.refresh_rounded),
             ),
           ],

@@ -1,0 +1,242 @@
+{
+ "Jazyk": {
+  "en": "Language",
+  "de": "Sprache",
+  "cs": "Jazyk"
+ },
+ "Jazyk aplikácie": {
+  "en": "App language",
+  "de": "App-Sprache",
+  "cs": "Jazyk aplikace"
+ },
+ "Pri prvom spustení sa vyberie podľa jazyka telefónu. Podporované sú slovenčina, angličtina, nemčina a čeština.": {
+  "en": "On first launch it follows your phone's language. Slovak, English, German and Czech are supported.",
+  "de": "Beim ersten Start wird die Sprache deines Telefons übernommen. Unterstützt werden Slowakisch, Englisch, Deutsch und Tschechisch.",
+  "cs": "Při prvním spuštění se vybere podle jazyka telefonu. Podporovány jsou slovenština, angličtina, němčina a čeština."
+ },
+ "Slovenčina": {
+  "en": "Slovenčina",
+  "de": "Slovenčina",
+  "cs": "Slovenčina"
+ },
+ "English": {
+  "en": "English",
+  "de": "English",
+  "cs": "English"
+ },
+ "Deutsch": {
+  "en": "Deutsch",
+  "de": "Deutsch",
+  "cs": "Deutsch"
+ },
+ "Čeština": {
+  "en": "Čeština",
+  "de": "Čeština",
+  "cs": "Čeština"
+ },
+ "Balíky": {
+  "en": "Binders",
+  "de": "Mappen",
+  "cs": "Balíky"
+ },
+ "Deck": {
+  "en": "Deck",
+  "de": "Deck",
+  "cs": "Deck"
+ },
+ "Hráči": {
+  "en": "Players",
+  "de": "Spieler",
+  "cs": "Hráči"
+ },
+ "Kamoši": {
+  "en": "Friends",
+  "de": "Freunde",
+  "cs": "Kamarádi"
+ },
+ "Nastavenia": {
+  "en": "Settings",
+  "de": "Einstellungen",
+  "cs": "Nastavení"
+ },
+ "Zbierka": {
+  "en": "Collection",
+  "de": "Sammlung",
+  "cs": "Sbírka"
+ },
+ "Nepodarilo sa prihlásiť. V Supabase zapni Anonymous sign-ins v Authentication → Providers.": {
+  "en": "Sign-in failed. Enable Anonymous sign-ins in Supabase (Authentication → Providers).",
+  "de": "Anmeldung fehlgeschlagen. Aktiviere Anonymous sign-ins in Supabase (Authentication → Providers).",
+  "cs": "Přihlášení se nezdařilo. Zapni Anonymous sign-ins v Supabase (Authentication → Providers)."
+ },
+ "Read-only náhľad. Vlastné fotky sa v zdieľaní nezobrazujú.": {
+  "en": "Read-only preview. Custom photos are not shown in shared binders.",
+  "de": "Nur-Lese-Vorschau. Eigene Fotos werden in geteilten Bindern nicht angezeigt.",
+  "cs": "Náhled jen pro čtení. Vlastní fotky se ve sdílených balících nezobrazují."
+ },
+ "aktuálny balík": {
+  "en": "current binder",
+  "de": "aktueller Binder",
+  "cs": "aktuální balík"
+ },
+ "balík": {
+  "en": "binder",
+  "de": "Binder",
+  "cs": "balík"
+ },
+ "balíky": {
+  "en": "binders",
+  "de": "Binder",
+  "cs": "balíky"
+ },
+ "človek má": {
+  "en": "person has",
+  "de": "Person hat",
+  "cs": "člověk má"
+ },
+ "ľudia majú": {
+  "en": "people have",
+  "de": "Personen haben",
+  "cs": "lidé mají"
+ },
+ "Skrytý pre hráčov": {
+  "en": "Hidden from players",
+  "de": "Vor Spielern verborgen",
+  "cs": "Skrytý před hráči"
+ },
+ "Viditeľný pre hráčov": {
+  "en": "Visible to players",
+  "de": "Für Spieler sichtbar",
+  "cs": "Viditelný pro hráče"
+ },
+ "Najprv si nastav PIN. Bez PINu sa záloha nedá vytvoriť.": {
+  "en": "Set a PIN first. Without a PIN the backup cannot be created.",
+  "de": "Lege zuerst eine PIN fest. Ohne PIN kann kein Backup erstellt werden.",
+  "cs": "Nejprve si nastav PIN. Bez PINu zálohu nelze vytvořit."
+ },
+ "Nesprávne heslo alebo poškodená záloha.": {
+  "en": "Wrong password or damaged backup.",
+  "de": "Falsches Passwort oder beschädigtes Backup.",
+  "cs": "Nesprávné heslo nebo poškozená záloha."
+ },
+ "Nesprávny PIN alebo poškodená záloha.": {
+  "en": "Wrong PIN or damaged backup.",
+  "de": "Falsche PIN oder beschädigtes Backup.",
+  "cs": "Nesprávný PIN nebo poškozená záloha."
+ },
+ "Obnova bola zrušená.": {
+  "en": "Restore cancelled.",
+  "de": "Wiederherstellung abgebrochen.",
+  "cs": "Obnova byla zrušena."
+ },
+ "Prezývka musí mať aspoň 2 znaky.": {
+  "en": "The nickname must be at least 2 characters long.",
+  "de": "Der Spitzname muss mindestens 2 Zeichen lang sein.",
+  "cs": "Přezdívka musí mít alespoň 2 znaky."
+ },
+ "Text sa nepodarilo prečítať. Zadaj kartu ručne.": {
+  "en": "Could not read the text. Enter the card manually.",
+  "de": "Text konnte nicht gelesen werden. Gib die Karte manuell ein.",
+  "cs": "Text se nepodařilo přečíst. Zadej kartu ručně."
+ },
+ "Token je príliš krátky. Skopíruj celý token z Ximilar App.": {
+  "en": "The token is too short. Copy the whole token from the Ximilar app.",
+  "de": "Der Token ist zu kurz. Kopiere den vollständigen Token aus der Ximilar App.",
+  "cs": "Token je příliš krátký. Zkopíruj celý token z Ximilar App."
+ },
+ "Táto staršia záloha je viazaná na pôvodné zariadenie. Použi novšiu zálohu alebo manuálnu zálohu chránenú heslom.": {
+  "en": "This older backup is tied to the original device. Use a newer backup or a manual password-protected backup.",
+  "de": "Dieses ältere Backup ist an das ursprüngliche Gerät gebunden. Verwende ein neueres Backup oder ein manuelles passwortgeschütztes Backup.",
+  "cs": "Tato starší záloha je vázaná na původní zařízení. Použij novější zálohu nebo ruční zálohu chráněnou heslem."
+ },
+ "Vybraný súbor nie je platná záloha Raritio.": {
+  "en": "The selected file is not a valid Raritio backup.",
+  "de": "Die ausgewählte Datei ist kein gültiges Raritio-Backup.",
+  "cs": "Vybraný soubor není platná záloha Raritio."
+ },
+ "Ximilar token bol odstránený.": {
+  "en": "Ximilar token removed.",
+  "de": "Ximilar-Token wurde entfernt.",
+  "cs": "Ximilar token byl odstraněn."
+ },
+ "Ximilar token bol uložený.": {
+  "en": "Ximilar token saved.",
+  "de": "Ximilar-Token wurde gespeichert.",
+  "cs": "Ximilar token byl uložen."
+ },
+ "Zálohu sa nepodarilo dešifrovať. Môže byť poškodená alebo z inej verzie appky.": {
+  "en": "Could not decrypt the backup. It may be damaged or from another app version.",
+  "de": "Das Backup konnte nicht entschlüsselt werden. Es ist möglicherweise beschädigt oder stammt aus einer anderen App-Version.",
+  "cs": "Zálohu se nepodařilo dešifrovat. Může být poškozená nebo z jiné verze aplikace."
+ },
+ "Hodnotenie zlyhalo: {0}": {
+  "en": "Evaluation failed: {0}",
+  "de": "Bewertung fehlgeschlagen: {0}",
+  "cs": "Hodnocení selhalo: {0}"
+ },
+ "Obnovu sa nepodarilo dokončiť: {0}": {
+  "en": "Could not finish the restore: {0}",
+  "de": "Wiederherstellung konnte nicht abgeschlossen werden: {0}",
+  "cs": "Obnovu se nepodařilo dokončit: {0}"
+ },
+ "Token sa nepodarilo uložiť: {0}": {
+  "en": "Could not save the token: {0}",
+  "de": "Token konnte nicht gespeichert werden: {0}",
+  "cs": "Token se nepodařilo uložit: {0}"
+ },
+ "Záloha uložená: {0}": {
+  "en": "Backup saved: {0}",
+  "de": "Backup gespeichert: {0}",
+  "cs": "Záloha uložena: {0}"
+ },
+ "Zálohu sa nepodarilo uložiť: {0}": {
+  "en": "Could not save the backup: {0}",
+  "de": "Backup konnte nicht gespeichert werden: {0}",
+  "cs": "Zálohu se nepodařilo uložit: {0}"
+ },
+ "má záujem {0}": {
+  "en": "{0} is interested",
+  "de": "{0} ist interessiert",
+  "cs": "{0} má zájem"
+ },
+ "balík {0}": {
+  "en": "{0}'s binder",
+  "de": "Binder von {0}",
+  "cs": "balík {0}"
+ },
+ "{0} človek má záujem.": {
+  "en": {
+   "one": "{0} person is interested.",
+   "other": "{0} people are interested."
+  },
+  "de": {
+   "one": "{0} Person ist interessiert.",
+   "other": "{0} Personen sind interessiert."
+  },
+  "cs": {
+   "one": "{0} člověk má zájem.",
+   "few": "{0} lidé mají zájem.",
+   "other": "{0} lidí má zájem."
+  }
+ },
+ "{0} ľudia majú záujem.": {
+  "en": {
+   "one": "{0} person is interested.",
+   "other": "{0} people are interested."
+  },
+  "de": {
+   "one": "{0} Person ist interessiert.",
+   "other": "{0} Personen sind interessiert."
+  },
+  "cs": {
+   "one": "{0} člověk má zájem.",
+   "few": "{0} lidé mají zájem.",
+   "other": "{0} lidí má zájem."
+  }
+ },
+ "/ {0} MB": {
+  "en": "/ {0} MB",
+  "de": "/ {0} MB",
+  "cs": "/ {0} MB"
+ }
+}

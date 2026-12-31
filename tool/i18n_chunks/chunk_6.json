@@ -1,0 +1,797 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Záloha patrí účtu"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Zálohovať teraz"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Záujem"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Záujem bol odmietnutý"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Záujem bol odmietnutý, preto sa už nedá poslať ďalšia správa."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Záujem bol odmietnutý. Konverzácia je uzavretá."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Záujem je odmietnutý."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Záujem je prijatý"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Záujem je prijatý. Môžete sa dohodnúť v správach."
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Záujem o kartu"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Záujem o túto kartu"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Záujem odoslaný, čaká na odpoveď"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Záujem už nie je dostupný."
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Írsko"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Úsporný – pre slabšie telefóny"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Útočník"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Účet a zdieľané dáta boli vymazané."
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Účet v zálohe je iný"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Čaká"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Čaká na odpoveď"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Červená"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Česko"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Čierna"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Čile"
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "čo je 10 hodnotení prednej a zadnej strany. Účet je bezplatný."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Čo sa zmenilo v jednotlivých verziách Raritia."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Čo skenuješ?"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Čína"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Čínština (tradičná)"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Čínština (zjednodušená)"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Číslo"
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "ďalší"
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Ďalší hráči"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "ďalších"
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Španielsko"
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Špeciálna energia"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Štadión"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Štýl hry"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Švajčiarsko"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Švédsko"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Ťukni na kartu pre jej detail"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Žiadne karty"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Žiadne karty."
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Žiadne upozornenia"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Žiadne výsledky."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Žiadny deck"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Žiadosti o kamarátstvo"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Žiara alebo energia podľa zvolenej témy."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "• klikni pre detail"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "• už nie je v zbierke"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "✨ Navrhnúť deck"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "✨ Navrhnúť Pokémon deck"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "✨ Zostaviť prvý deck"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "🇨🇳 Čínština"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "🇩🇪 Nemčina"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "🇪🇸 Španielčina"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "🇫🇷 Francúzština"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "🇬🇧 Angličtina"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "🇮🇹 Taliančina"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "🇯🇵 Japončina"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "🇰🇷 Kórejčina"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "🇵🇹 Portugalčina"
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "🇹🇼 Čínština (tradičná)"
+ },
+ {
+  "id": "k064",
+  "kind": "p",
+  "sk": "(kamarátsky kód {0})"
+ },
+ {
+  "id": "k065",
+  "kind": "p",
+  "sk": "({0} ks)"
+ },
+ {
+  "id": "k066",
+  "kind": "p",
+  "sk": "Aktualizované {0}"
+ },
+ {
+  "id": "k067",
+  "kind": "p",
+  "sk": "Automatic backup: {0}"
+ },
+ {
+  "id": "k068",
+  "kind": "p",
+  "sk": "Automaticky navrhne {8}-kartový sideboard z ďalších kariet v zbierke."
+ },
+ {
+  "id": "k069",
+  "kind": "p",
+  "sk": "Balík poslaný kamošom: {0}. Upozornenie dostanú v appke."
+ },
+ {
+  "id": "k070",
+  "kind": "p",
+  "sk": "Balík {0} pridaný medzi tvoje balíky."
+ },
+ {
+  "id": "k071",
+  "kind": "p",
+  "sk": "Balík „{0}“ prestane byť dostupný kamošom. Karty v tvojom balíku zostanú."
+ },
+ {
+  "id": "k072",
+  "kind": "p",
+  "sk": "Basic Land — {0}"
+ },
+ {
+  "id": "k073",
+  "kind": "p",
+  "sk": "Cena pri grade {0}"
+ },
+ {
+  "id": "k074",
+  "kind": "p",
+  "sk": "Chyba kamery: {0}"
+ },
+ {
+  "id": "k075",
+  "kind": "p",
+  "sk": "Chýba {0} landov — v zbierke nie je dosť základných landov a virtuálne doplnenie je vypnuté."
+ },
+ {
+  "id": "k076",
+  "kind": "p",
+  "sk": "Chýba {0} základných energií — v zbierke nie je dosť energie a virtuálne doplnenie je vypnuté."
+ },
+ {
+  "id": "k077",
+  "kind": "p",
+  "sk": "Chýbalo {0} základných energií — doplnené z vlastných špeciálnych/ďalších kariet."
+ },
+ {
+  "id": "k078",
+  "kind": "p",
+  "sk": "Deck má {0} z {1} kariet (chýba {2})."
+ },
+ {
+  "id": "k079",
+  "kind": "p",
+  "sk": "Doplnené {0} virtuálne základné landy (označené „Virtuálna“)."
+ },
+ {
+  "id": "k080",
+  "kind": "p",
+  "sk": "Doplnených {0} virtuálnych základných landov (označené „Virtuálna“)."
+ },
+ {
+  "id": "k081",
+  "kind": "p",
+  "sk": "Export balíka {0}"
+ },
+ {
+  "id": "k082",
+  "kind": "p",
+  "sk": "Farby {3}"
+ },
+ {
+  "id": "k083",
+  "kind": "p",
+  "sk": "Fotku sa nepodarilo skontrolovať: {0}"
+ },
+ {
+  "id": "k084",
+  "kind": "p",
+  "sk": "Friend kód: {0}"
+ },
+ {
+  "id": "k085",
+  "kind": "p",
+  "sk": "Kamoš {0} je pridaný."
+ },
+ {
+  "id": "k086",
+  "kind": "p",
+  "sk": "Kamoši dali {0} {1}."
+ },
+ {
+  "id": "k087",
+  "kind": "p",
+  "sk": "Kartu sa nepodarilo rozpoznať: {0}"
+ },
+ {
+  "id": "k088",
+  "kind": "p",
+  "sk": "Like sa nepodarilo uložiť: {0}"
+ },
+ {
+  "id": "k089",
+  "kind": "p",
+  "sk": "Lokálne dáta a Ximilar token boli obnovené. Účet na tomto telefóne zostal {0} — účet zo zálohy „{1}“ sa neprevzal, aby sa z pôvodného telefónu neodhlásil."
+ },
+ {
+  "id": "k090",
+  "kind": "p",
+  "sk": "Máš aktuálnu verziu {0}."
+ },
+ {
+  "id": "k091",
+  "kind": "p",
+  "sk": "Máš prijatý balík „{0}“ — klikni a pridaj si ho medzi svoje balíky"
+ },
+ {
+  "id": "k092",
+  "kind": "p",
+  "sk": "Nepodarilo sa overiť stav hodnotenia: {0}"
+ },
+ {
+  "id": "k093",
+  "kind": "p",
+  "sk": "Nová verzia {0}"
+ },
+ {
+  "id": "k094",
+  "kind": "p",
+  "sk": "Odkaz chce pridať kamoša s kódom {0} do tvojho zoznamu. Pokračovať?"
+ },
+ {
+  "id": "k095",
+  "kind": "p",
+  "sk": "Odobrať {0}?"
+ },
+ {
+  "id": "k096",
+  "kind": "p",
+  "sk": "Overujem… {0}"
+ },
+ {
+  "id": "k097",
+  "kind": "p",
+  "sk": "Overujem… {0} • {1}"
+ },
+ {
+  "id": "k098",
+  "kind": "p",
+  "sk": "Posielam ti balík „{0}“ v Raritio."
+ },
+ {
+  "id": "k099",
+  "kind": "p",
+  "sk": "pred {0} dňami"
+ },
+ {
+  "id": "k100",
+  "kind": "p",
+  "sk": "pred {0} h"
+ },
+ {
+  "id": "k101",
+  "kind": "p",
+  "sk": "pred {0} min"
+ },
+ {
+  "id": "k102",
+  "kind": "p",
+  "sk": "Pridaj si ma v Raritio. Friend kód: {0}"
+ },
+ {
+  "id": "k103",
+  "kind": "p",
+  "sk": "Pridaj si môj balík „{0}“ v Raritio."
+ },
+ {
+  "id": "k104",
+  "kind": "p",
+  "sk": "Pridať {0} ks"
+ },
+ {
+  "id": "k105",
+  "kind": "p",
+  "sk": "Príliš veľa pokusov. Skús znova o {0} s."
+ },
+ {
+  "id": "k106",
+  "kind": "p",
+  "sk": "Raritio - {0}"
+ },
+ {
+  "id": "k107",
+  "kind": "p",
+  "sk": "Raritio – CSV export balíka {0}"
+ },
+ {
+  "id": "k108",
+  "kind": "p",
+  "sk": "Raritio – PDF export balíka {0}"
+ },
+ {
+  "id": "k109",
+  "kind": "p",
+  "sk": "Raritio – {0}"
+ },
+ {
+  "id": "k110",
+  "kind": "p",
+  "sk": "raritio-{0}-{1}.{2}"
+ },
+ {
+  "id": "k111",
+  "kind": "p",
+  "sk": "Rozpoznávanie zlyhalo: {0}"
+ },
+ {
+  "id": "k112",
+  "kind": "p",
+  "sk": "Sideboard má iba {0} z {1} kariet (v zbierke nie je dosť ďalších vhodných kariet)."
+ },
+ {
+  "id": "k113",
+  "kind": "p",
+  "sk": "Sťahujem Raritio {0}"
+ },
+ {
+  "id": "k114",
+  "kind": "p",
+  "sk": "Typ {5}"
+ },
+ {
+  "id": "k115",
+  "kind": "p",
+  "sk": "Upozornenia ({0} neprečítané)"
+ },
+ {
+  "id": "k116",
+  "kind": "p",
+  "sk": "V zbierke chýba {0} vhodných kúziel pre tento deck (nájdených {1} z {2})."
+ },
+ {
+  "id": "k117",
+  "kind": "p",
+  "sk": "V zbierke nie je Základný Pokémon typu {0} pre tento deck."
+ },
+ {
+  "id": "k118",
+  "kind": "p",
+  "sk": "Virtuálne základné energie: {0} ks — označené fialovým odznakom „Virtuálna“ a nerátajú sa do hodnoty decku."
+ },
+ {
+  "id": "k119",
+  "kind": "p",
+  "sk": "Výber sa nepodarilo uložiť: {0}"
+ },
+ {
+  "id": "k120",
+  "kind": "p",
+  "sk": "Ximilar sa nepodarilo kontaktovať: {0}"
+ },
+ {
+  "id": "k121",
+  "kind": "p",
+  "sk": "Ximilar vrátil chybu {0}. {1}"
+ },
+ {
+  "id": "k122",
+  "kind": "p",
+  "sk": "Zablokovať {0}?"
+ },
+ {
+  "id": "k123",
+  "kind": "p",
+  "sk": "Zdieľa {0}"
+ },
+ {
+  "id": "k124",
+  "kind": "p",
+  "sk": "Zdieľanie sa nepodarilo zrušiť: {0}"
+ },
+ {
+  "id": "k125",
+  "kind": "p",
+  "sk": "Zistené: {0} GB RAM{1}."
+ },
+ {
+  "id": "k126",
+  "kind": "p",
+  "sk": "Zmazať deck „{0}“? Karty v zbierke zostanú."
+ },
+ {
+  "id": "k127",
+  "kind": "p",
+  "sk": "{0} % zbierky"
+ },
+ {
+  "id": "k128",
+  "kind": "p",
+  "sk": "{0} (kópia)"
+ },
+ {
+  "id": "k129",
+  "kind": "p",
+  "sk": "{0} a {1} {2} lajkli tvoju kartu {3}"
+ },
+ {
+  "id": "k130",
+  "kind": "p",
+  "sk": "{0} kariet · {1}"
+ },
+ {
+  "id": "k131",
+  "kind": "p",
+  "sk": "{0} kariet · {1} u20ac{2}"
+ },
+ {
+  "id": "k132",
+  "kind": "p",
+  "sk": "{0} ks • {1} záznamov • spolu {2}{3}"
+ },
+ {
+  "id": "k133",
+  "kind": "p",
+  "sk": "{0} mil. €"
+ },
+ {
+  "id": "k134",
+  "kind": "p",
+  "sk": "{0} má záujem o kartu {1}"
+ },
+ {
+  "id": "k135",
+  "kind": "p",
+  "sk": "{0} nemusí byť vhodná"
+ },
+ {
+  "id": "k136",
+  "kind": "p",
+  "sk": "{0} nových záujmov"
+ },
+ {
+  "id": "k137",
+  "kind": "p",
+  "sk": "{0} odmietol tvoj záujem o kartu {1}"
+ },
+ {
+  "id": "k138",
+  "kind": "p",
+  "sk": "{0} odpísal k záujmu o kartu {1}"
+ },
+ {
+  "id": "k139",
+  "kind": "p",
+  "sk": "{0} prijal tvoj záujem o kartu {1}"
+ },
+ {
+  "id": "k140",
+  "kind": "p",
+  "sk": "{0} prijal tvoje pozvanie medzi kamošov"
+ },
+ {
+  "id": "k141",
+  "kind": "p",
+  "sk": "{0} si ťa chce pridať medzi kamošov"
+ },
+ {
+  "id": "k142",
+  "kind": "p",
+  "sk": "{0} tis. €"
+ },
+ {
+  "id": "k143",
+  "kind": "p",
+  "sk": "{0} vybraní"
+ },
+ {
+  "id": "k144",
+  "kind": "p",
+  "sk": "{0} vyzerá dobre"
+ },
+ {
+  "id": "k145",
+  "kind": "p",
+  "sk": "{0} záujmov"
+ },
+ {
+  "id": "k146",
+  "kind": "p",
+  "sk": "{0} {1} záujem."
+ },
+ {
+  "id": "k147",
+  "kind": "p",
+  "sk": "{0} {1} · chce si ťa pridať"
+ },
+ {
+  "id": "k148",
+  "kind": "p",
+  "sk": "{0} · kód {1}"
+ },
+ {
+  "id": "k149",
+  "kind": "p",
+  "sk": "{0} · nová udalosť"
+ },
+ {
+  "id": "k150",
+  "kind": "p",
+  "sk": "{0} · {1} kariet · {2}"
+ },
+ {
+  "id": "k151",
+  "kind": "p",
+  "sk": "{0}/photo/{1}"
+ },
+ {
+  "id": "k152",
+  "kind": "p",
+  "sk": "{1} ({2} ks)"
+ },
+ {
+  "id": "k153",
+  "kind": "p",
+  "sk": "{2}/{3} kariet · {4}"
+ },
+ {
+  "id": "k154",
+  "kind": "p",
+  "sk": "{8}/{9} kariet"
+ },
+ {
+  "id": "k155",
+  "kind": "p",
+  "sk": "Účet zo zálohy „{0}“{1} bol prevzatý a dáta s Ximilar tokenom sú obnovené. Ak appku používaš aj na starom telefóne, prestaň ho používať — prihlásenie sa presunulo sem."
+ },
+ {
+  "id": "k156",
+  "kind": "p",
+  "sk": "Žiadosť pre {0} je odoslaná."
+ },
+ {
+  "id": "k157",
+  "kind": "p",
+  "sk": "„{0}“ (kód {1})"
+ },
+ {
+  "id": "k158",
+  "kind": "p",
+  "sk": "• {0} ks"
+ },
+ {
+  "id": "k159",
+  "kind": "p",
+  "sk": "→ Balík: {0}"
+ }
+]

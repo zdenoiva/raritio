@@ -1,0 +1,807 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "+ Zostaviť deck"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "1 ks"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "100 kariet vrátane commandera, každá karta iba raz (základné landy výnimka). 37 landov."
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "1st Edition"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "1st edition"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "60 alebo 100 kariet, farby, landy, mana curve."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "60 kariet, max. 4 kópie, typy, tréneri a základné energie."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "60-kartový deck pre hru s kamošmi. Max. 4 kópie karty (základné energie bez limitu), aspoň 1 Základný Pokémon."
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": ":sb"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "a.value - b.value"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Abecedne"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Accept"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Aggro"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Agregované čísla, bez osobných údajov."
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "AI hodnotí kartu"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "AI odhad"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "AI ohodnotenie kariet"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "aj voľbu ochrany aplikácie. Ukladá sa do"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Ak appku ešte nemá, po naskenovaní sa mu otvorí stránka s tlačidlom na stiahnutie. Potom zadá kód v Zdieľané → Pridať kód."
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Akcie pre aktuálny deck."
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Ako na to"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Ako ťa majú vidieť kamoši"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Aktualizovať ceny"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Aktualizácia je príliš veľká."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Aktualizácie"
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Aktualizácie sa nepodarilo skontrolovať."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Aktualizáciu sa nepodarilo stiahnuť"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Aktuálny"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Android ešte vyžiada potvrdenie inštalácie. Ak je to potrebné, povoľ Rariťiu inštaláciu neznámych aplikácií."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Anglicky, japonsky aj čínsky. Skener rozpozná jazyk automaticky."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Angličtina"
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "APK nemá podpis Raritio."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "APK sa sťahuje z GitHub Releases a pred inštaláciou sa overí SHA256."
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Aplikácia je bezplatná a bez reklám."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Argentína"
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Artifacts & Enchantments"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Austrália"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Auto"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Automaticky sme odhadli výkon vášho telefónu."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Automatická denná záloha"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Automatický strojový preklad (Google Translate)."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Autor"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "aw * bz + ax * by - ay * bx + az * bw"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Bad state:"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Balík"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Balík je prázdny"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Balík je prázdny."
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Balík je príliš veľký na poslanie (skús ho rozdeliť)."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Balík sa nenašiel alebo už bol prevzatý."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Balík sa nepodarilo načítať."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Balík sa nepodarilo poslať kamošom."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Balík sa nepodarilo prevziať."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Balík sa uloží medzi tvoje balíky ako vlastný. Môžeš ho premenovať, triediť aj upravovať."
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Balík už nie je dostupný."
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Balíky a decky"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Balíky od kamošov"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Balíky, ktoré zdieľaš"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Basic"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Basic Land"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Bez detailov"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Bez limitu"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "bez názvu"
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Bez obrázka"
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Bez PINu"
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Bez PINu sa automatické zálohy nespúšťajú. PIN môžeš nastaviť neskôr v Nastaveniach → Záloha a obnova."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Bez PINu sa automatické zálohy nezapnú a záloha sa nedá vytvoriť. PIN si môžeš nastaviť aj neskôr v Nastaveniach."
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Bez správy"
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Bez typu"
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Bezfarebná"
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Bezfarebný"
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Biela"
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Blesk"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Bojová"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Bojová energia"
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Bojový"
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Brazília"
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Bridge neaktívny."
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Bridge nie je dostupný."
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Cardmarket trend"
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Casual 60"
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "celá zbierka"
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Cena"
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Cena neznáma"
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Cena nie je dostupná"
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Cena ↑"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Cena ↓"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Ceny a história"
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Ceny sa nepodarilo aktualizovať"
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Chorvátsko"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Chýba kód balíka."
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Chýba kód zdieľania."
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Chýba prihlásenie do Raritio účtu."
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Chýba prihlásenie. Skontroluj pripojenie k internetu."
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Chýba ti krajina"
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Chýba Ximilar API token."
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Chýba Ximilar API token. Vlož ho v Nastaveniach v časti AI ohodnotenie."
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Chýbajúce Plains / Island / Swamp / Mountain / Forest doplní ako virtuálne — viditeľne označené „Virtuálna“."
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Chýbajúce základné energie doplní ako virtuálne — viditeľne označené „Virtuálna“ a nerátajú sa do hodnoty decku."
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Colorless"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Commander"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Commander 100"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Commander decku"
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Control"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Cosmos"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Counter"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Cracked Ice"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Creature"
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Creatures"
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Creatures, GAME FREAK ani Wizards of the Coast. Názvy a obrázky kariet patria ich vlastníkom."
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "CSV export balíka z Raritia."
+ },
+ {
+  "id": "k111",
+  "kind": "e",
+  "sk": "CSV je pripravené na zdieľanie."
+ },
+ {
+  "id": "k112",
+  "kind": "e",
+  "sk": "CSV sa nepodarilo exportovať."
+ },
+ {
+  "id": "k113",
+  "kind": "e",
+  "sk": "Darkness"
+ },
+ {
+  "id": "k114",
+  "kind": "e",
+  "sk": "Dať like"
+ },
+ {
+  "id": "k115",
+  "kind": "e",
+  "sk": "Deck sa nepodarilo zostaviť."
+ },
+ {
+  "id": "k116",
+  "kind": "e",
+  "sk": "Deck sa nepodarilo zostaviť:"
+ },
+ {
+  "id": "k117",
+  "kind": "e",
+  "sk": "Decky na hranie"
+ },
+ {
+  "id": "k118",
+  "kind": "e",
+  "sk": "Denná záloha je vypnutá. Môžeš ju zapnúť v Nastaveniach."
+ },
+ {
+  "id": "k119",
+  "kind": "e",
+  "sk": "Denná záloha je zapnutá. Zálohy sa ukladajú do Downloads/Raritio, maximálne 5."
+ },
+ {
+  "id": "k120",
+  "kind": "e",
+  "sk": "Detail kariet nie je dostupný."
+ },
+ {
+  "id": "k121",
+  "kind": "e",
+  "sk": "Detail karty"
+ },
+ {
+  "id": "k122",
+  "kind": "e",
+  "sk": "Detaily karty"
+ },
+ {
+  "id": "k123",
+  "kind": "e",
+  "sk": "Dobratie"
+ },
+ {
+  "id": "k124",
+  "kind": "e",
+  "sk": "Doplnený 1 virtuálny základný land (označený „Virtuálna“)."
+ },
+ {
+  "id": "k125",
+  "kind": "e",
+  "sk": "Doplniť"
+ },
+ {
+  "id": "k126",
+  "kind": "e",
+  "sk": "Doplniť virtuálne základné energie"
+ },
+ {
+  "id": "k127",
+  "kind": "e",
+  "sk": "Doplniť virtuálne základné landy"
+ },
+ {
+  "id": "k128",
+  "kind": "e",
+  "sk": "Doplň ceny podľa Grade, keď bežná cena chýba."
+ },
+ {
+  "id": "k129",
+  "kind": "e",
+  "sk": "Doplň krajinu, aby ťa kamoši našli medzi hráčmi. Viditeľnosť pre hráčov môžeš vypnúť v profile."
+ },
+ {
+  "id": "k130",
+  "kind": "e",
+  "sk": "Downloads/Raritio"
+ },
+ {
+  "id": "k131",
+  "kind": "e",
+  "sk": "Dragon"
+ },
+ {
+  "id": "k132",
+  "kind": "e",
+  "sk": "Draw"
+ },
+ {
+  "id": "k133",
+  "kind": "e",
+  "sk": "Dračia"
+ },
+ {
+  "id": "k134",
+  "kind": "e",
+  "sk": "Dračí"
+ },
+ {
+  "id": "k135",
+  "kind": "e",
+  "sk": "dropdowns as an OS dialog (white"
+ },
+ {
+  "id": "k136",
+  "kind": "e",
+  "sk": "Duplikovať deck"
+ },
+ {
+  "id": "k137",
+  "kind": "e",
+  "sk": "Dánsko"
+ },
+ {
+  "id": "k138",
+  "kind": "e",
+  "sk": "Edícia"
+ },
+ {
+  "id": "k139",
+  "kind": "e",
+  "sk": "Edícia (set)"
+ },
+ {
+  "id": "k140",
+  "kind": "e",
+  "sk": "Edícia a číslo karty."
+ },
+ {
+  "id": "k141",
+  "kind": "e",
+  "sk": "Efekt drahých kariet"
+ },
+ {
+  "id": "k142",
+  "kind": "e",
+  "sk": "Efekty hier"
+ },
+ {
+  "id": "k143",
+  "kind": "e",
+  "sk": "Elektrická"
+ },
+ {
+  "id": "k144",
+  "kind": "e",
+  "sk": "Elektrická energia"
+ },
+ {
+  "id": "k145",
+  "kind": "e",
+  "sk": "Elektrický"
+ },
+ {
+  "id": "k146",
+  "kind": "e",
+  "sk": "Energie"
+ },
+ {
+  "id": "k147",
+  "kind": "e",
+  "sk": "Energy"
+ },
+ {
+  "id": "k148",
+  "kind": "e",
+  "sk": "Engine"
+ },
+ {
+  "id": "k149",
+  "kind": "e",
+  "sk": "Etched"
+ },
+ {
+  "id": "k150",
+  "kind": "e",
+  "sk": "evolučný"
+ },
+ {
+  "id": "k151",
+  "kind": "e",
+  "sk": "Evolučný"
+ },
+ {
+  "id": "k152",
+  "kind": "e",
+  "sk": "Evolúcia"
+ },
+ {
+  "id": "k153",
+  "kind": "e",
+  "sk": "Externé odkazy sa otvárajú iba cez zabezpečené HTTPS."
+ },
+ {
+  "id": "k154",
+  "kind": "e",
+  "sk": "Ešte nastav Ximilar"
+ },
+ {
+  "id": "k155",
+  "kind": "e",
+  "sk": "Fairy"
+ },
+ {
+  "id": "k156",
+  "kind": "e",
+  "sk": "Farba / typ / kategória"
+ },
+ {
+  "id": "k157",
+  "kind": "e",
+  "sk": "Farba rámčeka karty podľa jej rarity."
+ },
+ {
+  "id": "k158",
+  "kind": "e",
+  "sk": "Farby rarity"
+ },
+ {
+  "id": "k159",
+  "kind": "e",
+  "sk": "Farebný rám karty podľa jej rarity."
+ },
+ {
+  "id": "k160",
+  "kind": "e",
+  "sk": "Fighting"
+ },
+ {
+  "id": "k161",
+  "kind": "e",
+  "sk": "Filter"
+ }
+]

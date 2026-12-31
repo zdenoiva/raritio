@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -397,8 +397,8 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
                     focusedBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: palette.accent),
                     ),
-                    labelText: 'Prezývka',
-                    hintText: 'Ako ťa majú vidieť kamoši',
+                    labelText: tr('Prezývka'),
+                    hintText: tr('Ako ťa majú vidieť kamoši'),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -407,7 +407,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
                   initialValue: countryCode,
                   dropdownColor: palette.surface,
                   decoration: InputDecoration(
-                    labelText: 'Krajina',
+                    labelText: tr('Krajina'),
                     labelStyle: TextStyle(color: palette.muted),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: palette.border),
@@ -616,9 +616,9 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Friend kód',
-            hintText: 'napr. AB3K9Q',
+          decoration: InputDecoration(
+            labelText: tr('Friend kód'),
+            hintText: tr('napr. AB3K9Q'),
           ),
         ),
         actions: [
@@ -659,9 +659,9 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Kód zdieľania',
-            hintText: 'Vlož kód z QR alebo správy',
+          decoration: InputDecoration(
+            labelText: tr('Kód zdieľania'),
+            hintText: tr('Vlož kód z QR alebo správy'),
           ),
         ),
         actions: [
@@ -1011,7 +1011,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
             actions: [
               IconButton(
                 onPressed: _openNotifications,
-                tooltip: 'Upozornenia',
+                tooltip: tr('Upozornenia'),
                 icon: Badge(
                   isLabelVisible: _unreadNotifications > 0,
                   backgroundColor: const Color(0xFFEF4444),
@@ -1021,7 +1021,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
               ),
               IconButton(
                 onPressed: _openInterestsScreen,
-                tooltip: 'Zájmy o karty',
+                tooltip: tr('Zájmy o karty'),
                 icon: Badge(
                   isLabelVisible: _openInterests > 0,
                   backgroundColor: palette.accent,
@@ -1031,7 +1031,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
               ),
               IconButton(
                 onPressed: () => _load(),
-                tooltip: 'Obnoviť',
+                tooltip: tr('Obnoviť'),
                 icon: Icon(Icons.refresh_rounded),
               ),
             ],
@@ -1044,11 +1044,11 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
-              tabs: const [
-                Tab(text: 'Balíky'),
-                Tab(text: 'Moje'),
-                Tab(text: 'Kamoši'),
-                Tab(text: 'Hráči'),
+              tabs: [
+                Tab(text: tr('Balíky')),
+                Tab(text: tr('Moje')),
+                Tab(text: tr('Kamoši')),
+                Tab(text: tr('Hráči')),
               ],
             ),
           ),
@@ -1112,7 +1112,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
               ),
               IconButton(
                 onPressed: _openQr,
-                tooltip: 'Skenovať QR',
+                tooltip: tr('Skenovať QR'),
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
                   Icons.qr_code_scanner_rounded,
@@ -1185,7 +1185,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
                 summary: summary,
                 onTap: () => _openSharedBinder(summary),
                 trailing: IconButton(
-                  tooltip: 'Zrušiť zdieľanie',
+                  tooltip: tr('Zrušiť zdieľanie'),
                   onPressed: () => _stopSharing(summary),
                   icon: Icon(Icons.link_off_rounded, color: Color(0xFFFCA5A5)),
                 ),
@@ -1227,7 +1227,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
               ),
               IconButton(
                 onPressed: _openQr,
-                tooltip: 'Skenovať QR',
+                tooltip: tr('Skenovať QR'),
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
                   Icons.qr_code_scanner_rounded,
@@ -1280,7 +1280,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
                     style: TextStyle(color: palette.muted),
                   ),
                   trailing: IconButton(
-                    tooltip: 'Odobrať kamoša',
+                    tooltip: tr('Odobrať kamoša'),
                     onPressed: () => _removeFriend(friend),
                     icon: Icon(
                       Icons.person_remove_outlined,
@@ -1353,7 +1353,7 @@ class _SharedBindersScreenState extends State<SharedBindersScreen>
               }
             },
             decoration: InputDecoration(
-              hintText: 'Prezývka alebo friend kód',
+              hintText: tr('Prezývka alebo friend kód'),
               hintStyle: TextStyle(color: palette.muted),
               prefixIcon: Icon(Icons.search_rounded, color: palette.muted),
               suffixIcon: query.isEmpty
@@ -1612,12 +1612,12 @@ class _RequestTile extends StatelessWidget {
           children: [
             IconButton(
               onPressed: onAccept,
-              tooltip: 'Prijať',
+              tooltip: tr('Prijať'),
               icon: Icon(Icons.check_circle_rounded, color: palette.success),
             ),
             IconButton(
               onPressed: onDecline,
-              tooltip: 'Odmietnuť',
+              tooltip: tr('Odmietnuť'),
               icon: Icon(Icons.cancel_outlined, color: Color(0xFFFCA5A5)),
             ),
           ],
@@ -1894,12 +1894,12 @@ class _ProfileCard extends StatelessWidget {
           ),
           IconButton(
             onPressed: onQr,
-            tooltip: 'Môj QR kód',
+            tooltip: tr('Môj QR kód'),
             icon: Icon(Icons.qr_code_2_rounded, color: palette.accent),
           ),
           IconButton(
             onPressed: onEdit,
-            tooltip: 'Upraviť profil',
+            tooltip: tr('Upraviť profil'),
             icon: Icon(Icons.edit_outlined, color: palette.accent),
           ),
         ],

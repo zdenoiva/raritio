@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -1283,7 +1283,7 @@ class _CameraScreenState extends State<CameraScreen>
               )
             : _controller == null || !_controller!.value.isInitialized
             ? _CameraMessage(
-                message: 'Spúšťam kameru...',
+                message: tr('Spúšťam kameru...'),
                 loading: true,
                 onClose: () => Navigator.pop(context),
               )
@@ -1339,7 +1339,7 @@ class _CameraScreenState extends State<CameraScreen>
                   _RoundIconButton(
                     icon: Icons.close_rounded,
                     onTap: () => Navigator.pop(context),
-                    tooltip: 'Zavrieť',
+                    tooltip: tr('Zavrieť'),
                   ),
                   Expanded(
                     child: Center(
@@ -1355,7 +1355,7 @@ class _CameraScreenState extends State<CameraScreen>
                         ? Icons.flashlight_on_rounded
                         : Icons.flashlight_off_rounded,
                     onTap: _toggleTorch,
-                    tooltip: 'Blesk',
+                    tooltip: tr('Blesk'),
                     active: _torchOn,
                   ),
                 ],
@@ -1517,7 +1517,7 @@ class _CameraScreenState extends State<CameraScreen>
               _BottomCircleButton(
                 icon: Icons.photo_library_outlined,
                 onTap: _pickGallery,
-                tooltip: 'Vybrať z galérie',
+                tooltip: tr('Vybrať z galérie'),
               ),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -1560,7 +1560,7 @@ class _CameraScreenState extends State<CameraScreen>
               _BottomCircleButton(
                 icon: Icons.tune_rounded,
                 onTap: _showSettings,
-                tooltip: 'Nastavenia skenera',
+                tooltip: tr('Nastavenia skenera'),
               ),
             ],
           ),
@@ -1628,7 +1628,7 @@ class _CameraScreenState extends State<CameraScreen>
                         Icons.close_rounded,
                         color: Colors.white70,
                       ),
-                      tooltip: 'Zavrieť návrh',
+                      tooltip: tr('Zavrieť návrh'),
                     ),
                   ],
                 ),
@@ -1852,7 +1852,7 @@ class _CameraScreenState extends State<CameraScreen>
                           children: [
                             _QuantityButton(
                               icon: Icons.remove_rounded,
-                              tooltip: 'Menej kusov',
+                              tooltip: tr('Menej kusov'),
                               onTap: _addQuantity > 1 && !_adding
                                   ? () => setState(
                                       () => _addQuantity = math.max(
@@ -1876,7 +1876,7 @@ class _CameraScreenState extends State<CameraScreen>
                             ),
                             _QuantityButton(
                               icon: Icons.add_rounded,
-                              tooltip: 'Viac kusov',
+                              tooltip: tr('Viac kusov'),
                               onTap: !_adding && _addQuantity < 99
                                   ? () => setState(
                                       () => _addQuantity = math.min(
@@ -2104,7 +2104,7 @@ class _CameraScreenState extends State<CameraScreen>
     }
 
     return PopupMenuButton<String>(
-      tooltip: 'Vybrať vizuál karty',
+      tooltip: tr('Vybrať vizuál karty'),
       onSelected: (id) {
         final style = styles.firstWhere((item) => item.id == id);
         _selectStyle(style);
@@ -2260,7 +2260,7 @@ class _QuantityButton extends StatelessWidget {
     return IconButton(
       onPressed: onTap,
       icon: Icon(icon, size: 20),
-      tooltip: tooltip,
+      tooltip: tr(tooltip),
       color: Colors.white,
       disabledColor: Colors.white24,
       padding: EdgeInsets.zero,
@@ -2396,7 +2396,7 @@ class _BottomCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: tooltip,
+      message: tr(tooltip),
       child: Material(
         color: const Color(0xAA000000),
         shape: const CircleBorder(),
@@ -2430,7 +2430,7 @@ class _RoundIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: tooltip,
+      message: tr(tooltip),
       child: Material(
         color: active ? const Color(0xCC3B82F6) : const Color(0x99000000),
         shape: const CircleBorder(),
@@ -2964,7 +2964,7 @@ class _CameraMessage extends StatelessWidget {
             child: _RoundIconButton(
               icon: Icons.close_rounded,
               onTap: onClose,
-              tooltip: 'Zavrieť',
+              tooltip: tr('Zavrieť'),
             ),
           ),
         ],

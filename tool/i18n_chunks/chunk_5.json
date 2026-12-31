@@ -1,0 +1,807 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "V zbierke nie sú vhodné Pokémoni pre tento deck."
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "V zbierke nie sú žiadne MTG karty (alebo ich vyradil limit ceny)."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "V zbierke nie sú žiadne MTG karty. Naskenuj alebo pridaj MTG karty do balíkov."
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "V zbierke nie sú žiadne Pokémon karty (alebo ich vyradil limit ceny)."
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "V zbierke nie sú žiadne Pokémon karty. Naskenuj alebo pridaj Pokémon karty do balíkov."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "V zdieľanom balíku kamoša klikni na handshake pri karte, o ktorú máš záujem."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Verzia"
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Veľká Británia"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Viac kusov"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Virtual"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Virtuálna"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Virtuálna karta – fyzicky ju nevlastníš"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Virtuálna základná krajina"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "VIRTUÁLNA ZÁKLADNÁ KRAJINA"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Virtuálna základná krajina — slúži ako náhrada za chýbajúcu kartu v tvojej zbierke."
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Vlastné"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Vlastné nastavenie"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Vlož kód z QR alebo správy"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Vlož token z Ximilar App"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Vodná"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Vodná energia"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Vodný"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Vyber iba prevedenie, ktoré pre túto kartu existuje."
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Vyber si výkonnostný profil. Zmena platí hneď a zostane aj po ďalšom spustení."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Vyber, ako sa majú karty v balíku zobraziť."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Vyberie štýl podľa tvojej zbierky."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Vybrané: 0"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Vybrať balík alebo deck"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Vybrať deck"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Vybrať fotku karty"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Vybrať môžeš najviac 3 farby."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Vybrať vizuál karty"
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Vybrať z galérie"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Vybrať zálohu Raritio"
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Vymazať filtre"
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Vymazať hľadanie"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Vymazať text"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Vymazať číslicu"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Vymažú sa tvoje zdieľané balíky, lajky, kamarátske vzťahy a účet. Lokálne balíky v tomto zariadení zostanú. Táto akcia sa nedá vrátiť."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Vyplň celý rám karty a vyhni sa odleskom."
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "vypnutá"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Vypnúť ochranu aplikácie"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Vytiahnutie"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Vytiahnutie súperových Pokémonov, narušenie ruky a energie, obrana."
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Vytvoriť nový balík"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Vytvorí kópiu, ktorú môžeš upraviť."
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "vyvážený"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Vyvážený – menej animácií"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Vyčistiť stiahnuté obrázky"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Vyžaduje PIN. Raz denne uloží úplnú zálohu bez výberu miesta."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Vzhľad"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Vzhľad kariet"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Vzhľad kariet, ceny a záloha."
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Vílí"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Vílí energia"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Výber kariet"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Výkon"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "výsledkov"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "výsledky"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Výsledky hľadania"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "výsledok"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "výsledok je iba odhad, nie oficiálna známka."
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Vývoj ceny karty"
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "včera"
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Všetko zmazať"
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Všetky hry"
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Všetky upozornenia sú prečítané."
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Wastes"
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Water"
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Wipe"
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Ximilar AI pre-grading · odhad, nie oficiálna známka"
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Ximilar API token"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Ximilar App → Settings → Token"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Ximilar Free dáva 1 000 kreditov/mesiac. Jedno hodnotenie prednej a zadnej strany stojí 100 kreditov, teda 10 hodnotení zdarma."
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Ximilar nemá dostatok kreditov. Free plán má 1 000 kreditov/mesiac a jedno hodnotenie stojí 100."
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Ximilar nevrátil ID hodnotenia."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Ximilar token nie je platný. Skontroluj ho v Nastaveniach."
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Ximilar token už nie je platný."
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Z kariet vo všetkých balíkoch tvojej zbierky."
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Z kariet vo všetkých balíkoch tvojej zbierky. Casual 60, bez sideboardu."
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Zablokovať"
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Zadaj 6-miestny PIN"
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Zadaj 6-miestny PIN."
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Zadaj alebo naskenuj kód balíka."
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Zadaj friend kód."
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Zadaj nový názov decku."
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Zadaj názov decku."
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Zadaj názov nového balíka."
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Zadaj PIN na odomknutie aplikácie."
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Zadaj PIN, ktorým bola záloha zašifrovaná."
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Zadaj prezývku."
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Zadané PINy sa nezhodujú."
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Zadná strana"
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "zapnutá (chránená PINom)"
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Zatiaľ bez likeov."
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Zatiaľ nemáš kamošov"
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Zatiaľ nemáš kamošov. Pridaj si ich v Zdieľané → Kamoši."
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Zatiaľ neodfotené"
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Zatiaľ nezdieľaš žiadny balík"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Zatiaľ nikto nemá záujem o tvoje karty"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Zatiaľ nikto neprejavil záujem o túto kartu."
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Zatiaľ nikto neprejavil záujem."
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Zatiaľ si neprejavil záujem o žiadnu kartu"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Zatiaľ ti nikto nezdieľal balík"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Zatiaľ tu nikto nie je"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Zatiaľ žiadne decky. Zostav prvý MTG alebo Pokémon deck zo zbierky."
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Zatiaľ žiadne správy. Napíš prvú."
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Zatiaľ žiadny deck"
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Zatiaľ žiadny like."
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Zaujímavosti"
+ },
+ {
+  "id": "k111",
+  "kind": "e",
+  "sk": "Zavrieť"
+ },
+ {
+  "id": "k112",
+  "kind": "e",
+  "sk": "Zavrieť návrh"
+ },
+ {
+  "id": "k113",
+  "kind": "e",
+  "sk": "Zbierka a nastavenia sú uložené v tomto zariadení a v PINom chránených zálohách. Zdieľané balíky"
+ },
+ {
+  "id": "k114",
+  "kind": "e",
+  "sk": "Zbierka alebo decky"
+ },
+ {
+  "id": "k115",
+  "kind": "e",
+  "sk": "Zdieľanie s kamošmi je uložené."
+ },
+ {
+  "id": "k116",
+  "kind": "e",
+  "sk": "Zdieľanie sa nenašlo."
+ },
+ {
+  "id": "k117",
+  "kind": "e",
+  "sk": "Zdieľané"
+ },
+ {
+  "id": "k118",
+  "kind": "e",
+  "sk": "Zdieľané balíky"
+ },
+ {
+  "id": "k119",
+  "kind": "e",
+  "sk": "Zdieľané ›"
+ },
+ {
+  "id": "k120",
+  "kind": "e",
+  "sk": "Zdieľať balík"
+ },
+ {
+  "id": "k121",
+  "kind": "e",
+  "sk": "Zdieľať cez Android"
+ },
+ {
+  "id": "k122",
+  "kind": "e",
+  "sk": "Zdieľať kamošom"
+ },
+ {
+  "id": "k123",
+  "kind": "e",
+  "sk": "Zdieľať pozvánku"
+ },
+ {
+  "id": "k124",
+  "kind": "e",
+  "sk": "Zdroj ceny"
+ },
+ {
+  "id": "k125",
+  "kind": "e",
+  "sk": "Zelená"
+ },
+ {
+  "id": "k126",
+  "kind": "e",
+  "sk": "Zmazať deck"
+ },
+ {
+  "id": "k127",
+  "kind": "e",
+  "sk": "Zmazať účet"
+ },
+ {
+  "id": "k128",
+  "kind": "e",
+  "sk": "Zmazať účet?"
+ },
+ {
+  "id": "k129",
+  "kind": "e",
+  "sk": "Zmeniť PIN"
+ },
+ {
+  "id": "k130",
+  "kind": "e",
+  "sk": "Zmeny sa kamošom prejavia pri ďalšom obnovení."
+ },
+ {
+  "id": "k131",
+  "kind": "e",
+  "sk": "Zmeň názov decku."
+ },
+ {
+  "id": "k132",
+  "kind": "e",
+  "sk": "Zmiešaný balík: Pokémon + MTG"
+ },
+ {
+  "id": "k133",
+  "kind": "e",
+  "sk": "Zmizne z vyhľadávania a odporúčaní. Zruší sa aj existujúce priateľstvo."
+ },
+ {
+  "id": "k134",
+  "kind": "e",
+  "sk": "Znova"
+ },
+ {
+  "id": "k135",
+  "kind": "e",
+  "sk": "Znížiť počet"
+ },
+ {
+  "id": "k136",
+  "kind": "e",
+  "sk": "Zobraziť hodnotenie"
+ },
+ {
+  "id": "k137",
+  "kind": "e",
+  "sk": "Zopakovať PIN"
+ },
+ {
+  "id": "k138",
+  "kind": "e",
+  "sk": "Zoradiť"
+ },
+ {
+  "id": "k139",
+  "kind": "e",
+  "sk": "Zoradiť karty"
+ },
+ {
+  "id": "k140",
+  "kind": "e",
+  "sk": "Zostav hrateľný MTG alebo Pokémon deck zo všetkých naskenovaných kariet v zbierke. Vyber hru, štýl a farby/typ — zvyšok navrhne algoritmus."
+ },
+ {
+  "id": "k141",
+  "kind": "e",
+  "sk": "Zostaviť MTG deck"
+ },
+ {
+  "id": "k142",
+  "kind": "e",
+  "sk": "Zostaviť nový deck"
+ },
+ {
+  "id": "k143",
+  "kind": "e",
+  "sk": "Zostaviť Pokémon deck"
+ },
+ {
+  "id": "k144",
+  "kind": "e",
+  "sk": "Zrušiť"
+ },
+ {
+  "id": "k145",
+  "kind": "e",
+  "sk": "Zrušiť zdieľanie"
+ },
+ {
+  "id": "k146",
+  "kind": "e",
+  "sk": "Zrušiť zdieľanie?"
+ },
+ {
+  "id": "k147",
+  "kind": "e",
+  "sk": "Zrýchlenie energie"
+ },
+ {
+  "id": "k148",
+  "kind": "e",
+  "sk": "Zvuky aplikácie"
+ },
+ {
+  "id": "k149",
+  "kind": "e",
+  "sk": "Zvyčajne to trvá 10–30 sekúnd. Môžeš počkať alebo appku nechať bežať na pozadí."
+ },
+ {
+  "id": "k150",
+  "kind": "e",
+  "sk": "Zvýšiť počet"
+ },
+ {
+  "id": "k151",
+  "kind": "e",
+  "sk": "Zájmy o karty"
+ },
+ {
+  "id": "k152",
+  "kind": "e",
+  "sk": "Základná energia"
+ },
+ {
+  "id": "k153",
+  "kind": "e",
+  "sk": "Záloha a obnova"
+ },
+ {
+  "id": "k154",
+  "kind": "e",
+  "sk": "Záloha je šifrovaná PINom a obsahuje balíky, nastavenia, účet, Ximilar token aj ochranu aplikácie."
+ },
+ {
+  "id": "k155",
+  "kind": "e",
+  "sk": "Záloha je šifrovaná PINom. PIN zatiaľ nie je nastavený, preto sa zálohy nedajú vytvárať ani automaticky spúšťať."
+ },
+ {
+  "id": "k156",
+  "kind": "e",
+  "sk": "Záloha nemá soľ."
+ },
+ {
+  "id": "k157",
+  "kind": "e",
+  "sk": "Záloha nie je chránená heslom."
+ },
+ {
+  "id": "k158",
+  "kind": "e",
+  "sk": "Záloha nie je chránená PINom."
+ },
+ {
+  "id": "k159",
+  "kind": "e",
+  "sk": "Záloha nie je viazaná na toto zariadenie."
+ },
+ {
+  "id": "k160",
+  "kind": "e",
+  "sk": "Záloha nie je šifrovaná app kľúčom."
+ },
+ {
+  "id": "k161",
+  "kind": "e",
+  "sk": "Záloha obsahuje všetky balíky, karty a vlastné fotky, decky, históriu, nastavenia, účet, Ximilar token"
+ }
+]

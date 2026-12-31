@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:raritio/screens/qr_scan_screen.dart';
@@ -272,8 +272,8 @@ class _ReceiveBinderScreenState extends State<ReceiveBinderScreen> {
                     letterSpacing: 2,
                   ),
                   decoration: InputDecoration(
-                    labelText: 'Kód balíka',
-                    hintText: 'napr. 7F3A9C2B8D10',
+                    labelText: tr('Kód balíka'),
+                    hintText: tr('napr. 7F3A9C2B8D10'),
                     filled: true,
                     fillColor: const Color(0xFF16161A),
                     border: OutlineInputBorder(

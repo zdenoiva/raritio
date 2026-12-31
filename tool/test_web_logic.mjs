@@ -218,4 +218,49 @@ test('card images go through the 500 MB loopback cache and custom photos stay lo
     assert.ok(network.includes('127.0.0.1') && network.includes('cleartextTrafficPermitted="true"'), 'loopback exception missing');
 });
 
+test('app and website are localized into English, German and Czech', () => {
+    const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    const i18n = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'i18n.js'), 'utf8');
+    const main = fs.readFileSync(path.join(root, 'lib', 'main.dart'), 'utf8');
+    assert.ok(html.indexOf('src="i18n_catalog.js"') > 0 && html.indexOf('src="i18n_catalog.js"') < html.indexOf('src="i18n.js"'));
+    assert.ok(html.indexOf('src="i18n.js"') < html.indexOf('src="app.js"'), 'i18n must load before app.js');
+    assert.ok(html.includes('id="language-select"'), 'language select missing');
+    for (const lang of ['sk', 'en', 'de', 'cs']) {
+        assert.ok(html.includes(`<option value="${lang}">`), `missing language option ${lang}`);
+    }
+    for (const marker of ['function setAppLanguage(', 'function setNativeLanguage(', 'function resolveDeviceLanguage(', 'const SUPPORTED_LANGUAGES']) {
+        assert.ok(js.includes(marker), `missing ${marker}`);
+    }
+    assert.ok(i18n.includes('window.RaritioI18n'), 'web i18n runtime missing');
+    assert.ok(i18n.includes('MutationObserver'), 'web i18n must follow DOM updates');
+    assert.ok(main.includes("message.startsWith('setAppLanguage:')"), 'native language bridge missing');
+    assert.ok(main.includes('resolveInitialLanguage('), 'startup language resolution missing');
+    assert.ok(main.includes('loadTranslations()'), 'translations not loaded at startup');
+    const catalogs = ['en', 'de', 'cs'].map((lang) =>
+        JSON.parse(fs.readFileSync(path.join(root, 'assets', 'i18n', `${lang}.json`), 'utf8')),
+    );
+    for (const catalog of catalogs) {
+        assert.ok(Object.keys(catalog).length > 950, 'catalog unexpectedly small');
+        assert.equal(catalog['Nastavenia'] !== undefined, true);
+        assert.equal(catalog['Uložiť'] !== undefined, true);
+    }
+    assert.equal(catalogs[0]['Uložiť'], 'Save');
+    assert.equal(catalogs[1]['Uložiť'], 'Speichern');
+    assert.equal(catalogs[2]['Uložiť'], 'Uložit');
+    const rootPage = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
+    assert.ok(rootPage.includes('class="lang-switch"'), 'root page language switch missing');
+    assert.ok(rootPage.includes('window.SITE_T'), 'root page SITE strings missing');
+    for (const lang of ['en', 'de', 'cs']) {
+        const pagePath = path.join(root, 'docs', lang, 'index.html');
+        assert.ok(fs.existsSync(pagePath), `docs/${lang}/index.html missing`);
+        const page = fs.readFileSync(pagePath, 'utf8');
+        assert.ok(page.includes(`<html lang="${lang}">`), `wrong html lang on ${lang}`);
+        assert.ok(page.includes('class="lang-switch"'), `language switch missing on ${lang}`);
+        assert.ok(page.includes('<script>window.SITE_T = '), `SITE_T missing on ${lang}`);
+        assert.ok(page.includes('src="../hero-binder.jpg"'), `relative hero path wrong on ${lang}`);
+        assert.ok(page.includes('href="../icon.png"'), `relative icon path wrong on ${lang}`);
+    }
+});
+
 console.log(`\n${passed} web logic checks passed.`);

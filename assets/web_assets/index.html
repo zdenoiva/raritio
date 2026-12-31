@@ -7091,6 +7091,22 @@
             </div>
 
             <div class="settings-section">
+                <div class="settings-section-title">Jazyk</div>
+                <label class="setting-row" style="display:block;">
+                    <span class="setting-copy">
+                        <strong>Jazyk aplikácie</strong>
+                        <small>Pri prvom spustení sa vyberie podľa jazyka telefónu. Podporované sú slovenčina, angličtina, nemčina a čeština.</small>
+                    </span>
+                    <select id="language-select" class="text-input" style="margin-top:8px;" onchange="setAppLanguage(this.value)">
+                        <option value="sk">Slovenčina</option>
+                        <option value="en">English</option>
+                        <option value="de">Deutsch</option>
+                        <option value="cs">Čeština</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="settings-section">
                 <div class="settings-section-title">Vzhľad kariet</div>
 
                 <label class="setting-row">
@@ -7318,7 +7334,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.0.10</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.1.0</span></p>
         </div>
     </div>
 
@@ -7626,6 +7642,8 @@
 
     <script src="changelog.js"></script>
     <script src="perf_logic.js"></script>
+    <script src="i18n_catalog.js"></script>
+    <script src="i18n.js"></script>
     <script src="deck_builder.js"></script>
     <script src="app.js"></script>
 </body>

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:raritio/screens/shared_card_detail_screen.dart';
@@ -458,7 +458,7 @@ class _InterestThreadScreenState extends State<InterestThreadScreen> {
               onSubmitted: (_) => _send(),
               style: TextStyle(color: palette.text, fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'Napíš krátku správu…',
+                hintText: tr('Napíš krátku správu…'),
                 hintStyle: TextStyle(color: palette.muted),
                 counterText: '',
                 isDense: true,

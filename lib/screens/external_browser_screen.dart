@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// External web pages are intentionally isolated from the main app WebView.

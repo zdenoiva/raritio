@@ -8,7 +8,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 
 ## Aktuálna verzia
 
-- **1.0.10**
+- **1.1.0**
 - Android package: `sk.zdenoiva.raritio`
 
 ## Funkcie
@@ -36,6 +36,7 @@ Raritio je osobná Android aplikácia na správu zbierky Pokémon a MTG kariet. 
 - AI pre-grading kariet cez Ximilar (predná + zadná strana)
 - Kontrola aktualizácií z GitHub Releases
 - Lokálna cache obrázkov kariet (limit 500 MB, LRU) a vlastné fotky kariet v internom úložišti; obrázky sa načítavajú cez lokálny server na `127.0.0.1` a fungujú aj offline
+- Jazyky: slovenčina, angličtina, nemčina a čeština (auto podľa telefónu, zmena v Nastaveniach → Jazyk); web má všetky štyri jazykové verzie
 
 ## Skenovanie kariet
 
@@ -75,6 +76,12 @@ Raritio používa anonymný Supabase účet. PINom chránená záloha obsahuje a
 - Staré zálohy (`app`, `device`, heslo) sa dajú iba obnoviť; nové zálohy sa vytvárajú vždy s PINom.
 - Po zmene PINu nové zálohy používajú nový PIN. Staršie zálohy vytvorené pred zmenou si vyžiadajú pôvodný PIN.
 - Ochrana aplikácie je predvolene vypnutá. Po zapnutí sa PIN vyžaduje pri studenom štarte a po návrate z pozadia po viac ako 60 sekundách. PIN sa nedá obnoviť; pri zabudnutí pomôže iba vymazanie dát appky.
+
+## Jazyky
+
+- Aplikácia a web hovoria po slovensky, anglicky, nemecky a česky. Pri prvom spustení sa jazyk vyberie podľa jazyka telefónu; nepodporovaný jazyk použije angličtinu. Zmena: **Nastavenia → Jazyk**.
+- Preklady appky sú v `assets/i18n/{en,de,cs}.json` (kľúč = slovenský text, hodnota reťazec alebo plurálový objekt `{one, few, other}`). Flutter ich používa cez `lib/l10n/app_language.dart` (`tr()`, `appLanguage`) a `lib/l10n/localized_material.dart` (náhrada `Text`, ktorá prekladá pri build-e). WebView dostáva vygenerovaný `assets/web_assets/i18n_catalog.js`; `assets/web_assets/i18n.js` prekladá DOM vrátane atribútov a sleduje nové uzly (MutationObserver).
+- Postup pri úprave textov: `python tool/i18n_extract.py` (nájde nové reťazce), preklady do `tool/i18n_out/`, ručné doplnky do `tool/i18n_overrides.json`, potom `python tool/i18n_build.py`. Web stránky: `python tool/site_i18n_extract.py`, preklady do `tool/site_i18n_out/`, `python tool/site_i18n_build.py` (vytvorí `docs/en|de|cs/index.html`).
 
 ## Obrázky kariet a cache
 

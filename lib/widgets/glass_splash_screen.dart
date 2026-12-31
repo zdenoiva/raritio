@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:raritio/l10n/localized_material.dart';
 
 const Color _splashBg = Color(0xFF080D16);
 
