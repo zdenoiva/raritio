@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#07080d">
   <title>Raritio – tvoja zbierka kariet, konečne prehľadne</title>
-  <meta name="description" content="Raritio je slovenská Android appka na skenovanie Pokémon a MTG kariet: ceny, vlastné balíky, zdieľanie s kamošmi a záujem o konkrétnu kartu. Zadarmo, bez reklám.">
+  <meta name="description" content="Raritio je slovenská Android appka na skenovanie Pokémon a MTG kariet: ceny a vývoj ceny, vlastné balíky, decky, zdieľanie s kamošmi, AI grading a PINom šifrované zálohy. Zadarmo, bez reklám.">
   <link rel="icon" href="icon.png">
   <style>
     :root {
@@ -84,7 +84,7 @@
     .invite .open { margin-left: auto; color: #93c5fd; font-weight: 700; text-decoration: none; white-space: nowrap; }
     .invite-note { margin: 8px 0 0; color: var(--muted); font-size: 0.76rem; }
 
-    .hero-visual { position: relative; justify-self: center; min-width: 0; width: min(100%, 360px); padding: 42px 0; }
+    .hero-visual { position: relative; justify-self: center; min-width: 0; width: min(100%, 420px); padding: 30px 0; }
     .hero-visual::before {
       content: "";
       position: absolute;
@@ -103,29 +103,33 @@
         radial-gradient(circle at 85% 92%, rgba(245, 214, 123, 0.2), transparent 58%);
       filter: blur(14px);
     }
-    .shot-wrap { position: relative; }
-    .shot {
-      position: relative;
-      z-index: 1;
-      padding: 1px;
-      border-radius: 25px;
-      background: linear-gradient(150deg, rgba(96, 165, 250, 0.75), rgba(139, 92, 246, 0.5) 45%, rgba(245, 214, 123, 0.7));
-      box-shadow: 0 34px 80px -30px rgba(0, 0, 0, 0.95);
-    }
-    .shot-inner { position: relative; border-radius: 24px; overflow: hidden; background: #07080d; }
-    .shot-inner img { display: block; width: 100%; max-width: 100%; height: auto; }
-    .shot-fade {
+    .hero-stage { position: relative; width: 100%; aspect-ratio: 420 / 610; }
+    .hero-card {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 64px;
-      background: linear-gradient(to bottom, transparent, #07080d);
-      pointer-events: none;
+      overflow: hidden;
+      padding: 2px;
+      border-radius: 24px;
+      background: linear-gradient(150deg, rgba(96, 165, 250, 0.9), rgba(139, 92, 246, 0.55) 45%, rgba(245, 214, 123, 0.82));
+      box-shadow: 0 32px 70px -26px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.05);
     }
+    .hero-card-inner { height: 100%; border-radius: 22px; overflow: hidden; background: #07080d; }
+    .hero-card img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 22px;
+      pointer-events: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+    .hero-card-main { left: 19%; top: 1%; width: 62%; height: 96%; transform: rotate(-1.5deg); z-index: 3; }
+    .hero-card-detail { left: -3%; top: 17%; width: 42%; height: 60%; transform: rotate(-10deg); z-index: 2; }
+    .hero-card-stats { right: -3%; top: 55%; width: 42%; height: 40%; transform: rotate(7deg); z-index: 4; }
+    .hero-card-detail img { object-position: center 22%; }
+    .hero-card-stats img { object-position: center; }
     .chip {
       position: absolute;
-      z-index: 2;
+      z-index: 9;
       display: flex;
       align-items: center;
       gap: 7px;
@@ -143,8 +147,8 @@
     }
     .chip svg { width: 14px; height: 14px; }
     .chip .ico { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 7px; background: rgba(99, 102, 241, 0.26); color: #c7d2fe; }
-    .chip-a { top: -38px; left: 0; }
-    .chip-b { bottom: -38px; right: 0; border-color: rgba(245, 214, 123, 0.38); }
+    .chip-a { top: -24px; left: 2px; }
+    .chip-b { bottom: -24px; right: 0; border-color: rgba(245, 214, 123, 0.38); }
     .chip-b .ico { background: rgba(245, 214, 123, 0.16); color: var(--gold); }
 
     section { padding: 46px 0; }
@@ -178,6 +182,11 @@
     details .answer strong { color: var(--text); }
     details .answer code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; word-break: break-all; color: #cbd5e1; }
 
+    .help-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 10px; }
+    .help-note { border: 1px solid rgba(245, 214, 123, 0.24); background: rgba(245, 214, 123, 0.06); border-radius: 12px; padding: 10px 12px; }
+    .help-note b { display: block; font-size: 0.78rem; color: var(--gold); margin-bottom: 3px; }
+    .help-note span { display: block; color: var(--muted); font-size: 0.76rem; line-height: 1.45; }
+
     footer { border-top: 1px solid var(--line); padding: 20px 0 28px; color: #7f8dab; font-size: 0.8rem; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
     footer a { color: #93a4cc; text-decoration: none; }
     footer a:hover { color: var(--text); }
@@ -185,14 +194,15 @@
 
     @media (max-width: 820px) {
       .hero { display: block; padding-top: 18px; }
-      .hero-visual { width: 100%; margin: 24px 0 14px; padding: 40px 0; }
+      .hero-visual { width: 100%; margin: 22px auto 16px; padding: 34px 0; }
       .hero-visual::before { inset: 0; }
       .shot-glow { inset: 10px -10px; }
       .chip { font-size: 0.66rem; padding: 6px 9px 6px 7px; }
-      .chip-a { left: 0; top: -38px; }
-      .chip-b { right: 0; bottom: -38px; }
+      .chip-a { left: 0; top: -24px; }
+      .chip-b { right: 0; bottom: -24px; }
       nav { display: none; }
       section { padding: 36px 0; }
+      .help-notes { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -212,7 +222,7 @@
     <div>
       <div class="eyebrow">Android · zadarmo · bez reklám</div>
       <h1>Tvoja zbierka.<br><span>Konečne prehľadne.</span></h1>
-      <p class="lede">Raritio naskenuje Pokémon a MTG karty, nájde ich cenu a nechá ťa zdieľať balíky s kamošmi — vrátane záujmu o konkrétnu kartu.</p>
+      <p class="lede">Raritio naskenuje Pokémon a MTG karty, nájde ich cenu, postaví ti deck a nechá ťa zdieľať balíky s kamošmi — vrátane záujmu o konkrétnu kartu.</p>
       <div class="cta">
         <a id="download" class="btn btn-primary" href="https://github.com/zdenoiva/raritio/releases/latest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -238,21 +248,30 @@
       </div>
     </div>
 
-    <!-- HERO VISUAL: reálny screenshot z appky -->
+    <!-- HERO VISUAL: tri reálne obrazovky z appky (balík, detaily karty, prehľad zbierky) -->
     <div class="hero-visual">
       <div class="shot-glow"></div>
-      <div class="shot-wrap">
-        <div class="shot">
-          <div class="shot-inner">
-            <img src="app-screenshot.jpg" alt="Raritio – balík s kartami a cenami" width="760" height="1076">
-            <div class="shot-fade"></div>
+      <div class="hero-stage">
+        <div class="hero-card hero-card-detail">
+          <div class="hero-card-inner">
+            <img src="hero-detail.jpg" alt="Detaily karty Gengar v Raritiu s cenou a vývojom ceny" width="660" height="1466">
+          </div>
+        </div>
+        <div class="hero-card hero-card-main">
+          <div class="hero-card-inner">
+            <img src="hero-binder.jpg" alt="Balík Pokémonky v Raritiu s kartami Charizard ex, Gengar, Mew ex a Pikachu" width="660" height="1466">
+          </div>
+        </div>
+        <div class="hero-card hero-card-stats">
+          <div class="hero-card-inner">
+            <img src="hero-overview.jpg" alt="Prehľad zbierky v Raritiu – počet kariet, hodnota a graf vývoja" width="660" height="913">
           </div>
         </div>
         <div class="chip chip-a">
           <span class="ico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15V9m4 6V7m4 8v-4"/></svg>
           </span>
-          Ceny z Cardmarket
+          Ceny z 3 zdrojov
         </div>
         <div class="chip chip-b">
           <span class="ico">
@@ -271,22 +290,37 @@
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg></div>
         <h3>Skenovanie karty</h3>
-        <p>Namier kameru na kartu, Raritio prečíta názov, edíciu aj číslo a nájde správny záznam.</p>
+        <p>Namier kameru na kartu. Raritio prečíta názov, edíciu aj číslo, oreže kartu a nájde správny záznam — aj Tera ex alebo Reverse Holo.</p>
       </div>
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15V9m4 6V7m4 8v-4"/></svg></div>
-        <h3>Ceny z troch zdrojov</h3>
-        <p>Cardmarket, PriceCharting a TCGPlayer. Cena sedí s prevedením aj s holo variantom.</p>
+        <h3>Ceny z 3 zdrojov</h3>
+        <p>TCGdex (Cardmarket a TCGPlayer), Scryfall pre MTG a voliteľne PriceCharting. Ceny sa samy aktualizujú na pozadí najviac raz za 3 dni.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16"/><path d="M7 15l4-4 3 2 4-6"/></svg></div>
+        <h3>Vývoj ceny</h3>
+        <p>Graf histórie ceny od Cardmarketu ukáže, či karta rastie alebo klesá. Manuálnu aktualizáciu spustíš v Nastaveniach → Ceny a história.</p>
       </div>
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="16" rx="2"/><rect x="13" y="4" width="7" height="16" rx="2"/></svg></div>
         <h3>Vlastné balíky</h3>
-        <p>Zbierku si rozdelíš podľa edícií alebo projektov a vidíš hodnotu každého balíka.</p>
+        <p>Zbierku si rozdelíš podľa edícií alebo projektov a vidíš hodnotu každého balíka. Aj veľké balíky sa načítavajú po častiach, takže appka nezatuhne.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="14" rx="2"/><path d="M4 8v10a2 2 0 0 0 2 2h9"/><path d="M10 9h4M10 12h4"/></svg></div>
+        <h3>Decky na hranie</h3>
+        <p>Deck builder z tvojej zbierky: Casual 60 aj Commander 100 pre MTG, Pokémon decky s energetikou — s krivkou, rolami a hodnotou.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+        <h3>AI grading z fotiek</h3>
+        <p>Odfoť prednú a zadnú stranu a Ximilar odhadne centrovanie, rohy, okraje a povrch. Je to iba odhad, nie oficiálna známka PSA/BGS/CGC.</p>
       </div>
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M14 20a4.5 4.5 0 0 1 7 0"/></svg></div>
         <h3>Zdieľanie s kamošmi</h3>
-        <p>Pošli balík kódom alebo QR. Kamoš vidí karty a ceny, ale nie tvoje fotky.</p>
+        <p>Pošli balík kódom alebo QR. Kamoš vidí karty a ceny, ale nie tvoje vlastné fotky. Zdieľanie môžeš kedykoľvek zrušiť.</p>
       </div>
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M7 11 3 15l4 4 3-3M17 11l4 4-4 4-3-3"/><path d="M9 7l3-3 3 3M12 4v10"/></svg></div>
@@ -301,12 +335,17 @@
       <div class="feature">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
         <h3>Zálohy s PINom</h3>
-        <p>Denná záloha do Stiahnuté/Raritio, šifrovaná PINom. Na novom telefóne obnovíš všetko vrátane účtu a Ximilar tokenu.</p>
+        <p>Denná záloha do Stiahnuté/Raritio, šifrovaná 6-miestnym PINom. Na novom telefóne obnovíš všetko vrátane účtu, Ximilar tokenu a ochrany aplikácie.</p>
       </div>
       <div class="feature">
-        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
-        <h3>Prvý sprievodca</h3>
-        <p>Pri prvom spustení nastavíš profil, krajinu, tému a PIN k zálohám. Obnovu zo zálohy nájdeš hneď na prvom kroku.</p>
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v2.5"/></svg></div>
+        <h3>Voliteľná ochrana appky</h3>
+        <p>Zámok 6-miestnym PINom pri spustení a po návrate z pozadia. Predvolene je vypnutý, zapneš ho v Nastaveniach → PIN a ochrana aplikácie.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 6 3-6M12 21l-3-12M12 21l3-12"/></svg></div>
+        <h3>Témy a Holo efekty</h3>
+        <p>Päť tém od Glass po Magic, jemné Holo, Reverse Holo a MTG Foil efekty aj zvýraznenie drahých kariet v zbierke.</p>
       </div>
     </div>
   </section>
@@ -322,15 +361,20 @@
 
     <div class="help" id="pomoc">
       <h2>Inštalácia a problémy</h2>
-      <p class="sub">Najčastejšie dôvody, prečo sa Raritio nedá nainštalovať, a čo s nimi.</p>
-      <details>
+      <p class="sub">Najčastejšie dôvody, prečo sa Raritio nedá nainštalovať, a na čo si dať pozor.</p>
+      <div class="help-notes">
+        <div class="help-note"><b>PIN k zálohám</b><span>Bez 6-miestneho PINu sa automatické zálohy nespustia. PIN sa nikde neukladá — ak ho zabudneš, zálohu neobnovíš.</span></div>
+        <div class="help-note"><b>AI grading</b><span>Výsledok je iba odhad, nie oficiálna známka PSA/BGS/CGC. Potrebuješ vlastný Ximilar token (free plán = 10 hodnotení mesačne).</span></div>
+        <div class="help-note"><b>Dáta a súkromie</b><span>Zbierka je v telefóne. Zdieľané balíky a profil sa ukladajú v Supabase, fotky pri AI hodnotení idú do Ximilaru.</span></div>
+      </div>
+      <details open>
         <summary>Telefón inštaláciu nepovolí</summary>
         <div class="answer">
           <p>Otvor <strong>Nastavenia → Aplikácie → Raritio</strong> (alebo prehliadač, z ktorého si sťahoval) → <strong>Inštalácia neznámych aplikácií</strong> → Povoliť.</p>
           <p>Na Samsungu: Nastavenia → Zabezpečenie a ochrana osobných údajov → Inštalovať neznáme aplikácie.</p>
         </div>
       </details>
-      <details open>
+      <details>
         <summary>Pri analýze balíka sa vyskytol problém</summary>
         <div class="answer">
           <p>Táto hláška znamená, že Android nevie balík spracovať. <strong>Odinštalovať netreba.</strong> Najčastejšie sú dve príčiny:</p>
@@ -351,6 +395,44 @@
         <div class="answer">
           <p>Ak chceš mať istotu, že sa APK stiahlo celé, porovnaj jeho SHA256 s touto hodnotou (napr. v aplikácii na výpočet hashov):</p>
           <p><code id="apk-sha">—</code></p>
+        </div>
+      </details>
+      <details>
+        <summary>PIN k zálohám a zabudnutý PIN</summary>
+        <div class="answer">
+          <p>Zálohy sú šifrované 6-miestnym PINom a ukladajú sa do <strong>Stiahnuté/Raritio</strong> (najviac 5 súborov). Bez PINu sa automatické zálohy nespustia a manuálnu zálohu nevytvoríš.</p>
+          <p>PIN sa nikde neukladá a <strong>nedá sa obnoviť</strong>. Ak ho zabudneš, pomôže iba vymazanie dát appky — zálohy v Stiahnuté/Raritio zostanú. Po zmene PINu staršie zálohy vyžadujú pôvodný PIN.</p>
+          <p>Na novom telefóne: Sprievodca → <strong>Mám zálohu</strong>, alebo Nastavenia → Záloha a obnova → <strong>Obnoviť zo súboru</strong>. Obnoví sa všetko vrátane účtu, Ximilar tokenu a ochrany aplikácie.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Ochrana aplikácie PINom</summary>
+        <div class="answer">
+          <p>Ochrana je <strong>predvolene vypnutá</strong>. Zapneš ju v <strong>Nastaveniach → PIN a ochrana aplikácie</strong>.</p>
+          <p>Po zapnutí appka vypýta PIN pri spustení a po návrate z pozadia po viac ako 60 sekundách. Používa rovnaký 6-miestny PIN ako zálohy; ak ho zabudneš, ochranu ani dáta neobnovíš — pomôže iba vymazanie dát appky.</p>
+        </div>
+      </details>
+      <details>
+        <summary>AI grading a Ximilar token</summary>
+        <div class="answer">
+          <p>AI grading je <strong>iba odhad</strong> (PSA-style), nie oficiálna známka PSA, BGS ani CGC. Fotky prednej a zadnej strany sa posielajú do služby Ximilar.</p>
+          <p>Potrebuješ vlastný Ximilar token: <strong>Nastavenia → AI ohodnotenie kariet</strong> (alebo Ximilar App → Settings → Token). Free plán dáva 1 000 kreditov mesačne, jedno hodnotenie stojí 100 kreditov — teda <strong>10 hodnotení zdarma</strong>.</p>
+          <p>Token sa ukladá iba v tomto telefóne a je súčasťou PINom chránenej zálohy, takže sa pri obnove prenesie na nové zariadenie.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Aktualizácie, ceny a dáta v appke</summary>
+        <div class="answer">
+          <p>Novú verziu appka skontroluje pri štarte najviac raz za 24 hodín a ponúkne ju na stiahnutie. APK sa overí (SHA-256 aj podpis) a nainštaluje sa ako aktualizácia — <strong>dáta ani zálohy sa nezmazú</strong>.</p>
+          <p>Ceny sa na pozadí aktualizujú najviac raz za 3 dni, keď appka nie je zaťažená. Kedykoľvek ručne: <strong>Nastavenia → Ceny a história → Aktualizovať ceny</strong>.</p>
+          <p>Zbierka a nastavenia sú v telefóne a v PINom chránených zálohách. Zdieľané balíky, profil a upozornenia sa ukladajú v Supabase, fotky pri AI hodnotení sa posielajú do Ximilaru. Appka je zadarmo a bez reklám.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Zdieľanie balíkov a súkromie</summary>
+        <div class="answer">
+          <p>Balík zdieľaš v <strong>Spravovať balík → Zdieľať balík</strong> kódom alebo QR. Kamoš vidí karty a ceny, ale <strong>nie tvoje vlastné fotky</strong>. Zdieľanie môžeš kedykoľvek zrušiť.</p>
+          <p>Zdieľanie funguje bez prihlásenia cez anonymný účet; na novom telefóne sa obnoví spolu so zálohou.</p>
         </div>
       </details>
     </div>
