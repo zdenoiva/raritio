@@ -1,12 +1,12 @@
 {
-  "version": "1.0.2",
-  "versionCode": 1002,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.2/raritio-1.0.2.apk",
-  "sha256": "1490348ef50786652fca881457d3bf950b417404fe16aa3e1d9c4327a4cc036b",
-  "size": 167314767,
-  "publishedAt": "2026-12-31T08:53:14Z",
+  "version": "1.0.3",
+  "versionCode": 1003,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.3/raritio-1.0.3.apk",
+  "sha256": "1b70d75cbcadcf39450c2aed83c2b23941c656820e104aa42afe7e75b1a97c99",
+  "size": 167315099,
+  "publishedAt": "2026-12-31T09:36:36Z",
   "changelog": [
-    "✨ **Holo efekt ako v prvých verziách** – jemný biely a dúhový lesk bez výrazného bieleho pásu. Reverse Holo má jemnú štruktúru a MTG Foil rovnaký efekt.",
-    "⚡ **Balíky sa otvárajú okamžite** – výber balíkov sa zobrazí hneď po kliknutí, náhľady kariet sa načítajú až po otvorení a veľká mriežka balíka sa vykreslí až po zatvorení výberu."
+    "🖼️ **Náhľady balíkov sú prednačítané** – karty v dlaždiciach balíkov sa načítajú ešte pred otvorením výberu, takže pri otvorení sa zobrazia všetky naraz bez postupného naskakovania.",
+    "✨ **Dekoratívny sweep efekt je späť** – v náhľadoch balíkov sa jemné presvetlenie kariet znova plynulo animuje po dokončení vysunutia panelu."
   ]
 }
