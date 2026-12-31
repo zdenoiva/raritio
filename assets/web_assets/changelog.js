@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.1.3",
+    "date": "2026-12-31",
+    "changes": [
+      "🎯 Ikona zatvorenia v kruhu je presne vystredená – všetky modály používajú rovnakú vycentrovanú SVG ikonu.",
+      "🌐 Popis karty sa prekladá celý – v hornej časti sa už prekladajú aj „typ“, „evolvuje z“ a ďalšie údaje.",
+      "🈯 Tlačidlo prekladu karty sa prispôsobí jazyku – v angličtine sa nezobrazuje, v nemčine ponúka preklad do nemčiny a v češtine do češtiny."
+    ]
+  },
+  {
     "version": "1.1.2",
     "date": "2026-12-31",
     "changes": [

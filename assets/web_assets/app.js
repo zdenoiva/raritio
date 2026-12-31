@@ -74,6 +74,9 @@ function applyAppLanguage(code) {
     // The detected-performance summary is built from language-dependent
     // fragments, so rebuild it for the newly selected language too.
     if (typeof syncPerformanceSettingsUI === 'function') syncPerformanceSettingsUI();
+    // Rebuild the card-description toolbar so its translate button follows
+    // the newly selected language (hidden in English, target language otherwise).
+    if (typeof refreshOpenCardRulesIfNeeded === 'function') refreshOpenCardRulesIfNeeded();
 }
 
 function setAppLanguage(code) {
@@ -5918,6 +5921,7 @@ let rulesTranslationLoading = false;
 let rulesTranslationError = '';
 let rulesTranslationRequestId = '';
 let rulesTranslationCardId = '';
+let rulesTranslationTargetLang = '';
 
 function cardRulesSegments(card) {
     const segments = [];
@@ -6116,6 +6120,43 @@ function findRulesCard(cardId, entryKey = '') {
     return findCardForImage(cardId) || (state.searchResults || []).find(card => card && card.id === cardId) || null;
 }
 
+function rulesTranslationLanguage() {
+    const live = window.RaritioI18n && typeof window.RaritioI18n.getLanguage === 'function'
+        ? window.RaritioI18n.getLanguage()
+        : ((state && state.settings && state.settings.language) || 'sk');
+    return normalizeLanguageCode(live) || 'sk';
+}
+
+function rulesTranslationSourceLanguage(card) {
+    const lang = normalizeLanguage(card && card.language);
+    if (lang === 'zh-cn') return 'zh-cn';
+    if (lang === 'zh-tw') return 'zh-TW';
+    return lang;
+}
+
+function rulesTranslationCacheKey(cardId, target) {
+    return `${cardId}|${target}`;
+}
+
+function rulesTranslationToggleKey(target) {
+    if (target === 'de') return 'Zobraziť nemecký preklad';
+    if (target === 'cs') return 'Zobraziť český preklad';
+    return 'Zobraziť slovenský preklad';
+}
+
+function rulesTranslationActionKey(target) {
+    if (target === 'de') return 'Preložiť do nemčiny';
+    if (target === 'cs') return 'Preložiť do češtiny';
+    return 'Preložiť do slovenčiny';
+}
+
+function refreshOpenCardRulesIfNeeded() {
+    const modal = document.getElementById('card-rules-modal');
+    if (!modal || !modal.classList.contains('active')) return;
+    const card = findRulesCard(rulesRequestCardId, rulesRequestEntryKey);
+    if (card) renderCardRulesModal(card);
+}
+
 function renderCardRulesModal(card) {
     const content = document.getElementById('card-rules-content');
     const subtitle = document.getElementById('card-rules-subtitle');
@@ -6124,13 +6165,16 @@ function renderCardRulesModal(card) {
         const extra = isMtgCard(card) ? (card.typeLine || '') : ((card.pokemonRules && (card.pokemonRules.stage || card.pokemonRules.category)) || '');
         subtitle.innerText = [card.name || '', extra].filter(Boolean).join(' • ');
     }
-    const translations = rulesTranslations.get(card.id) || null;
+    const target = rulesTranslationLanguage();
+    const source = rulesTranslationSourceLanguage(card);
+    const canTranslate = target !== 'en' && source !== target;
+    const translations = rulesTranslations.get(rulesTranslationCacheKey(card.id, target)) || null;
     const hasTranslation = Array.isArray(translations) && translations.length > 0;
-    const showTranslated = hasTranslation && !rulesShowOriginal;
+    const showTranslated = canTranslate && hasTranslation && !rulesShowOriginal;
     const toolbar = `
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 12px;">
-            ${hasTranslation ? `<button type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;" onclick="toggleRulesOriginal()">${rulesShowOriginal ? 'Zobraziť slovenský preklad' : 'Zobraziť originál'}</button>` : ''}
-            <button type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;" onclick="translateCardRules()" ${rulesTranslationLoading ? 'disabled' : ''}>${rulesTranslationLoading ? 'Prekladám…' : (hasTranslation ? 'Preložiť znova' : 'Preložiť do slovenčiny')}</button>
+            ${canTranslate && hasTranslation ? `<button type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;" onclick="toggleRulesOriginal()">${rulesShowOriginal ? rulesTranslationToggleKey(target) : 'Zobraziť originál'}</button>` : ''}
+            ${canTranslate ? `<button type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;" onclick="translateCardRules()" ${rulesTranslationLoading ? 'disabled' : ''}>${rulesTranslationLoading ? 'Prekladám…' : (hasTranslation ? 'Preložiť znova' : rulesTranslationActionKey(target))}</button>` : ''}
         </div>
         ${showTranslated ? '<div style="font-size:11px;color:#94a3b8;margin:-6px 0 10px;">Automatický strojový preklad (Google Translate).</div>' : ''}
         ${rulesTranslationError ? `<div style="font-size:12px;color:#ff8a80;margin:0 0 10px;">${escapeHtml(rulesTranslationError)}</div>` : ''}
@@ -6144,6 +6188,9 @@ function translateCardRules() {
     if (rulesTranslationLoading) return;
     const card = findRulesCard(rulesRequestCardId, rulesRequestEntryKey);
     if (!card) return;
+    const target = rulesTranslationLanguage();
+    const source = rulesTranslationSourceLanguage(card);
+    if (target === 'en' || source === target) return;
     const segments = cardRulesSegments(card);
     if (segments.length === 0) {
         rulesTranslationError = 'Karta nemá text na preklad.';
@@ -6158,17 +6205,15 @@ function translateCardRules() {
     rulesTranslationLoading = true;
     rulesTranslationError = '';
     rulesTranslationCardId = card.id;
+    rulesTranslationTargetLang = target;
     rulesTranslationRequestId = 'rules_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
     renderCardRulesModal(card);
+    const sourceForApi = source === 'zh-cn' ? 'zh-CN' : source;
     window.flutterBridge.postMessage('translateText:' + JSON.stringify({
         requestId: rulesTranslationRequestId,
         texts: segments,
-        source: normalizeLanguage(card.language) === 'zh-cn'
-            ? 'zh-CN'
-            : normalizeLanguage(card.language) === 'ja'
-                ? 'ja'
-                : normalizeLanguage(card.language) === 'ko' ? 'ko' : 'en',
-        target: 'sk'
+        source: sourceForApi,
+        target
     }));
 }
 
@@ -6178,7 +6223,7 @@ function handleTextTranslation(requestId, translations, error) {
     if (error || !Array.isArray(translations) || translations.length === 0) {
         rulesTranslationError = 'Text karty sa nepodarilo preložiť. Skontroluj pripojenie a skús znova.';
     } else {
-        rulesTranslations.set(rulesTranslationCardId, translations);
+        rulesTranslations.set(rulesTranslationCacheKey(rulesTranslationCardId, rulesTranslationTargetLang), translations);
         rulesTranslationError = '';
         rulesShowOriginal = false;
     }

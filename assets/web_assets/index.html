@@ -963,10 +963,20 @@
             border: none;
             color: var(--text);
             width: 32px; height: 32px;
+            padding: 0;
             border-radius: 50%;
             font-size: 1.2rem;
+            line-height: 1;
             cursor: pointer;
             display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .close-btn .close-icon {
+            width: 14px;
+            height: 14px;
+            display: block;
+            pointer-events: none;
         }
 
         .modal-subtitle {
@@ -6995,7 +7005,7 @@
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <h2>Detaily karty</h2>
-                <button class="close-btn" onclick="closeCardModal()">✕</button>
+                <button class="close-btn" onclick="closeCardModal()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="card-detail-content" class="card-detail-layout"></div>
         </div>
@@ -7022,7 +7032,7 @@
                     <h2>Ešte nastav Ximilar</h2>
                     <p class="modal-subtitle">Pred prvým ohodnotením karty</p>
                 </div>
-                <button class="close-btn" onclick="closeGradingSetup()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closeGradingSetup()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
 
             <p class="grading-setup-intro">
@@ -7066,7 +7076,7 @@
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <h2>Hľadať karty</h2>
-                <button class="close-btn" onclick="closeModal()">✕</button>
+                <button class="close-btn" onclick="closeModal()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div class="search-input-wrapper">
                 <div class="search-input-shell">
@@ -7088,7 +7098,7 @@
                     <h2>Nastavenia</h2>
                     <p class="modal-subtitle">Vzhľad kariet, ceny a záloha.</p>
                 </div>
-                <button class="close-btn" onclick="closeDataModal()">✕</button>
+                <button class="close-btn" onclick="closeDataModal()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
 
             <div class="settings-section">
@@ -7331,7 +7341,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.1.2</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.1.3</span></p>
         </div>
     </div>
 
@@ -7343,7 +7353,7 @@
                     <h2>Prevedenie karty</h2>
                     <p class="modal-subtitle">Vyber iba prevedenie, ktoré pre túto kartu existuje.</p>
                 </div>
-                <button class="close-btn" onclick="closeFinishOptions()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closeFinishOptions()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="finish-options-list" class="finish-options-list"></div>
         </div>
@@ -7357,7 +7367,7 @@
                     <h2 id="version-history-title">História verzií</h2>
                     <p class="modal-subtitle">Čo sa zmenilo v jednotlivých verziách Raritia.</p>
                 </div>
-                <button class="close-btn" onclick="closeVersionHistory()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closeVersionHistory()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="version-history-list" class="version-history-list"></div>
         </div>
@@ -7371,7 +7381,7 @@
                     <h2>Raritio štatistiky</h2>
                     <p class="modal-subtitle">Agregované čísla, bez osobných údajov.</p>
                 </div>
-                <button class="close-btn" onclick="closeHiddenStats()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closeHiddenStats()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="hidden-theme-stats" class="hidden-theme-stats"></div>
             <div id="hidden-stats-content" class="hidden-stats-grid">
@@ -7389,7 +7399,7 @@
                     <h2>Farby rarity</h2>
                     <p class="modal-subtitle">Farba rámčeka karty podľa jej rarity.</p>
                 </div>
-                <button class="close-btn" onclick="closeRarityLegend()">✕</button>
+                <button class="close-btn" onclick="closeRarityLegend()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="rarity-legend-content" class="rarity-legend-list"></div>
         </div>
@@ -7404,7 +7414,7 @@
                     <h2>Zoradiť karty</h2>
                     <p class="modal-subtitle">Vyber, ako sa majú karty v balíku zobraziť.</p>
                 </div>
-                <button class="close-btn" onclick="closeSortPicker()" aria-label="Zavrieť">✕</button>
+                <button class="close-btn" onclick="closeSortPicker()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="sort-options" class="sort-options"></div>
         </div>
@@ -7415,7 +7425,7 @@
         <div class="modal-content remove-copies-sheet" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <h2>Odobrať kartu</h2>
-                <button class="close-btn" onclick="closeRemoveCopiesModal()">×</button>
+                <button class="close-btn" onclick="closeRemoveCopiesModal()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <p id="remove-copies-sub" class="remove-copies-sub"></p>
             <div id="remove-copies-options" class="remove-copy-options"></div>
@@ -7451,7 +7461,7 @@
                     <h2>Presunúť alebo skopírovať karty</h2>
                     <p id="move-cards-subtitle" class="modal-subtitle"></p>
                 </div>
-                <button class="close-btn" onclick="closeMoveCardsModal()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closeMoveCardsModal()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="move-cards-content"></div>
         </div>
@@ -7465,7 +7475,7 @@
                     <h2 id="selection-target-title">Skopírovať do balíka</h2>
                     <p id="selection-target-subtitle" class="modal-subtitle"></p>
                 </div>
-                <button class="close-btn" type="button" onclick="closeSelectionTargetModal()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" type="button" onclick="closeSelectionTargetModal()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="selection-target-content"></div>
         </div>
@@ -7476,7 +7486,7 @@
         <div class="modal-content themed-select-sheet" onclick="event.stopPropagation()" role="dialog" aria-modal="true">
             <div class="themed-select-sheet-head">
                 <h3 id="themed-select-title" class="themed-select-title"></h3>
-                <button class="close-btn" type="button" onclick="closeThemedSelect()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" type="button" onclick="closeThemedSelect()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="themed-select-list" class="themed-select-list" role="listbox"></div>
         </div>
@@ -7489,7 +7499,7 @@
                     <h2>Spravovať balík</h2>
                     <p class="modal-subtitle">Hromadné akcie pre aktuálny balík.</p>
                 </div>
-                <button class="close-btn" onclick="closeBinderActions()">✕</button>
+                <button class="close-btn" onclick="closeBinderActions()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="binder-actions-content"></div>
         </div>
@@ -7503,7 +7513,7 @@
                     <h2 id="library-picker-title"><span id="library-picker-title-text">Balíky a decky</span> <span id="picker-game-badge" class="picker-game-badge"></span></h2>
                     <p class="modal-subtitle">Aktuálne: <strong id="picker-current-label">Môj balík</strong>. Vyber položku alebo ju premenuj.</p>
                 </div>
-                <button class="close-btn" onclick="closeBinderPicker()">✕</button>
+                <button class="close-btn" onclick="closeBinderPicker()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="collection-view-switch" class="collection-view-switch picker-view-switch" role="tablist" aria-label="Zbierka alebo decky">
                 <button id="view-tab-collection" class="collection-view-tab active" type="button" role="tab" aria-selected="true" onclick="setLibraryView('collection')">Zbierka</button>
@@ -7533,7 +7543,7 @@
         <div class="modal-content name-dialog" onclick="event.stopPropagation()">
             <div class="modal-header" style="margin-bottom:0;">
                 <h2 id="binder-name-title">Nový balík</h2>
-                <button class="close-btn" onclick="closeBinderNameModal()">✕</button>
+                <button class="close-btn" onclick="closeBinderNameModal()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <p id="binder-name-hint" class="modal-subtitle">Zadaj názov nového balíka.</p>
             <label class="field-label" for="binder-name-input">Názov balíka</label>
@@ -7550,7 +7560,7 @@
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <h2 id="overview-title">Prehľad zbierky</h2>
-                <button class="close-btn" onclick="closeOverview()">✕</button>
+                <button class="close-btn" onclick="closeOverview()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="overview-content"></div>
         </div>
@@ -7571,7 +7581,7 @@
                     <h2>Popis karty</h2>
                     <p id="card-rules-subtitle" class="modal-subtitle"></p>
                 </div>
-                <button class="close-btn" onclick="closeCardRules()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closeCardRules()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="card-rules-content" style="max-height:70vh; overflow:auto;"></div>
         </div>
@@ -7584,7 +7594,7 @@
                     <h2>Ceny sa nepodarilo aktualizovať</h2>
                     <p id="price-failures-subtitle" class="modal-subtitle">Tieto karty nemajú dostupnú cenu.</p>
                 </div>
-                <button class="close-btn" onclick="closePriceFailures()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closePriceFailures()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="price-failures-list" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow:auto;"></div>
         </div>
@@ -7598,7 +7608,7 @@
                     <h2 id="deck-builder-title" class="deck-builder-title">Zostaviť MTG deck</h2>
                     <p id="deck-builder-subtitle" class="modal-subtitle">Z kariet vo všetkých balíkoch tvojej zbierky.</p>
                 </div>
-                <button class="close-btn" onclick="closeDeckBuilderModal()" aria-label="Zavrieť">×</button>
+                <button class="close-btn" onclick="closeDeckBuilderModal()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="deck-builder-content"></div>
         </div>
@@ -7612,7 +7622,7 @@
                     <h2>Spravovať deck</h2>
                     <p class="modal-subtitle">Akcie pre aktuálny deck.</p>
                 </div>
-                <button class="close-btn" onclick="closeDeckActions()">✕</button>
+                <button class="close-btn" onclick="closeDeckActions()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="deck-actions-content"></div>
         </div>
@@ -7623,7 +7633,7 @@
         <div class="modal-content name-dialog" onclick="event.stopPropagation()">
             <div class="modal-header" style="margin-bottom:0;">
                 <h2 id="deck-name-title">Premenovať deck</h2>
-                <button class="close-btn" onclick="closeDeckNameModal()">✕</button>
+                <button class="close-btn" onclick="closeDeckNameModal()"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <p id="deck-name-hint" class="modal-subtitle">Zadaj názov decku.</p>
             <label class="field-label" for="deck-name-input">Názov decku</label>

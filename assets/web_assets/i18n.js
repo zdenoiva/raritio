@@ -16,7 +16,7 @@
   var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1 };
   var PLACEHOLDER_RE = /\{(\d+)\}/g;
   var SENTENCE_SPLIT_RE = /(?<=[.!?…])\s+(?=[A-ZÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ„"'(\[])/;
-  var COMPOSITE_SPLIT_RE = /(\s+[·+]\s+|\s+\/\s+)/;
+  var COMPOSITE_SPLIT_RE = /(\s+[·+•]\s+|\s+\/\s+)/;
   var NO_COMPOSITE_SELECTOR = '.deck-summary-name,.binder-actions-name,.binder-card-name,.binder-name,.card-name,.search-result-name,.deck-picker-button,.binder-actions-name-row,input,textarea';
 
   var catalogSource = window.RARITIO_I18N || {};

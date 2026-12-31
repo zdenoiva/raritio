@@ -248,6 +248,12 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(!html.includes('Pri prvom spustení sa vyberie podľa jazyka telefónu.'), 'old language description must be removed');
     assert.ok(/<div class="setting-row"[^>]*>\s*<select id="language-select"/.test(html), 'language select must not be wrapped in a label');
     assert.ok(js.includes('runtimeFormat('), 'performance info must use the localized formatter');
+    assert.ok(html.includes('class="close-icon"'), 'close buttons must use the centered SVG icon');
+    assert.ok((html.match(/class="close-icon"/g) || []).length >= 20, 'all modal close buttons need the centered icon');
+    assert.ok(!/class="close-btn"[^>]*>\s*[✕×]\s*<\/button>/.test(html), 'old off-center close glyph left behind');
+    assert.ok(js.includes('function rulesTranslationLanguage('), 'rules translation target helper missing');
+    assert.ok(js.includes("target !== 'en'"), 'English UI must hide the translation button');
+    assert.ok(!js.includes("target: 'sk'"), 'translation target must follow the app language');
     assert.ok(/#performance-mode-select-trigger,\s*#language-select-trigger\s*\{/.test(html), 'language picker must share the settings select style');
     const catalogs = ['en', 'de', 'cs'].map((lang) =>
         JSON.parse(fs.readFileSync(path.join(root, 'assets', 'i18n', `${lang}.json`), 'utf8')),
@@ -263,6 +269,10 @@ test('app and website are localized into English, German and Czech', () => {
     assert.equal(catalogs[0]['Uložiť'], 'Save');
     assert.equal(catalogs[1]['Uložiť'], 'Speichern');
     assert.equal(catalogs[2]['Uložiť'], 'Uložit');
+    assert.equal(catalogs[0]['evolvuje z {0}'], 'evolves from {0}');
+    assert.equal(catalogs[1]['evolvuje z {0}'], 'entwickelt sich aus {0}');
+    assert.equal(catalogs[2]['Preložiť do češtiny'], 'Přeložit do češtiny');
+    assert.equal(catalogs[1]['Preložiť do nemčiny'], 'Ins Deutsche übersetzen');
     for (const marker of ['landov', 'hodnota', 'navrhnuté automatikou', 'Bez typu']) {
         assert.equal(catalogs[0][marker] !== undefined, true, `missing deck label ${marker}`);
     }

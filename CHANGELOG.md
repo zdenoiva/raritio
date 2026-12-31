@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.3] - 2026-12-31
+
+- 🎯 Ikona zatvorenia v kruhu je presne vystredená – všetky modály používajú rovnakú vycentrovanú SVG ikonu.
+- 🌐 Popis karty sa prekladá celý – v hornej časti sa už prekladajú aj „typ“, „evolvuje z“ a ďalšie údaje.
+- 🈯 Tlačidlo prekladu karty sa prispôsobí jazyku – v angličtine sa nezobrazuje, v nemčine ponúka preklad do nemčiny a v češtine do češtiny.
+
 ## [1.1.2] - 2026-12-31
 
 - 🗂️ Opravené nepreložené texty v prehľade decku – štatistiky (landy, hodnota), farby a „navrhnuté automatikou“ sa už prekladajú do všetkých jazykov.

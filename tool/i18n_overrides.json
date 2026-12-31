@@ -438,5 +438,65 @@
   "en": "deck",
   "de": "Deck",
   "cs": "deck"
+ },
+ "typ {0}": {
+  "en": "type {0}",
+  "de": "Typ {0}",
+  "cs": "typ {0}"
+ },
+ "evolvuje z {0}": {
+  "en": "evolves from {0}",
+  "de": "entwickelt sich aus {0}",
+  "cs": "vyvíjí se z {0}"
+ },
+ "energia {0}": {
+  "en": "energy {0}",
+  "de": "Energie {0}",
+  "cs": "energie {0}"
+ },
+ "loajalita {0}": {
+  "en": "loyalty {0}",
+  "de": "Loyalität {0}",
+  "cs": "loajalita {0}"
+ },
+ "HP {0}": {
+  "en": "HP {0}",
+  "de": "KP {0}",
+  "cs": "HP {0}"
+ },
+ "Preložiť do nemčiny": {
+  "en": "Translate to German",
+  "de": "Ins Deutsche übersetzen",
+  "cs": "Přeložit do němčiny"
+ },
+ "Preložiť do češtiny": {
+  "en": "Translate to Czech",
+  "de": "Ins Tschechische übersetzen",
+  "cs": "Přeložit do češtiny"
+ },
+ "Zobraziť nemecký preklad": {
+  "en": "Show German translation",
+  "de": "Deutsche Übersetzung anzeigen",
+  "cs": "Zobrazit německý překlad"
+ },
+ "Zobraziť český preklad": {
+  "en": "Show Czech translation",
+  "de": "Tschechische Übersetzung anzeigen",
+  "cs": "Zobrazit český překlad"
+ },
+ "🎯 Ikona zatvorenia v kruhu je presne vystredená – všetky modály používajú rovnakú vycentrovanú SVG ikonu.": {
+  "en": "🎯 The close icon in the circle is now perfectly centered – all modals use the same centered SVG icon.",
+  "de": "🎯 Das Schließen-Symbol im Kreis ist jetzt exakt zentriert – alle Modale verwenden dasselbe zentrierte SVG-Symbol.",
+  "cs": "🎯 Ikona zavření v kruhu je přesně vycentrovaná – všechny modály používají stejnou vycentrovanou SVG ikonu."
+ },
+ "🌐 Popis karty sa prekladá celý – v hornej časti sa už prekladajú aj „typ“, „evolvuje z“ a ďalšie údaje.": {
+  "en": "🌐 The card description is now fully translated – the top line also translates “type”, “evolves from” and other details.",
+  "de": "🌐 Die Kartenbeschreibung wird jetzt vollständig übersetzt – auch „Typ“, „entwickelt sich aus“ und weitere Angaben oben.",
+  "cs": "🌐 Popis karty se překládá celý – v horní části se už překládají i „typ“, „vyvíjí se z“ a další údaje."
+ },
+ "🈯 Tlačidlo prekladu karty sa prispôsobí jazyku – v angličtine sa nezobrazuje, v nemčine ponúka preklad do nemčiny a v češtine do češtiny.": {
+  "en": "🈯 The card translation button follows the language – hidden in English, offers translation into German in German and into Czech in Czech.",
+  "de": "🈯 Die Karten-Übersetzungsschaltfläche folgt der Sprache – in Englisch ausgeblendet, auf Deutsch übersetzt sie ins Deutsche, auf Tschechisch ins Tschechische.",
+  "cs": "🈯 Tlačítko překladu karty se přizpůsobí jazyku – v angličtině se nezobrazuje, v němčině nabízí překlad do němčiny a v češtině do češtiny."
  }
 }
