@@ -1561,6 +1561,66 @@ function setBinderLoading(visible) {
     if (loading) loading.classList.toggle('hidden', !visible);
 }
 
+let splashBinderReadyPosted = false;
+
+function signalSplashBinderReady() {
+    if (splashBinderReadyPosted) return;
+    splashBinderReadyPosted = true;
+    if (!window.flutterBridge) return;
+    try { window.flutterBridge.postMessage('binderReady:'); } catch (_) {}
+}
+
+// Called by Flutter while the splash is still covering the WebView. It loads
+// the thumbnails of the currently visible binder cards first, then releases
+// the splash, so the opening binder screen does not fill in image by image.
+function prepareSplashContent() {
+    splashBinderReadyPosted = false;
+    if (!stateHydrated || onboardingActive || libraryView === 'decks') {
+        setTimeout(signalSplashBinderReady, 30);
+        return;
+    }
+    const images = Array.from(document.querySelectorAll('#card-grid img.lazy-card-img'));
+    if (images.length === 0) {
+        setTimeout(signalSplashBinderReady, 30);
+        return;
+    }
+    const viewportHeight = window.innerHeight || 800;
+    const pending = new Set(images.filter(img => {
+        const rect = img.getBoundingClientRect();
+        return rect.top < viewportHeight + 360 && rect.bottom > -140;
+    }));
+    if (pending.size === 0) {
+        setTimeout(signalSplashBinderReady, 30);
+        return;
+    }
+    const finished = img => {
+        if (!pending.delete(img)) return;
+        if (pending.size === 0) {
+            clearTimeout(splashImageTimeout);
+            signalSplashBinderReady();
+        }
+    };
+    const splashImageTimeout = setTimeout(signalSplashBinderReady, 2200);
+    pending.forEach(img => {
+        if (img.dataset.loaded === '1' && img.complete) {
+            finished(img);
+            return;
+        }
+        if (!img.dataset.src) {
+            finished(img);
+            return;
+        }
+        img.addEventListener('load', () => finished(img), { once: true });
+        img.addEventListener('error', () => finished(img), { once: true });
+        loadLazyCardImage(img);
+        if (img.complete && img.naturalWidth > 0) finished(img);
+    });
+    if (pending.size === 0) {
+        clearTimeout(splashImageTimeout);
+        signalSplashBinderReady();
+    }
+}
+
 function updateScrollTopButton() {
     const button = document.getElementById('scroll-top-btn');
     if (!button) return;

@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.0.5",
+    "date": "2026-12-31",
+    "changes": [
+      "🌌 Úvodná obrazovka Glass Aurora – vrstvené priehľadné karty, gradientové R a jemný vlnový efekt na nápise RARITIO.",
+      "🖤 Tmavý štart bez bieleho orámovania – natívny launch screen používa tmavé pozadie a rovnaký kartový znak ako úvodná obrazovka.",
+      "🖼️ Prednačítanie kariet počas štartu – úvodná obrazovka využije čas na načítanie viditeľných kariet aktuálneho balíka, takže sa po otvorení appky nezobrazujú postupne."
+    ]
+  },
+  {
     "version": "1.0.4",
     "date": "2026-12-31",
     "changes": [

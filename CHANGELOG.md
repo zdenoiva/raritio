@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.5] - 2026-12-31
+
+- 🌌 **Úvodná obrazovka Glass Aurora** – vrstvené priehľadné karty, gradientové R a jemný vlnový efekt na nápise RARITIO.
+- 🖤 **Tmavý štart bez bieleho orámovania** – natívny launch screen používa tmavé pozadie a rovnaký kartový znak ako úvodná obrazovka.
+- 🖼️ **Prednačítanie kariet počas štartu** – úvodná obrazovka využije čas na načítanie viditeľných kariet aktuálneho balíka, takže sa po otvorení appky nezobrazujú postupne.
+
 ## [1.0.4] - 2026-12-31
 
 - 🔍 **Mazanie hľadania v balíku** – v poli „Hľadať v balíku“ pribudlo malé × na okamžité zmazanie textu.

@@ -48,6 +48,7 @@ import 'package:raritio/utils/url_guard.dart';
 import 'package:raritio/screens/receive_binder_screen.dart';
 import 'package:raritio/theme/app_theme_palette.dart';
 import 'package:raritio/widgets/app_lock_screen.dart';
+import 'package:raritio/widgets/glass_splash_screen.dart';
 import 'package:raritio/widgets/pin_dialogs.dart';
 import 'package:raritio/widgets/send_binder_sheet.dart';
 import 'package:raritio/widgets/share_binder_sheet.dart';
@@ -91,14 +92,52 @@ class RaritioApp extends StatefulWidget {
 }
 
 class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
+  bool _splashVisible = true;
+  double _splashOpacity = 1;
+  bool _splashContentReady = false;
+  bool _splashHiding = false;
+  Timer? _splashFailsafeTimer;
+  Timer? _splashRemoveTimer;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // The splash never adds a fixed delay: it disappears as soon as the
+    // WebView has hydrated (or immediately when the lock screen is next).
+    _splashFailsafeTimer = Timer(
+      const Duration(seconds: 8),
+      () {
+        _splashContentReady = true;
+        _maybeHideSplash();
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.security.locked) _maybeHideSplash();
+    });
+  }
+
+  void _onContentReady() {
+    _splashContentReady = true;
+    _maybeHideSplash();
+  }
+
+  void _maybeHideSplash() {
+    if (!mounted || _splashHiding) return;
+    // With app lock on, the WebView is not loaded yet; reveal the lock screen
+    // immediately instead of waiting for hydration.
+    if (!_splashContentReady && !widget.security.locked) return;
+    _splashHiding = true;
+    setState(() => _splashOpacity = 0);
+    _splashRemoveTimer = Timer(const Duration(milliseconds: 280), () {
+      if (mounted) setState(() => _splashVisible = false);
+    });
   }
 
   @override
   void dispose() {
+    _splashFailsafeTimer?.cancel();
+    _splashRemoveTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -132,10 +171,30 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
           contentTextStyle: TextStyle(color: Color(0xFFF8FAFC)),
         ),
       ),
-      home: RaritioTCG(security: widget.security),
-      builder: (context, child) => _AppLockGate(
-        controller: widget.security,
-        child: child ?? const SizedBox.shrink(),
+      home: RaritioTCG(
+        security: widget.security,
+        onContentReady: _onContentReady,
+      ),
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          _AppLockGate(
+            controller: widget.security,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          if (_splashVisible)
+            Positioned.fill(
+              child: IgnorePointer(
+                ignoring: _splashHiding,
+                child: AnimatedOpacity(
+                  opacity: _splashOpacity,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: const GlassSplashScreen(),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -169,9 +228,10 @@ class _AppLockGate extends StatelessWidget {
 }
 
 class RaritioTCG extends StatefulWidget {
-  const RaritioTCG({super.key, required this.security});
+  const RaritioTCG({super.key, required this.security, this.onContentReady});
 
   final AppLockController security;
+  final VoidCallback? onContentReady;
 
   @override
   State<RaritioTCG> createState() => _RaritioTCGState();
@@ -222,6 +282,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
   String _lastHandledLink = '';
   bool _webViewLoaded = false;
   bool _deepLinksInitialized = false;
+  bool _contentReadySignaled = false;
+  Timer? _splashReadyFallback;
 
   AppLockController get _security => widget.security;
 
@@ -282,6 +344,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
   @override
   void dispose() {
+    _splashReadyFallback?.cancel();
     _security.removeListener(_onSecurityChanged);
     _notificationTimer?.cancel();
     _linkSubscription?.cancel();
@@ -436,7 +499,17 @@ class _RaritioTCGState extends State<RaritioTCG> {
       _handleAutoBackup(message);
     } else if (message.startsWith('restoreState:')) {
       _handleRestoreState();
+    } else if (message.startsWith('binderReady:')) {
+      _signalContentReady();
     }
+  }
+
+  void _signalContentReady() {
+    if (_contentReadySignaled) return;
+    _contentReadySignaled = true;
+    _splashReadyFallback?.cancel();
+    _splashReadyFallback = null;
+    widget.onContentReady?.call();
   }
 
   Future<void> _hydrateStateFromDisk() async {
@@ -454,6 +527,22 @@ class _RaritioTCGState extends State<RaritioTCG> {
       print('State load error: $e');
       await _controller.runJavaScript('hydrateState(null, false, true)');
     }
+    // Let the splash preload the currently visible binder thumbnails before
+    // it reveals the app. JS answers with binderReady:; this fallback stops
+    // the splash from ever waiting more than ~2.6 s for images.
+    unawaited(
+      _controller
+          .runJavaScript('prepareSplashContent()')
+          .catchError((Object error) {
+            debugPrint('Splash preparation error: $error');
+            _signalContentReady();
+          }),
+    );
+    _splashReadyFallback?.cancel();
+    _splashReadyFallback = Timer(
+      const Duration(milliseconds: 2600),
+      _signalContentReady,
+    );
     unawaited(_sendSecurityState());
     unawaited(_refreshSharedBinderSummaries());
     unawaited(_maybeCheckForUpdates());
