@@ -1,13 +1,13 @@
 {
-  "version": "1.0.10",
-  "versionCode": 1010,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.10/raritio-1.0.10.apk",
-  "sha256": "2fb7ec95d6a26005db08b5fa69083b12b457f93fa89fb8720e19eaacb375eba3",
-  "size": 167925455,
-  "publishedAt": "2026-12-31T15:10:26Z",
+  "version": "1.1.0",
+  "versionCode": 1100,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.1.0/raritio-1.1.0.apk",
+  "sha256": "8758745f385e85c78cad0ca059205f31e1640ee8e61fc28749cd431c013837fa",
+  "size": 168062194,
+  "publishedAt": "2026-12-31T17:18:36Z",
   "changelog": [
-    "🖼️ **Obrázky kariet v telefóne** – stiahnuté karty sa ukladajú do lokálnej cache s limitom 500 MB (najdlhšie nepoužité sa automaticky nahrádzajú), takže sa už znovu nesťahujú a zobrazia sa aj bez internetu.",
-    "📷 **Vlastné fotky kariet v cache** – fotka karty bez obrázka z internetu sa uloží do telefónu, je súčasťou PINom chránenej zálohy a do limitu cache sa nepočíta.",
-    "⚙️ **Nastavenia → Obrázky kariet** – ukazuje veľkosť stiahnutých obrázkov aj vlastných fotiek a umožňuje vyčistiť stiahnuté obrázky (fotky zostanú)."
+    "🌍 **Raritio po anglicky, nemecky a česky** – preložená je celá appka: balíky, skener, detail karty, zdieľanie, upozornenia, nastavenia aj všetky hlášky.",
+    "🗣️ **Jazyk podľa telefónu** – pri prvom spustení si appka vezme jazyk telefónu (slovenčina, angličtina, nemčina, čeština); nepodporovaný jazyk použije angličtinu. Kedykoľvek ho zmeníš v Nastaveniach → Jazyk.",
+    "🌐 **Web v štyroch jazykoch** – stránka Raritia má slovenskú, anglickú, nemeckú a českú verziu s prepínačom jazyka."
   ]
 }
