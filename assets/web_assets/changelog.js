@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.2.2",
+    "date": "2026-12-31",
+    "changes": [
+      "🎸 Realistickejšie skladby všetkých tém – Classic, Pokémon, Magic, Stone aj Glass sú nové verzie nahraté zo skutočných akustických nástrojov (gitara, klavír, harfa, organ, recorder, tympány, vodné sklá) namiesto syntetických zvukov.",
+      "🔉 Nižšia predvolená hlasitosť hudby – predvolená hlasitosť klesla z 35 % na 25 %; pôvodná nezmenená hodnota 35 % sa pri aktualizácii automaticky zníži na 25 %.",
+      "🎵 Hudba sa spustí hneď po otvorení – skladba sa rozohrá automaticky po štarte aplikácie, bez čakania na prvý dotyk alebo otvorenie Nastavení."
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-31",
     "changes": [

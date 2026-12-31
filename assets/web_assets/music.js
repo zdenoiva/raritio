@@ -24,7 +24,7 @@
   var VOLUME_SCALE = 0.9;
   var FADE_MS = 500;
 
-  var config = { enabled: true, volume: 0.35, theme: 'classic' };
+  var config = { enabled: true, volume: 0.25, theme: 'classic' };
   var pausedByApp = false;
   var audioBase = '';
   var gestureArmed = false;
@@ -72,7 +72,7 @@
   function armGestureUnlock() {
     if (gestureArmed || typeof document === 'undefined') return;
     gestureArmed = true;
-    var events = ['pointerdown', 'touchstart', 'mousedown', 'keydown'];
+    var events = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'];
     function unlock() {
       gestureArmed = false;
       events.forEach(function (name) {

@@ -548,5 +548,20 @@
   "en": "🔁 Seamless music looping – tracks play through Web Audio with an exact loop, so there is no audible gap between the end and the start.",
   "de": "🔁 Nahtlose Musikschleifen – die Titel laufen über Web Audio mit einer exakten Schleife, sodass zwischen Ende und Anfang keine Pause mehr hörbar ist.",
   "cs": "🔁 Plynulé opakování hudby – skladby se přehrávají přes Web Audio s přesnou smyčkou, takže mezi koncem a začátkem už není slyšet mezera."
+ },
+ "🎸 Realistickejšie skladby všetkých tém – Classic, Pokémon, Magic, Stone aj Glass sú nové verzie nahraté zo skutočných akustických nástrojov (gitara, klavír, harfa, organ, recorder, tympány, vodné sklá) namiesto syntetických zvukov.": {
+  "en": "🎸 More realistic tracks for every theme – Classic, Pokémon, Magic, Stone and Glass now use new versions recorded with real acoustic instruments (guitar, piano, harp, organ, recorder, timpani, water glasses) instead of synthetic sounds.",
+  "de": "🎸 Realistischere Titel für alle Themes – Classic, Pokémon, Magic, Stone und Glass sind jetzt neue Versionen mit echten akustischen Instrumenten (Gitarre, Klavier, Harfe, Orgel, Blockflöte, Pauken, Wassergläser) statt synthetischer Klänge.",
+  "cs": "🎸 Realističtější skladby všech témat – Classic, Pokémon, Magic, Stone i Glass jsou nové verze nahrané ze skutečných akustických nástrojů (kytara, klavír, harfa, varhany, zobcová flétna, tympány, vodní skla) místo syntetických zvuků."
+ },
+ "🔉 Nižšia predvolená hlasitosť hudby – predvolená hlasitosť klesla z 35 % na 25 %; pôvodná nezmenená hodnota 35 % sa pri aktualizácii automaticky zníži na 25 %.": {
+  "en": "🔉 Lower default music volume – the default volume dropped from 35 % to 25 %; an untouched saved value of 35 % is automatically lowered to 25 % after the update.",
+  "de": "🔉 Niedrigere Standard-Musiklautstärke – die Standardlautstärke sinkt von 35 % auf 25 %; ein unveränderter gespeicherter Wert von 35 % wird nach dem Update automatisch auf 25 % gesenkt.",
+  "cs": "🔉 Nižší výchozí hlasitost hudby – výchozí hlasitost klesla z 35 % na 25 %; původní nezměněná hodnota 35 % se po aktualizaci automaticky sníží na 25 %."
+ },
+ "🎵 Hudba sa spustí hneď po otvorení – skladba sa rozohrá automaticky po štarte aplikácie, bez čakania na prvý dotyk alebo otvorenie Nastavení.": {
+  "en": "🎵 Music starts right after launch – the track begins playing automatically when the app opens, without waiting for the first tap or opening Settings.",
+  "de": "🎵 Musik startet direkt nach dem Öffnen – der Titel beginnt automatisch beim App-Start, ohne auf den ersten Tipp oder das Öffnen der Einstellungen zu warten.",
+  "cs": "🎵 Hudba se spustí hned po otevření – skladba se začne přehrávat automaticky po startu aplikace, bez čekání na první dotyk nebo otevření Nastavení."
  }
 }

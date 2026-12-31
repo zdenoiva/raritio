@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'package:raritio/app_version.dart';
 import 'package:raritio/config/supabase_config.dart';
@@ -353,6 +354,12 @@ class _RaritioTCGState extends State<RaritioTCG>
           _handleMessage(message.message);
         },
       );
+    // Let the WebView start the background music by itself on launch instead
+    // of waiting for the first user tap (Web Audio autoplay policy).
+    final platformController = _controller.platform;
+    if (platformController is AndroidWebViewController) {
+      unawaited(platformController.setMediaPlaybackRequiresUserGesture(false));
+    }
     _security.addListener(_onSecurityChanged);
     WidgetsBinding.instance.addObserver(this);
     _onSecurityChanged();

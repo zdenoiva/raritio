@@ -12,6 +12,9 @@ const BINDER_SORT_OPTIONS = [
     { value: 'set', label: 'Podľa edície', icon: '▤', description: 'Edícia a číslo karty.' }
 ];
 
+// Builds up to 1.2.1 shipped 35 % music volume as the default.
+const LEGACY_DEFAULT_MUSIC_VOLUME = 0.35;
+
 const DEFAULT_SETTINGS = {
     rarityFrames: true,
     gameBadges: true,
@@ -21,7 +24,7 @@ const DEFAULT_SETTINGS = {
     gameEffects: true,
     appSounds: true,
     musicEnabled: true,
-    musicVolume: 0.35,
+    musicVolume: 0.25,
     priceCharting: true,
     autoBackup: true,
     glowThreshold: 20,
@@ -409,7 +412,14 @@ function normalizeSettings(raw) {
             if (Number.isFinite(value) && value >= 0) settings[key] = value;
         } else if (key === 'musicVolume') {
             const value = Number(safe[key]);
-            if (Number.isFinite(value)) settings.musicVolume = Math.min(1, Math.max(0, value));
+            if (Number.isFinite(value)) {
+                const clamped = Math.min(1, Math.max(0, value));
+                // Move the untouched old 35 % default to the new 25 % default,
+                // while preserving every custom volume.
+                settings.musicVolume = Math.abs(clamped - LEGACY_DEFAULT_MUSIC_VOLUME) < 1e-9
+                    ? DEFAULT_SETTINGS.musicVolume
+                    : clamped;
+            }
         } else if (key === 'theme') {
             const value = String(safe[key] || '');
             if (THEMES.some(theme => theme.id === value)) settings.theme = value;
@@ -2435,7 +2445,7 @@ function syncAppMusic() {
     if (!window.RaritioMusic) return;
     window.RaritioMusic.configure({
         enabled: settings.musicEnabled !== false,
-        volume: Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.35))),
+        volume: Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.25))),
         theme: settings.theme || 'classic'
     });
 }
@@ -9139,7 +9149,7 @@ function syncSettingsUI() {
         if (key === 'glowThreshold') {
             input.value = String(settings.glowThreshold || 20);
         } else if (key === 'musicVolume') {
-            const percent = Math.round(Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.35))) * 100);
+            const percent = Math.round(Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.25))) * 100);
             input.value = String(percent);
             const label = document.getElementById('music-volume-value');
             if (label) label.textContent = percent + ' %';

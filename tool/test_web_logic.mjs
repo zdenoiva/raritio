@@ -256,8 +256,14 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(js.includes('RaritioMusic.setBase('), 'music must receive the local server base URL');
     const cacheService = fs.readFileSync(path.join(root, 'lib', 'services', 'card_image_cache_service.dart'), 'utf8');
     assert.ok(cacheService.includes('_serveAudio(') && cacheService.includes("'audio/ogg'") && cacheService.includes('rootBundle.load'), 'loopback audio endpoint missing');
-    assert.ok(js.includes('function syncAppMusic(') && js.includes('function setMusicVolume(') && js.includes('musicVolume: 0.35'), 'music settings wiring missing');
+    assert.ok(js.includes('function syncAppMusic(') && js.includes('function setMusicVolume(') && js.includes('musicVolume: 0.25'), 'music settings wiring missing');
+    assert.ok(js.includes('LEGACY_DEFAULT_MUSIC_VOLUME = 0.35') && js.includes('DEFAULT_SETTINGS.musicVolume'), 'legacy default music volume migration missing');
+    assert.ok(!js.includes('musicVolume: 0.35') && !js.includes('musicVolume ?? 0.35'), 'old 35 % music volume default left behind');
+    assert.ok(html.includes('data-setting="musicVolume" min="0" max="100" step="1" value="25"'), 'music volume slider default must be 25 %');
+    assert.ok(html.includes('<span id="music-volume-value" class="setting-range-value">25 %</span>'), 'music volume label default must be 25 %');
     assert.ok(main.includes('_pushAppPausedToWeb') && main.includes('setAppPaused('), 'music pause bridge missing');
+    assert.ok(main.includes('setMediaPlaybackRequiresUserGesture(false)') && main.includes('AndroidWebViewController'), 'WebView must allow music to autostart on launch');
+    assert.ok(music.includes('volume: 0.25'), 'music player default volume must be 25 %');
     const splash = fs.readFileSync(path.join(root, 'lib', 'widgets', 'glass_splash_screen.dart'), 'utf8');
     assert.ok(splash.includes('_SplashWordmark') && !splash.includes('_WaveWordmark'), 'splash wordmark must be static');
     assert.ok(i18n.includes('NO_COMPOSITE_SELECTOR'), 'user-entered names must not be partially translated');
