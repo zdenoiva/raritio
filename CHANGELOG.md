@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.4] - 2026-12-31
+
+- 🔍 **Mazanie hľadania v balíku** – v poli „Hľadať v balíku“ pribudlo malé × na okamžité zmazanie textu.
+- 🎨 **Ozdobná hlavička pre každú tému** – hlavička dostala statické grafické prvky: Classic geometrické rámiky, Poke energetickú iskru, Magic zlatú korunu, Stone legendárny drahokam a Glass kryštálové fazety.
+
 ## [1.0.3] - 2026-12-31
 
 - 🖼️ **Náhľady balíkov sú prednačítané** – karty v dlaždiciach balíkov sa načítajú ešte pred otvorením výberu, takže pri otvorení sa zobrazia všetky naraz bez postupného naskakovania.

@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.0.4",
+    "date": "2026-12-31",
+    "changes": [
+      "🔍 Mazanie hľadania v balíku – v poli „Hľadať v balíku“ pribudlo malé × na okamžité zmazanie textu.",
+      "🎨 Ozdobná hlavička pre každú tému – hlavička dostala statické grafické prvky: Classic geometrické rámiky, Poke energetickú iskru, Magic zlatú korunu, Stone legendárny drahokam a Glass kryštálové fazety."
+    ]
+  },
+  {
     "version": "1.0.3",
     "date": "2026-12-31",
     "changes": [

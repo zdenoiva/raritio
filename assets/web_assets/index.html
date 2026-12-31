@@ -290,13 +290,20 @@
             font-size: 0.68rem;
         }
 
+        .binder-search-shell {
+            position: relative;
+            display: flex;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
         .binder-filter-bar .binder-search-input {
             flex: 1 1 auto;
-            width: auto;
+            width: 100%;
             min-width: 0;
             height: 40px;
             min-height: 40px;
-            padding: 0 12px;
+            padding: 0 36px 0 12px;
             box-sizing: border-box;
             font-size: 0.88rem;
             border-radius: 12px;
@@ -311,6 +318,37 @@
         .binder-filter-bar .binder-search-input::-webkit-search-decoration {
             -webkit-appearance: none;
             appearance: none;
+        }
+
+        .binder-search-clear {
+            position: absolute;
+            right: 7px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--surface-light);
+            color: var(--text);
+            font-size: 1rem;
+            font-weight: 800;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            z-index: 2;
+        }
+
+        .binder-search-clear:active {
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .binder-search-shell input:placeholder-shown + .binder-search-clear {
+            display: none;
         }
 
         .binder-filter-btn {
@@ -6464,10 +6502,272 @@
             border-color: var(--primary);
             color: var(--primary-foreground);
         }
+
+        /* ------------------------------------------------------------------
+           Themed header ornaments (static graphics only: frames, gems, motifs)
+           ------------------------------------------------------------------ */
+        .top-header {
+            overflow: hidden;
+            isolation: isolate;
+        }
+        .top-header > .top-brand-row,
+        .top-header > .top-meta-row {
+            position: relative;
+            z-index: 1;
+        }
+        .header-ornament {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .header-ornament span {
+            position: absolute;
+            display: block;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* CLASSIC — blueprint corner brackets and arcane diamond */
+        body[data-theme="classic"] .top-header {
+            background:
+                linear-gradient(90deg, rgba(59,130,246,.12), transparent 36%, rgba(139,92,246,.11)),
+                repeating-linear-gradient(0deg, rgba(147,197,253,.035) 0 1px, transparent 1px 18px),
+                repeating-linear-gradient(90deg, rgba(147,197,253,.035) 0 1px, transparent 1px 18px),
+                #0a0c12;
+            border-bottom: 1px solid rgba(96,165,250,.4);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.05), inset 0 -1px 0 rgba(139,92,246,.25);
+        }
+        body[data-theme="classic"] .header-ornament span:nth-child(1) {
+            opacity: 1; top: 7px; left: 7px; width: 26px; height: 26px;
+            border-top: 2px solid rgba(96,165,250,.66); border-left: 2px solid rgba(96,165,250,.66);
+            border-top-left-radius: 5px;
+        }
+        body[data-theme="classic"] .header-ornament span:nth-child(2) {
+            opacity: 1; right: 9px; bottom: 7px; width: 36px; height: 20px;
+            border-right: 2px solid rgba(139,92,246,.56); border-bottom: 2px solid rgba(139,92,246,.56);
+            border-bottom-right-radius: 7px;
+        }
+        body[data-theme="classic"] .header-ornament span:nth-child(3) {
+            opacity: 1; right: 29%; top: -30px; width: 88px; height: 88px;
+            transform: rotate(45deg);
+            border: 1px solid rgba(96,165,250,.24);
+            background: linear-gradient(135deg, rgba(96,165,250,.14), rgba(139,92,246,.05) 55%, transparent);
+        }
+        body[data-theme="classic"] .brand-mark {
+            border-radius: 3px;
+            clip-path: polygon(18% 0, 100% 0, 100% 82%, 82% 100%, 0 100%, 0 18%);
+            box-shadow: none;
+        }
+        body[data-theme="classic"] .brand-word { color: #bfdbfe; letter-spacing: .16em; }
+        body[data-theme="classic"] .top-header .total-value {
+            color: #cfe0ff; background: rgba(59,130,246,.14);
+            border: 1px solid rgba(96,165,250,.38); border-radius: 9px;
+            padding: 3px 9px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+        }
+        body[data-theme="classic"] .top-header .icon-btn {
+            border-color: rgba(96,165,250,.3);
+            background: linear-gradient(180deg, #141a28, #0b0e17);
+        }
+
+        /* POKÉ — energy ring, lightning bolt and fire/lightning stripe */
+        body[data-theme="poke"] .top-header {
+            background:
+                radial-gradient(ellipse at 92% -24%, rgba(255,203,5,.26), transparent 52%),
+                linear-gradient(128deg, rgba(227,53,13,.27) 0 17%, transparent 38%),
+                repeating-linear-gradient(120deg, rgba(255,203,5,.055) 0 1px, transparent 1px 16px),
+                #0b1220;
+            border-bottom: 2px solid rgba(255,203,5,.72);
+            box-shadow: inset 0 -2px 0 rgba(227,53,13,.48), inset 0 1px 0 rgba(255,255,255,.07);
+        }
+        body[data-theme="poke"] .header-ornament span:nth-child(1) {
+            opacity: 1; right: -40px; top: -48px; width: 142px; height: 142px;
+            border-radius: 50%; border: 2px solid rgba(255,203,5,.30);
+            box-shadow: inset 0 0 0 8px rgba(227,53,13,.13), inset 0 0 0 10px rgba(255,203,5,.11);
+        }
+        body[data-theme="poke"] .header-ornament span:nth-child(2) {
+            opacity: 1; right: 48px; top: 5px; width: 19px; height: 42px;
+            background: linear-gradient(180deg, #ffe680, #f59e0b);
+            clip-path: polygon(58% 0, 100% 0, 62% 42%, 92% 42%, 16% 100%, 36% 58%, 2% 58%);
+            transform: rotate(12deg);
+        }
+        body[data-theme="poke"] .header-ornament span:nth-child(3) {
+            opacity: 1; left: -26px; bottom: -22px; width: 118px; height: 36px;
+            background: linear-gradient(90deg, #e3350d, #ffcb05);
+            transform: skewX(-32deg); opacity: .42;
+        }
+        body[data-theme="poke"] .brand-mark {
+            border-radius: 50%;
+            background: radial-gradient(circle at 34% 28%, #fff3b0, #ffcb05 43%, #e3350d 84%);
+            color: #2a1700;
+            border: 1px solid rgba(255,255,255,.55);
+            box-shadow: 0 0 0 2px rgba(255,203,5,.48);
+        }
+        body[data-theme="poke"] .brand-word { color: #ffe08a; }
+        body[data-theme="poke"] .top-header .total-value {
+            color: #ffcb05; background: rgba(255,203,5,.14);
+            border: 1.5px solid rgba(255,203,5,.62); border-radius: 999px;
+            padding: 3px 10px; box-shadow: inset 0 0 0 1px rgba(227,53,13,.28);
+        }
+        body[data-theme="poke"] .top-header .icon-btn,
+        body[data-theme="poke"] .top-header .binder-picker-button {
+            border-color: rgba(255,203,5,.38);
+        }
+
+        /* MAGIC — filigree frame, golden crown line and arcane diamond */
+        body[data-theme="magic"] .top-header {
+            background:
+                radial-gradient(ellipse at 0% 0%, rgba(201,162,39,.28), transparent 46%),
+                radial-gradient(ellipse at 100% 100%, rgba(45,212,191,.18), transparent 48%),
+                repeating-linear-gradient(90deg, rgba(232,201,103,.04) 0 1px, transparent 1px 10px),
+                linear-gradient(180deg, #08212f, #061724);
+            border-bottom: 2px solid #c9a227;
+            box-shadow: inset 0 0 0 1px rgba(232,201,103,.22), inset 0 -5px 0 rgba(0,0,0,.22);
+        }
+        body[data-theme="magic"] .header-ornament span:nth-child(1) {
+            opacity: 1; right: -30px; top: -30px; width: 112px; height: 112px;
+            transform: rotate(45deg);
+            border: 1px solid rgba(232,201,103,.38);
+            background: linear-gradient(135deg, rgba(201,162,39,.15), rgba(45,212,191,.05));
+            box-shadow: inset 0 0 0 6px rgba(6,23,36,.72), inset 0 0 0 7px rgba(232,201,103,.18);
+        }
+        body[data-theme="magic"] .header-ornament span:nth-child(2) {
+            opacity: 1; left: 50%; top: 1px; width: 92px; height: 10px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, transparent, #c9a227 20%, #f4e2a4 50%, #c9a227 80%, transparent);
+            clip-path: polygon(0 50%, 12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%);
+        }
+        body[data-theme="magic"] .header-ornament span:nth-child(3) {
+            opacity: 1; left: 8px; bottom: 6px; width: 44px; height: 44px;
+            border-left: 1.5px solid rgba(232,201,103,.6);
+            border-bottom: 1.5px solid rgba(232,201,103,.6);
+            border-bottom-left-radius: 11px;
+            box-shadow: inset 9px -9px 0 -8px rgba(232,201,103,.32);
+        }
+        body[data-theme="magic"] .brand-mark {
+            border-radius: 2px;
+            background: linear-gradient(135deg, #f4e2a4, #c9a227 38%, #6d4a1d 70%, #2dd4bf);
+            color: #061724;
+            border: 1px solid #f4e2a4;
+            box-shadow: 0 0 0 2px #061724, 0 0 0 3px rgba(232,201,103,.68);
+        }
+        body[data-theme="magic"] .brand-word { color: #f0d78a; font-family: Georgia, serif; letter-spacing: .15em; }
+        body[data-theme="magic"] .top-header .total-value {
+            color: #f0d78a;
+            background: linear-gradient(135deg, rgba(201,162,39,.24), rgba(6,23,36,.55));
+            border: 1px solid #c9a227; border-radius: 4px;
+            padding: 3px 9px;
+            box-shadow: inset 0 0 0 1px rgba(244,226,164,.22);
+        }
+        body[data-theme="magic"] .top-header .icon-btn,
+        body[data-theme="magic"] .top-header .binder-picker-button {
+            border-color: rgba(232,201,103,.42);
+            background: linear-gradient(180deg, #0b2636, #061a27);
+        }
+
+        /* STONE — legendary gem, stone plaque and gilded corner brackets */
+        body[data-theme="stone"] .top-header {
+            background:
+                radial-gradient(ellipse at 50% -72%, rgba(232,201,103,.34), transparent 58%),
+                repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 11px),
+                linear-gradient(180deg, #241b13, #16110d);
+            border-bottom: 3px solid #c9a227;
+            box-shadow: inset 0 0 0 1px rgba(255,224,138,.28), inset 0 -6px 0 rgba(0,0,0,.30);
+        }
+        body[data-theme="stone"] .header-ornament span:nth-child(1) {
+            opacity: 1; left: 50%; top: 4px; width: 14px; height: 14px;
+            transform: translateX(-50%) rotate(45deg);
+            background: radial-gradient(circle at 34% 30%, #d8fbff, #38bdf8 44%, #0e7490 82%);
+            border: 2px solid #e8c967;
+            box-shadow: 0 0 0 2px #2a2018, 0 0 0 3px rgba(232,201,103,.58);
+        }
+        body[data-theme="stone"] .header-ornament span:nth-child(2) {
+            opacity: 1; left: 8px; bottom: 6px; width: 40px; height: 40px;
+            border-left: 2px solid rgba(232,201,103,.60);
+            border-bottom: 2px solid rgba(232,201,103,.60);
+            border-bottom-left-radius: 12px;
+            box-shadow: inset 8px -8px 0 -7px rgba(232,201,103,.38);
+        }
+        body[data-theme="stone"] .header-ornament span:nth-child(3) {
+            opacity: 1; right: 8px; bottom: 6px; width: 40px; height: 40px;
+            border-right: 2px solid rgba(232,201,103,.60);
+            border-bottom: 2px solid rgba(232,201,103,.60);
+            border-bottom-right-radius: 12px;
+            box-shadow: inset -8px -8px 0 -7px rgba(232,201,103,.38);
+        }
+        body[data-theme="stone"] .brand-mark {
+            border-radius: 50%;
+            background: radial-gradient(circle at 34% 28%, #fff0b0, #e8c967 40%, #8a5a18 84%);
+            color: #241800;
+            border: 1.5px solid #f5e3ab;
+            box-shadow: 0 0 0 2px #2a2018, 0 0 0 3px rgba(201,162,39,.78);
+        }
+        body[data-theme="stone"] .brand-word { color: #f5e3ab; font-family: Georgia, serif; letter-spacing: .14em; }
+        body[data-theme="stone"] .top-header .total-value {
+            color: #ffe08a;
+            background: linear-gradient(180deg, rgba(201,162,39,.26), rgba(90,59,22,.24));
+            border: 1.5px solid #c9a227; border-radius: 6px;
+            padding: 3px 9px;
+            box-shadow: inset 0 0 0 1px rgba(255,224,138,.26);
+        }
+        body[data-theme="stone"] .top-header .icon-btn,
+        body[data-theme="stone"] .top-header .binder-picker-button {
+            border-color: rgba(232,201,103,.48);
+            background: linear-gradient(180deg, #2b2017, #1a130e);
+        }
+
+        /* GLASS — faceted crystal shards and a prism diamond */
+        body[data-theme="glass"] .top-header {
+            background:
+                linear-gradient(135deg, rgba(125,211,252,.20) 0%, transparent 27%),
+                linear-gradient(315deg, rgba(240,171,252,.14) 0%, transparent 30%),
+                linear-gradient(90deg, rgba(255,255,255,.035), transparent 24%, transparent 76%, rgba(255,255,255,.035)),
+                #080d16;
+            border-bottom: 1px solid rgba(125,211,252,.38);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.17), inset 0 -1px 0 rgba(192,132,252,.24);
+        }
+        body[data-theme="glass"] .header-ornament span:nth-child(1) {
+            opacity: 1; right: 62px; top: -34px; width: 96px; height: 104px;
+            background: linear-gradient(150deg, rgba(125,211,252,.30), rgba(192,132,252,.11) 48%, transparent 74%);
+            clip-path: polygon(48% 0, 100% 26%, 82% 100%, 16% 84%, 0 24%);
+        }
+        body[data-theme="glass"] .header-ornament span:nth-child(2) {
+            opacity: 1; left: -18px; bottom: -26px; width: 116px; height: 62px;
+            background: linear-gradient(120deg, rgba(240,171,252,.24), rgba(125,211,252,.09) 62%, transparent);
+            clip-path: polygon(0 46%, 24% 0, 100% 18%, 78% 100%, 12% 90%);
+        }
+        body[data-theme="glass"] .header-ornament span:nth-child(3) {
+            opacity: 1; left: 50%; top: 8px; width: 12px; height: 12px;
+            transform: translateX(-50%) rotate(45deg);
+            background: linear-gradient(135deg, #f0faff, #7dd3fc 42%, #f0abfc);
+            border: 1px solid rgba(255,255,255,.65);
+        }
+        body[data-theme="glass"] .brand-mark {
+            border-radius: 0;
+            clip-path: polygon(50% 0, 100% 26%, 100% 74%, 50% 100%, 0 74%, 0 26%);
+            background: linear-gradient(135deg, #f0faff, #7dd3fc 36%, #c084fc 68%, #f0abfc);
+            color: #07111c;
+            box-shadow: none;
+        }
+        body[data-theme="glass"] .brand-word { color: #d9fbff; letter-spacing: .16em; }
+        body[data-theme="glass"] .top-header .total-value {
+            border-radius: 10px;
+            clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+            padding: 4px 12px;
+        }
+        body[data-theme="glass"] .top-header .icon-btn,
+        body[data-theme="glass"] .top-header .binder-picker-button {
+            border-color: rgba(255,255,255,.28);
+            background: linear-gradient(145deg, rgba(255,255,255,.15), rgba(255,255,255,.055));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.32);
+        }
+
 </style>
 </head>
 <body>
     <header class="top-header">
+        <div class="header-ornament" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="top-brand-row">
             <div class="top-brand" aria-label="Raritio">
                 <span class="brand-mark" aria-hidden="true">R</span>
@@ -6511,9 +6811,13 @@
     <main>
         <div id="deck-panel" class="deck-panel hidden"></div>
         <div id="binder-controls" class="binder-filter-bar hidden">
-            <input id="binder-filter-input" class="text-input binder-search-input" type="search"
-                   placeholder="Hľadať v balíku: názov, text, typ, edícia…"
-                   autocomplete="off" oninput="queueBinderFilter(this.value)">
+            <div class="binder-search-shell">
+                <input id="binder-filter-input" class="text-input binder-search-input" type="search"
+                       placeholder="Hľadať v balíku: názov, text, typ, edícia…"
+                       autocomplete="off" oninput="queueBinderFilter(this.value); updateBinderSearchClearVisibility()">
+                <button id="binder-filter-clear" class="binder-search-clear" type="button"
+                        onclick="clearBinderSearchText()" title="Vymazať hľadanie" aria-label="Vymazať hľadanie">×</button>
+            </div>
             <button id="binder-sort-button" class="sort-button binder-sort-button" type="button"
                     onclick="showSortPicker()" aria-haspopup="dialog" title="Zoradiť" aria-label="Zoradiť">
                 <span class="sort-button-copy">
@@ -6972,7 +7276,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.0.3</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.0.4</span></p>
         </div>
     </div>
 

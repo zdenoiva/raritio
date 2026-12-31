@@ -3056,6 +3056,27 @@ function setBinderStructuredFilter(key, value) {
     renderBinder(true);
 }
 
+function updateBinderSearchClearVisibility() {
+    const input = document.getElementById('binder-filter-input');
+    const button = document.getElementById('binder-filter-clear');
+    if (!input || !button) return;
+    button.classList.toggle('hidden', input.value.trim().length === 0);
+}
+
+function clearBinderSearchText() {
+    const input = document.getElementById('binder-filter-input');
+    if (!input) return;
+    if (binderFilterRenderTimer) {
+        clearTimeout(binderFilterRenderTimer);
+        binderFilterRenderTimer = null;
+    }
+    binderFilterQuery = '';
+    input.value = '';
+    updateBinderSearchClearVisibility();
+    renderBinder(true);
+    input.focus();
+}
+
 function clearBinderFilter(reRender = true) {
     if (binderFilterRenderTimer) {
         clearTimeout(binderFilterRenderTimer);
@@ -3071,6 +3092,7 @@ function clearBinderFilter(reRender = true) {
         const node = document.getElementById(id);
         if (node && node.value) node.value = '';
     });
+    updateBinderSearchClearVisibility();
     refreshThemedSelects();
     if (reRender) renderBinder(true);
 }
@@ -3346,6 +3368,7 @@ function renderBinder(preserveScroll = false) {
     if (filterInput && filterInput.value !== binderFilterQuery) {
         filterInput.value = binderFilterQuery;
     }
+    updateBinderSearchClearVisibility();
     populateBinderFilterSelects(binder.cards);
     const filterActive = binderFilterIsActive();
 
@@ -10044,6 +10067,11 @@ function init() {
         searchInput.addEventListener('input', updateSearchClearVisibility);
         searchInput.addEventListener('keyup', updateSearchClearVisibility);
     }
+    const binderFilterInput = document.getElementById('binder-filter-input');
+    if (binderFilterInput) {
+        binderFilterInput.addEventListener('input', updateBinderSearchClearVisibility);
+        binderFilterInput.addEventListener('keyup', updateBinderSearchClearVisibility);
+    }
     requestExchangeRate();
     requestGradingConfig();
     requestDevicePerformance();
@@ -10059,6 +10087,7 @@ function init() {
         renderBinder();
     }
     updateSearchClearVisibility();
+    updateBinderSearchClearVisibility();
 
     const grid = document.getElementById('card-grid');
     if (grid) {
