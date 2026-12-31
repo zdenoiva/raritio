@@ -2556,9 +2556,9 @@ function renderDeckPicker() {
         const stack = Array.from({ length: 3 }, (_, index) => {
             if (images.length === 0) return '<span class="stack-placeholder"></span>';
             const src = images[index % images.length];
-            return typeof deferredStackImageHtml === 'function'
-                ? deferredStackImageHtml(src)
-                : `<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
+            return typeof stackThumbnailHtml === 'function'
+                ? stackThumbnailHtml(src)
+                : `<img src="${src}" alt="" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
         }).join('');
         const tags = isPokemon
             ? `<span class="deck-picker-tag">${escapeHtml(POKEMON_DECK_FORMAT.label)}</span>
@@ -2592,10 +2592,6 @@ function renderDeckPicker() {
     }).join('');
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
     if (typeof syncPickerGameIdentity === 'function') syncPickerGameIdentity();
-    const modal = document.getElementById('binder-modal');
-    if (modal && modal.classList.contains('active') && typeof schedulePickerImageHydration === 'function') {
-        schedulePickerImageHydration(120);
-    }
 }
 
 function showDeckPicker() {

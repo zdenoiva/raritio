@@ -5932,11 +5932,13 @@
     }
     body.game-effects .game-card.game-mtg::after { animation-delay: 1.1s; background: linear-gradient(105deg, transparent, rgba(243, 223, 154, 0.1), transparent); }
     body.game-effects .game-card.game-pokemon::after { background: linear-gradient(105deg, transparent, rgba(255, 235, 150, 0.11), transparent); }
-    /* The picker sheet opens over a large grid; pausing the decorative card
-       sweep inside it keeps the slide-up animation smooth. */
+    /* Keep the decorative sweep paused until the picker sheet has settled;
+       then it resumes so the previews keep their game-themed shine. */
     #binder-modal .game-card::after {
-        display: none !important;
-        animation: none !important;
+        animation-play-state: paused !important;
+    }
+    #binder-modal.picker-ready .game-card::after {
+        animation-play-state: running !important;
     }
     @keyframes gameSweep {
         0%, 58% { transform: translateX(-180%) skewX(-16deg); }
@@ -6970,7 +6972,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.0.2</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.0.3</span></p>
         </div>
     </div>
 

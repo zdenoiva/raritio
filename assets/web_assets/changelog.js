@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.0.3",
+    "date": "2026-12-31",
+    "changes": [
+      "🖼️ Náhľady balíkov sú prednačítané – karty v dlaždiciach balíkov sa načítajú ešte pred otvorením výberu, takže pri otvorení sa zobrazia všetky naraz bez postupného naskakovania.",
+      "✨ Dekoratívny sweep efekt je späť – v náhľadoch balíkov sa jemné presvetlenie kariet znova plynulo animuje po dokončení vysunutia panelu."
+    ]
+  },
+  {
     "version": "1.0.2",
     "date": "2026-12-31",
     "changes": [

@@ -117,8 +117,8 @@ let binderRenderToken = 0;
 let binderRenderAppendHandle = null;
 let sharedSummariesRefreshTimer = null;
 let pendingBinderRenderAfterPicker = false;
-let pickerImageHydrationTimer = null;
-const TRANSPARENT_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+let pickerWarmupTimer = null;
+let pickerSweepTimer = null;
 let holoTiltBound = false;
 let holoTiltFrame = null;
 let holoTiltBase = { beta: null, gamma: null, quat: null };
@@ -1535,6 +1535,8 @@ function handleSharedBinderSummaries(list) {
     const modal = document.getElementById('binder-modal');
     if (modal && modal.classList.contains('active')) {
         renderSharedBinderPicker();
+    } else {
+        schedulePickerWarmup(120);
     }
 }
 
@@ -3674,6 +3676,7 @@ function renderBinderSelector() {
             renderBinderPicker();
         }
     }
+    schedulePickerWarmup();
 }
 
 function cardCountLabel(count) {
@@ -3682,30 +3685,66 @@ function cardCountLabel(count) {
     return 'kariet';
 }
 
-function deferredStackImageHtml(src) {
-    return `<img src="${TRANSPARENT_IMAGE}" data-deferred-src="${src}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
+function stackThumbnailHtml(src) {
+    return `<img src="${src}" alt="" decoding="async" onerror="this.onerror=null;this.src=FALLBACK_IMAGE">`;
 }
 
-function hydrateDeferredPickerImages(root) {
-    if (!root) return;
-    Array.from(root.querySelectorAll('img[data-deferred-src]')).forEach(img => {
-        const src = img.dataset.deferredSrc || '';
-        img.removeAttribute('data-deferred-src');
-        if (src) img.src = src;
+function pickerStackImageUris(binder) {
+    const images = [];
+    for (const card of Array.isArray(binder && binder.cards) ? binder.cards : []) {
+        if (card && typeof card.imageUri === 'string' && card.imageUri.length > 0) {
+            images.push(card.imageUri);
+            if (images.length >= 3) break;
+        }
+    }
+    return images;
+}
+
+function binderPickerSignature() {
+    const parts = [String(state.currentBinderId || ''), String(libraryView || '')];
+    (state.binders || []).forEach(binder => {
+        parts.push([
+            binder.id,
+            binder.name,
+            binderCardCount(binder),
+            Math.round(binderTotalValue(binder) * 100),
+            cardsGameMix(binder.cards),
+            pickerStackImageUris(binder).join('|')
+        ].join('~'));
     });
+    (state.sharedBinders || []).forEach(binder => {
+        const covers = Array.isArray(binder.coverImages)
+            ? binder.coverImages.filter(Boolean).slice(0, 3)
+            : [];
+        parts.push([
+            'shared',
+            binder.id,
+            binder.name,
+            binder.ownerNickname,
+            Number(binder.cardCount) || 0,
+            Math.round((Number(binder.totalValue) || 0) * 100),
+            covers.join('|')
+        ].join('~'));
+    });
+    return parts.join('||');
 }
 
-// Thumbnail decode is deferred until the picker sheet has finished sliding in,
-// so opening the Balíky screen stays smooth even on slower phones.
-function schedulePickerImageHydration(delay = 260) {
-    if (pickerImageHydrationTimer) clearTimeout(pickerImageHydrationTimer);
-    pickerImageHydrationTimer = setTimeout(() => {
-        pickerImageHydrationTimer = null;
-        const modal = document.getElementById('binder-modal');
-        if (!modal || !modal.classList.contains('active')) return;
-        const run = () => hydrateDeferredPickerImages(modal);
+// Prepare the hidden picker DOM (and its thumbnails) while the app is idle.
+// The sheet can then open with every card preview already loaded at once.
+function schedulePickerWarmup(delay = 180) {
+    if (!stateHydrated) return;
+    if (pickerWarmupTimer) clearTimeout(pickerWarmupTimer);
+    pickerWarmupTimer = setTimeout(() => {
+        pickerWarmupTimer = null;
+        if (!stateHydrated) return;
+        const run = () => {
+            const modal = document.getElementById('binder-modal');
+            if (!stateHydrated || (modal && modal.classList.contains('active'))) return;
+            renderBinderPicker();
+            if (typeof renderDeckPicker === 'function') renderDeckPicker();
+        };
         if (typeof window.requestIdleCallback === 'function') {
-            window.requestIdleCallback(run, { timeout: 500 });
+            window.requestIdleCallback(run, { timeout: 800 });
         } else {
             run();
         }
@@ -3713,9 +3752,7 @@ function schedulePickerImageHydration(delay = 260) {
 }
 
 function renderBinderStack(binder) {
-    const images = binder.cards
-        .map(card => card.imageUri)
-        .filter(uri => typeof uri === 'string' && uri.length > 0);
+    const images = pickerStackImageUris(binder);
 
     if (images.length === 0) {
         return Array.from({ length: 3 }, () => '<span class="stack-placeholder"></span>').join('');
@@ -3723,13 +3760,17 @@ function renderBinderStack(binder) {
 
     return Array.from({ length: 3 }, (_, index) => {
         const src = thumbnailImageSource(images[index % images.length]);
-        return deferredStackImageHtml(src);
+        return stackThumbnailHtml(src);
     }).join('');
 }
 
 function renderBinderPicker() {
     const container = document.getElementById('binder-picker-content');
     if (!container) return;
+    const signature = binderPickerSignature();
+    if (container.dataset.pickerSignature === signature && container.childElementCount > 0) {
+        return;
+    }
 
     container.innerHTML = state.binders.map(binder => {
         const isCurrent = binder.id === state.currentBinderId;
@@ -3762,12 +3803,11 @@ function renderBinderPicker() {
             </div>
         `;
     }).join('');
+    container.dataset.pickerSignature = signature;
 
     renderSharedBinderPicker();
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
     if (typeof syncPickerGameIdentity === 'function') syncPickerGameIdentity();
-    const modal = document.getElementById('binder-modal');
-    if (modal && modal.classList.contains('active')) schedulePickerImageHydration(120);
 }
 
 function syncPickerGameIdentity() {
@@ -3808,7 +3848,7 @@ function renderSharedBinderPicker() {
             ? Array.from({ length: 3 }, () => '<span class="stack-placeholder"></span>').join('')
             : Array.from({ length: 3 }, (_, index) => {
                 const src = images[index % images.length];
-                return deferredStackImageHtml(escapeHtml(src));
+                return stackThumbnailHtml(escapeHtml(src));
             }).join('');
         const count = Number(binder.cardCount) || 0;
         const total = Number(binder.totalValue) || 0;
@@ -3828,8 +3868,6 @@ function renderSharedBinderPicker() {
             </div>
         `;
     }).join('');
-    const modal = document.getElementById('binder-modal');
-    if (modal && modal.classList.contains('active')) schedulePickerImageHydration(120);
 }
 
 function showBinderPicker() {
@@ -3839,8 +3877,15 @@ function showBinderPicker() {
         renderBinderPicker();
     }
     if (typeof syncLibraryPickerLayout === 'function') syncLibraryPickerLayout();
-    document.getElementById('binder-modal').classList.add('active');
-    schedulePickerImageHydration(300);
+    const modal = document.getElementById('binder-modal');
+    modal.classList.remove('picker-ready');
+    if (pickerSweepTimer) clearTimeout(pickerSweepTimer);
+    modal.classList.add('active');
+    // Resume the decorative game sweep only after the slide-up animation ends.
+    pickerSweepTimer = setTimeout(() => {
+        pickerSweepTimer = null;
+        if (modal.classList.contains('active')) modal.classList.add('picker-ready');
+    }, 330);
     // Let the sheet start its slide-up animation before the network refresh.
     scheduleSharedBinderSummariesRefresh();
 }
@@ -3855,7 +3900,11 @@ function openCurrentActions() {
 
 function closeBinderPicker(event) {
     if (event && event.target !== event.currentTarget) return;
-    document.getElementById('binder-modal').classList.remove('active');
+    if (pickerSweepTimer) {
+        clearTimeout(pickerSweepTimer);
+        pickerSweepTimer = null;
+    }
+    document.getElementById('binder-modal').classList.remove('active', 'picker-ready');
     if (pendingBinderRenderAfterPicker) {
         const token = binderRenderToken;
         pendingBinderRenderAfterPicker = false;

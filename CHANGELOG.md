@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.3] - 2026-12-31
+
+- 🖼️ **Náhľady balíkov sú prednačítané** – karty v dlaždiciach balíkov sa načítajú ešte pred otvorením výberu, takže pri otvorení sa zobrazia všetky naraz bez postupného naskakovania.
+- ✨ **Dekoratívny sweep efekt je späť** – v náhľadoch balíkov sa jemné presvetlenie kariet znova plynulo animuje po dokončení vysunutia panelu.
+
 ## [1.0.2] - 2026-12-31
 
 - ✨ **Holo efekt ako v prvých verziách** – jemný biely a dúhový lesk bez výrazného bieleho pásu. Reverse Holo má jemnú štruktúru a MTG Foil rovnaký efekt.
