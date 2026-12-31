@@ -1,12 +1,12 @@
 {
-  "version": "1.0.3",
-  "versionCode": 1003,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.3/raritio-1.0.3.apk",
-  "sha256": "1b70d75cbcadcf39450c2aed83c2b23941c656820e104aa42afe7e75b1a97c99",
-  "size": 167315099,
-  "publishedAt": "2026-12-31T09:36:36Z",
+  "version": "1.0.4",
+  "versionCode": 1004,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.0.4/raritio-1.0.4.apk",
+  "sha256": "23081ac7159c4c161397d9d9679ced479e257b43bb6918931d4ffcac86bf6b6c",
+  "size": 167318031,
+  "publishedAt": "2026-12-31T10:13:20Z",
   "changelog": [
-    "🖼️ **Náhľady balíkov sú prednačítané** – karty v dlaždiciach balíkov sa načítajú ešte pred otvorením výberu, takže pri otvorení sa zobrazia všetky naraz bez postupného naskakovania.",
-    "✨ **Dekoratívny sweep efekt je späť** – v náhľadoch balíkov sa jemné presvetlenie kariet znova plynulo animuje po dokončení vysunutia panelu."
+    "🔍 **Mazanie hľadania v balíku** – v poli „Hľadať v balíku“ pribudlo malé × na okamžité zmazanie textu.",
+    "🎨 **Ozdobná hlavička pre každú tému** – hlavička dostala statické grafické prvky: Classic geometrické rámiky, Poke energetickú iskru, Magic zlatú korunu, Stone legendárny drahokam a Glass kryštálové fazety."
   ]
 }
