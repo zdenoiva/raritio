@@ -2837,6 +2837,41 @@
             box-sizing: content-box;
         }
 
+        .notification-btn {
+            transition: color .2s ease, border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+        }
+
+        /* Lit bell while there is at least one unread notification. */
+        .notification-btn.has-unread {
+            color: #ffe08a;
+            border-color: rgba(245, 214, 123, 0.62);
+            background: linear-gradient(180deg, rgba(245, 214, 123, 0.20), rgba(245, 214, 123, 0.07)), var(--surface);
+            box-shadow: 0 0 0 1px rgba(245, 214, 123, 0.18), 0 0 16px -2px rgba(245, 214, 123, 0.55);
+        }
+
+        /* Short one-shot ring when a new notification arrives. The animation
+           only touches transform on the icon, so it costs almost nothing and
+           is automatically disabled in the low performance profile. */
+        .notification-btn.ringing svg {
+            transform-origin: 50% 10%;
+            animation: bellRing 1s ease-in-out;
+        }
+
+        @keyframes bellRing {
+            0% { transform: rotate(0deg); }
+            12% { transform: rotate(16deg); }
+            26% { transform: rotate(-13deg); }
+            42% { transform: rotate(10deg); }
+            58% { transform: rotate(-7deg); }
+            74% { transform: rotate(4deg); }
+            88% { transform: rotate(-2deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .notification-btn.ringing svg { animation: none; }
+        }
+
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
@@ -7276,7 +7311,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.0.5</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.0.6</span></p>
         </div>
     </div>
 

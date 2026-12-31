@@ -147,6 +147,13 @@ class MainActivity : FlutterActivity() {
                 } catch (_: Exception) {
                     result.success(false)
                 }
+            } else if (call.method == "playNotificationSfx") {
+                try {
+                    playNotificationSfx()
+                    result.success(true)
+                } catch (_: Exception) {
+                    result.success(false)
+                }
             } else {
                 result.notImplemented()
             }
@@ -165,6 +172,21 @@ class MainActivity : FlutterActivity() {
             }
         }.start()
     }
+
+    private fun playNotificationSfx() {
+        Thread {
+            try {
+                renderAndPlaySfx(notificationSfxNotes())
+            } catch (_: Exception) {
+            }
+        }.start()
+    }
+
+    // Short bright two-tone bell chime for a new in-app notification.
+    private fun notificationSfxNotes(): List<SfxNote> = listOf(
+        SfxNote(1318.5, 110, 0.72),
+        SfxNote(1760.0, 320, 0.66),
+    )
 
     private fun scanSfxNotes(game: String, tier: String): List<SfxNote> {
         val isMtg = game.equals("mtg", ignoreCase = true)

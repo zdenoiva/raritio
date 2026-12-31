@@ -182,10 +182,13 @@
     details .answer strong { color: var(--text); }
     details .answer code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; word-break: break-all; color: #cbd5e1; }
 
-    .help-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 10px; }
-    .help-note { border: 1px solid rgba(245, 214, 123, 0.24); background: rgba(245, 214, 123, 0.06); border-radius: 12px; padding: 10px 12px; }
-    .help-note b { display: block; font-size: 0.78rem; color: var(--gold); margin-bottom: 3px; }
-    .help-note span { display: block; color: var(--muted); font-size: 0.76rem; line-height: 1.45; }
+    .notes { margin-top: 24px; }
+    .notes h2 { font-size: 1.22rem; margin-bottom: 4px; }
+    .notes .sub { font-size: 0.84rem; margin-bottom: 12px; }
+    .help-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; }
+    .help-note { border: 1px solid rgba(245, 214, 123, 0.26); background: rgba(12, 16, 32, 0.72); border-radius: 14px; padding: 12px 14px; }
+    .help-note b { display: block; font-size: 0.8rem; color: var(--gold); margin-bottom: 4px; }
+    .help-note span { display: block; color: var(--muted); font-size: 0.78rem; line-height: 1.48; }
 
     footer { border-top: 1px solid var(--line); padding: 20px 0 28px; color: #7f8dab; font-size: 0.8rem; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
     footer a { color: #93a4cc; text-decoration: none; }
@@ -231,7 +234,7 @@
         <a class="btn btn-ghost" href="#funkcie">Funkcie</a>
       </div>
       <div class="meta">
-        <span class="badge" id="version">verzia 1.0.5</span>
+        <span class="badge" id="version">verzia 1.0.6</span>
         <span class="badge hidden" id="downloads">stiahnutí</span>
         <span class="gold">Prvá slovenská appka na skenovanie kariet</span>
       </div>
@@ -359,14 +362,19 @@
       <div class="step"><div class="n">3</div><div><b>Prejdi sprievodcom</b><p>Prezývka, krajina, téma, PIN a prvý balík. Máš staršiu zálohu? Obnov ju hneď na prvom kroku. Aktualizácie ti appka ponúkne sama.</p></div></div>
     </div>
 
-    <div class="help" id="pomoc">
-      <h2>Inštalácia a problémy</h2>
-      <p class="sub">Najčastejšie dôvody, prečo sa Raritio nedá nainštalovať, a na čo si dať pozor.</p>
+    <div class="notes" id="pomoc">
+      <h2>Na čo si dať pozor</h2>
+      <p class="sub">Tri veci, ktoré sa oplatí vedieť skôr, než začneš so zálohami, AI gradingom a zdieľaním.</p>
       <div class="help-notes">
         <div class="help-note"><b>PIN k zálohám</b><span>Bez 6-miestneho PINu sa automatické zálohy nespustia. PIN sa nikde neukladá — ak ho zabudneš, zálohu neobnovíš.</span></div>
         <div class="help-note"><b>AI grading</b><span>Výsledok je iba odhad, nie oficiálna známka PSA/BGS/CGC. Potrebuješ vlastný Ximilar token (free plán = 10 hodnotení mesačne).</span></div>
         <div class="help-note"><b>Dáta a súkromie</b><span>Zbierka je v telefóne. Zdieľané balíky a profil sa ukladajú v Supabase, fotky pri AI hodnotení idú do Ximilaru.</span></div>
       </div>
+    </div>
+
+    <div class="help">
+      <h2>Inštalácia a problémy</h2>
+      <p class="sub">Najčastejšie dôvody, prečo sa Raritio nedá nainštalovať, a čo s nimi.</p>
       <details open>
         <summary>Telefón inštaláciu nepovolí</summary>
         <div class="answer">
@@ -378,7 +386,7 @@
         <summary>Pri analýze balíka sa vyskytol problém</summary>
         <div class="answer">
           <p>Táto hláška znamená, že Android nevie balík spracovať. <strong>Odinštalovať netreba.</strong> Najčastejšie sú dve príčiny:</p>
-          <p><strong>1. Poškodené alebo nedokončené APK.</strong> Skontroluj veľkosť: má mať <strong id="apk-size">približne 160 MB</strong> (<span id="apk-bytes">167 000 000</span> B). Ak má menej, sťahovanie sa prerušilo — zmaž súbor a stiahni znova v Chrome, nie z chat aplikácie a nie cez „Uložiť odkaz“.</p>
+          <p><strong>1. Poškodené alebo nedokončené APK.</strong> Porovnaj veľkosť stiahnutého súboru s údajom na stránke <a href="https://github.com/zdenoiva/raritio/releases/latest" style="color:#93c5fd">GitHub Releases</a> — musí sedieť (veľkosť APK sa mení s každou verziou). Ak je súbor výrazne menší, sťahovanie sa prerušilo — zmaž ho a stiahni znova v Chrome, nie z chat aplikácie a nie cez „Uložiť odkaz“.</p>
           <p><strong>2. Málo voľného miesta.</strong> Rovnakú hlášku dá Android aj vtedy, keď je súbor v poriadku, ale telefón nemá kam inštalovať. Uvoľni aspoň <strong>1 GB</strong> v internom úložišti (nie na SD karte) a skús inštaláciu znova.</p>
         </div>
       </details>
@@ -476,8 +484,6 @@
   const download = document.getElementById('download');
   const version = document.getElementById('version');
   const downloads = document.getElementById('downloads');
-  const apkSize = document.getElementById('apk-size');
-  const apkBytes = document.getElementById('apk-bytes');
   const apkSha = document.getElementById('apk-sha');
 
   document.getElementById('year').textContent = new Date().getFullYear();
@@ -536,11 +542,6 @@
       }
       if (data.apkUrl) {
         download.href = data.apkUrl;
-      }
-      const size = Number(data.size || 0);
-      if (size > 0) {
-        apkSize.textContent = `${Math.round(size / (1024 * 1024))} MB`;
-        apkBytes.textContent = size.toLocaleString('sk-SK');
       }
       if (apkSha && data.sha256) {
         apkSha.textContent = String(data.sha256).toLowerCase();

@@ -28,9 +28,25 @@ Workflow potrebuje repository secrets:
 
 Anon key je verejný, ale držíme ho v secrets, aby nebol v kóde.
 
-## 4. Migracia 0.6.1
+## 4. Migracia 0.6.0 – hráči a friend requesty
 
-Pre záujem o karty, krátke správy a upozornenia v appke spusti v SQL Editore:
+Pre onboarding, vyhľadávanie hráčov, odporúčania a friend requesty spusti v SQL Editore:
+
+```text
+supabase/2026-12-13_player_discovery.sql
+```
+
+Migrácia pridá:
+
+- `profiles.country_code`, `profiles.discoverable`, `profiles.last_active_at`
+- `friend_requests` a `blocked_users`
+- RPC pre vyhľadávanie, odporúčania, žiadosti a blokovanie
+
+Existujúce profily ostanú predvolene skryté (`discoverable = false`), kým si ich používateľ nezapne.
+
+## 5. Migracia 0.6.1 – záujem o karty a upozornenia
+
+Pre záujem o karty, krátke správy a upozornenia v appke spusti v SQL Editore až **po migrácii 0.6.0** (potrebuje tabuľku `friend_requests`):
 
 ```text
 supabase/2026-12-13_interest_notifications.sql
@@ -49,7 +65,15 @@ krajiny doplní `country_code = 'SK'` (Slovensko). Kto nechce byť viditeľný,
 vypne si to v profile (Zdieľané → Upraviť profil). Tento blok je určený na
 jedno spustenie.
 
-## Migrácia 0.9.4 – Poslať balík
+Ak sa 0.6.1 niekedy spustila pred 0.6.0, trigger na upozornenia pri
+`friend_requests` sa nevytvoril a žiadosť o kamošstvo nepridala zvonceku žiadne
+upozornenie. Opraví to idempotentný skript (dá sa spustiť kedykoľvek):
+
+```text
+supabase/2026-12-31_fix_friend_request_notifications.sql
+```
+
+## 6. Migrácia 0.9.4 – Poslať balík
 
 Pre odosielanie kópie balíka kamošom (QR / kód / upozornenie v appke) spusti v SQL Editore:
 
@@ -59,23 +83,7 @@ supabase/2026-12-27_binder_transfer.sql
 
 Migrácia pridá tabuľku `binder_transfers`, RPC funkcie na vytvorenie, náhľad, prevzatie a odoslanie balíka kamošom a rozšíri `notifications` o typ `binder_transfer` a stĺpec `transfer_token`. Bez tejto migrácie sa „Poslať balík“ nepodarí (ostatné funkcie fungujú ďalej).
 
-## 5. Migracia 0.6.0
-
-Pre onboarding, vyhľadávanie hráčov, odporúčania a friend requesty spusti v SQL Editore:
-
-```text
-supabase/2026-12-13_player_discovery.sql
-```
-
-Migrácia pridá:
-
-- `profiles.country_code`, `profiles.discoverable`, `profiles.last_active_at`
-- `friend_requests` a `blocked_users`
-- RPC pre vyhľadávanie, odporúčania, žiadosti a blokovanie
-
-Existujúce profily ostanú predvolene skryté (`discoverable = false`), kým si ich používateľ nezapne.
-
-## 6. Migracia 0.4.6
+## 7. Migracia 0.4.6
 
 Pre skryte statistiky a počítanie tém spusti v SQL Editore aj (rovnaký súbor aktualizuje aj stĺpec `profiles.theme`):
 
@@ -83,7 +91,7 @@ Pre skryte statistiky a počítanie tém spusti v SQL Editore aj (rovnaký súbo
 supabase/2026-10-31_public_stats.sql
 ```
 
-## 7. Migracia 0.3.16
+## 8. Migracia 0.3.16
 
 Pred inštaláciou verzie 0.3.16 spusti v SQL Editore:
 
@@ -99,7 +107,7 @@ Migrácia:
 - opraví odobratie kamoša tak, aby mu zrušilo aj prístup k zdieľaným balíkom,
 - opraví hromadné nastavenie kamošov.
 
-## 8. Overenie
+## 9. Overenie
 
 V SQL Editore môžeš spustiť:
 

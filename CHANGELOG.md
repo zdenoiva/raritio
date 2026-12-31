@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.6] - 2026-12-31
+
+- 🔔 **Zvonček upozornení je vidieť aj počuť** – keď máš neprečítané upozornenie (napr. žiadosť o kamošstvo), zvonček sa rozsvieti a ukáže číslo. Pri novom ozname krátko zacinkne a jemne sa rozhojdá.
+- ⚡ **Kontrola upozornení hneď po návrate** – po otvorení appky alebo návrate z pozadia sa nové oznamy načítajú okamžite, nie až po ďalšej pravidelnej kontrole.
+- 🔧 **Plný výkon znova zapne všetky efekty** – prepnutie z Úsporného režimu späť na Plný výkon vráti Holo, žiaru aj herné efekty a prepínače v Nastaveniach sa s ním zhodujú.
+- 🗝️ **Komfortnejšie zadávanie PINu** – okno na vytvorenie PINu je nižšie, po zadaní 6 číslic samo preskočí na zopakovanie a pri otvorenej klávesnici sa tlačidlá neprekrývajú s poľami.
+- 🌐 **Web a pomoc** – upozornenia na PIN, AI grading a súkromie sú na stránke nad sekciou Inštalácia a problémy, veľkosť APK sa už v pomoci neuvádza napevno.
+
 ## [1.0.5] - 2026-12-31
 
 - 🌌 **Úvodná obrazovka Glass Aurora** – vrstvené priehľadné karty, gradientové R a jemný vlnový efekt na nápise RARITIO.

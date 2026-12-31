@@ -36,6 +36,7 @@ import 'package:raritio/services/grading_token_service.dart';
 import 'package:raritio/services/korean_card_service.dart';
 import 'package:raritio/services/price_charting_service.dart';
 import 'package:raritio/services/price_service.dart';
+import 'package:raritio/services/scan_sfx_service.dart';
 import 'package:raritio/services/search_query_expander.dart';
 import 'package:raritio/services/shared_binder_service.dart';
 import 'package:raritio/services/state_service.dart';
@@ -237,7 +238,8 @@ class RaritioTCG extends StatefulWidget {
   State<RaritioTCG> createState() => _RaritioTCGState();
 }
 
-class _RaritioTCGState extends State<RaritioTCG> {
+class _RaritioTCGState extends State<RaritioTCG>
+    with WidgetsBindingObserver {
   static const MethodChannel _externalBrowserChannel = MethodChannel(
     'sk.zdenoiva.raritio/external',
   );
@@ -265,6 +267,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   final UpdateService _updateService = UpdateService();
   final VisualMatchService _visualMatch = VisualMatchService();
   final SharedBinderService _sharedBinderService = SharedBinderService();
+  final ScanSfxService _notificationSfx = ScanSfxService();
   bool _updateCheckStarted = false;
   bool _sharedScreenOpen = false;
   Timer? _notificationTimer;
@@ -321,14 +324,27 @@ class _RaritioTCGState extends State<RaritioTCG> {
         },
       );
     _security.addListener(_onSecurityChanged);
+    WidgetsBinding.instance.addObserver(this);
     _onSecurityChanged();
     unawaited(_loadLastScanGame());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _contentReadySignaled) {
+      // Do not wait for the next periodic tick after returning to the app:
+      // new likes, friend requests and messages show up right away.
+      unawaited(_pollNotifications(notify: true));
+    }
   }
 
   void _onSecurityChanged() {
     if (!mounted) return;
     if (_security.ready && !_security.locked) {
       _ensureWebViewLoaded();
+      if (_contentReadySignaled) {
+        unawaited(_pollNotifications(notify: true));
+      }
     }
   }
 
@@ -346,6 +362,7 @@ class _RaritioTCGState extends State<RaritioTCG> {
   void dispose() {
     _splashReadyFallback?.cancel();
     _security.removeListener(_onSecurityChanged);
+    WidgetsBinding.instance.removeObserver(this);
     _notificationTimer?.cancel();
     _linkSubscription?.cancel();
     super.dispose();
@@ -418,6 +435,8 @@ class _RaritioTCGState extends State<RaritioTCG> {
       unawaited(_openSharedScreen());
     } else if (message.startsWith('openNotifications:')) {
       unawaited(_openNotificationsScreen());
+    } else if (message.startsWith('notificationSound:')) {
+      unawaited(_playNotificationSound());
     } else if (message.startsWith('refreshSharedBinders:')) {
       unawaited(_refreshSharedBinderSummaries());
     } else if (message.startsWith('openSharedBinder:')) {
@@ -554,10 +573,15 @@ class _RaritioTCGState extends State<RaritioTCG> {
 
   void _startNotificationPolling() {
     _notificationTimer?.cancel();
-    _notificationTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+    _notificationTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       unawaited(_pollNotifications());
     });
     unawaited(_pollNotifications());
+  }
+
+  Future<void> _playNotificationSound() async {
+    if (!_appSounds) return;
+    await _notificationSfx.playNotification();
   }
 
   /// Raritio has no push service: while the app is open, new likes, interests

@@ -83,41 +83,53 @@ class _PinField extends StatelessWidget {
     required this.palette,
     required this.label,
     required this.autofocus,
+    this.focusNode,
     this.onSubmitted,
+    this.onChanged,
+    this.textInputAction,
   });
 
   final TextEditingController controller;
   final AppThemePalette palette;
   final String label;
   final bool autofocus;
+  final FocusNode? focusNode;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final TextInputAction? textInputAction;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       autofocus: autofocus,
       obscureText: true,
       keyboardType: TextInputType.number,
+      textInputAction: textInputAction,
       textAlign: TextAlign.center,
       maxLength: 6,
       style: TextStyle(
         color: palette.text,
-        fontSize: 22,
+        fontSize: 20,
         fontWeight: FontWeight.w700,
-        letterSpacing: 8,
+        letterSpacing: 7,
       ),
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
         LengthLimitingTextInputFormatter(6),
       ],
+      onChanged: onChanged,
       onSubmitted: onSubmitted,
       decoration: InputDecoration(
         labelText: label,
         counterText: '',
+        isDense: true,
         filled: true,
         fillColor: palette.surfaceAlt,
-        labelStyle: TextStyle(color: palette.muted),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+        labelStyle: TextStyle(color: palette.muted, fontSize: 13),
+        floatingLabelStyle: TextStyle(color: palette.muted, fontSize: 12),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: palette.border),
@@ -129,6 +141,69 @@ class _PinField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Compact, scrollable dialog shell shared by the PIN dialogs. It stays
+/// usable with the keyboard open: the dialog shrinks above the keyboard and
+/// its content scrolls instead of letting the buttons cover the PIN fields.
+class _PinDialogShell extends StatelessWidget {
+  const _PinDialogShell({required this.palette, required this.children});
+
+  final AppThemePalette palette;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: palette.surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: palette.border),
+      ),
+      child: ConstrainedBox(
+        key: const ValueKey('pin-dialog-surface'),
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _pinDialogTitle(String text, AppThemePalette palette) {
+  return Text(
+    text,
+    style: TextStyle(
+      color: palette.text,
+      fontWeight: FontWeight.w800,
+      fontSize: 17,
+      height: 1.2,
+    ),
+  );
+}
+
+Widget _pinDialogSubtitle(String? text, AppThemePalette palette) {
+  return Text(
+    text ?? '',
+    style: TextStyle(color: palette.muted, height: 1.35, fontSize: 13),
+  );
+}
+
+Widget _pinDialogActions({
+  required List<Widget> children,
+}) {
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: children,
+  );
 }
 
 class _CreatePinDialog extends StatefulWidget {
@@ -178,74 +253,74 @@ class _CreatePinDialogState extends State<_CreatePinDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    return AlertDialog(
-      backgroundColor: palette.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: palette.border),
-      ),
-      title: Text(
-        widget.title,
-        style: TextStyle(color: palette.text, fontWeight: FontWeight.w800),
-      ),
-      content: SizedBox(
-        width: 320,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.subtitle != null) ...[
-              Text(
-                widget.subtitle!,
-                style: TextStyle(color: palette.muted, height: 1.4),
-              ),
-              const SizedBox(height: 16),
-            ],
-            _PinField(
-              key: const ValueKey('pin-create-first'),
-              controller: _first,
-              palette: palette,
-              label: 'Nový 6-miestny PIN',
-              autofocus: true,
-              onSubmitted: (_) => _secondFocus.requestFocus(),
-            ),
-            const SizedBox(height: 10),
-            _PinField(
-              key: const ValueKey('pin-create-second'),
-              controller: _second,
-              palette: palette,
-              label: 'Zopakovať PIN',
-              autofocus: false,
-              onSubmitted: (_) => _save(),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _error!,
-                key: const ValueKey('pin-create-error'),
-                style: TextStyle(
-                  color: palette.accentAlt,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
+    return _PinDialogShell(
+      palette: palette,
+      children: [
+        _pinDialogTitle(widget.title, palette),
+        if (widget.subtitle != null) ...[
+          const SizedBox(height: 6),
+          _pinDialogSubtitle(widget.subtitle, palette),
+        ],
+        const SizedBox(height: 14),
+        _PinField(
+          key: const ValueKey('pin-create-first'),
+          controller: _first,
+          palette: palette,
+          label: 'Nový 6-miestny PIN',
+          autofocus: true,
+          textInputAction: TextInputAction.next,
+          onChanged: (value) {
+            if (_error != null) setState(() => _error = null);
+            if (value.length == 6) _secondFocus.requestFocus();
+          },
+          onSubmitted: (_) => _secondFocus.requestFocus(),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text('Zrušiť', style: TextStyle(color: palette.muted)),
+        const SizedBox(height: 8),
+        _PinField(
+          key: const ValueKey('pin-create-second'),
+          controller: _second,
+          focusNode: _secondFocus,
+          palette: palette,
+          label: 'Zopakovať PIN',
+          autofocus: false,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _save(),
         ),
-        FilledButton(
-          key: const ValueKey('pin-create-save'),
-          style: FilledButton.styleFrom(
-            backgroundColor: palette.accent,
-            foregroundColor: palette.onAccent,
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _error!,
+            key: const ValueKey('pin-create-error'),
+            style: TextStyle(
+              color: palette.accentAlt,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          onPressed: _save,
-          child: const Text('Uložiť PIN'),
+        ],
+        const SizedBox(height: 6),
+        _pinDialogActions(
+          children: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Zrušiť', style: TextStyle(color: palette.muted)),
+            ),
+            const SizedBox(width: 4),
+            FilledButton(
+              key: const ValueKey('pin-create-save'),
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              onPressed: _save,
+              child: const Text('Uložiť PIN'),
+            ),
+          ],
         ),
       ],
     );
@@ -309,78 +384,72 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    return AlertDialog(
-      backgroundColor: palette.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: palette.border),
-      ),
-      title: Text(
-        widget.title,
-        style: TextStyle(color: palette.text, fontWeight: FontWeight.w800),
-      ),
-      content: SizedBox(
-        width: 320,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.subtitle != null) ...[
-              Text(
-                widget.subtitle!,
-                style: TextStyle(color: palette.muted, height: 1.4),
-              ),
-              const SizedBox(height: 16),
-            ],
-            _PinField(
-              key: const ValueKey('pin-verify-input'),
-              controller: _controller,
-              palette: palette,
-              label: 'PIN',
-              autofocus: true,
-              onSubmitted: (_) => _submit(),
-            ),
-            if (widget.helper != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                widget.helper!,
-                style: TextStyle(color: palette.muted, fontSize: 12, height: 1.4),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _error!,
-                key: const ValueKey('pin-verify-error'),
-                style: TextStyle(
-                  color: palette.accentAlt,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
+    return _PinDialogShell(
+      palette: palette,
+      children: [
+        _pinDialogTitle(widget.title, palette),
+        if (widget.subtitle != null) ...[
+          const SizedBox(height: 6),
+          _pinDialogSubtitle(widget.subtitle, palette),
+        ],
+        const SizedBox(height: 14),
+        _PinField(
+          key: const ValueKey('pin-verify-input'),
+          controller: _controller,
+          palette: palette,
+          label: 'PIN',
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _submit(),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text('Zrušiť', style: TextStyle(color: palette.muted)),
-        ),
-        FilledButton(
-          key: const ValueKey('pin-verify-submit'),
-          style: FilledButton.styleFrom(
-            backgroundColor: palette.accent,
-            foregroundColor: palette.onAccent,
+        if (widget.helper != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            widget.helper!,
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.35),
           ),
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Pokračovať'),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _error!,
+            key: const ValueKey('pin-verify-error'),
+            style: TextStyle(
+              color: palette.accentAlt,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        const SizedBox(height: 6),
+        _pinDialogActions(
+          children: [
+            TextButton(
+              onPressed: _busy ? null : () => Navigator.pop(context),
+              child: Text('Zrušiť', style: TextStyle(color: palette.muted)),
+            ),
+            const SizedBox(width: 4),
+            FilledButton(
+              key: const ValueKey('pin-verify-submit'),
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Pokračovať'),
+            ),
+          ],
         ),
       ],
     );

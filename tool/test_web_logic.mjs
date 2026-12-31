@@ -119,4 +119,50 @@ test('web app ships the shared performance module and security handlers', () => 
     assert.ok(!workflow.includes('XIMILAR_API_TOKEN'), 'build must not embed Ximilar token');
 });
 
+function functionBody(source, name) {
+    const start = source.indexOf(`function ${name}(`);
+    assert.ok(start >= 0, `missing function ${name}`);
+    const next = source.indexOf('\nfunction ', start + 10);
+    return source.slice(start, next < 0 ? undefined : next);
+}
+
+test('full performance profile restores every effect and syncs the settings UI', () => {
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    const profileBody = functionBody(js, 'applyPerformanceProfile');
+    assert.ok(profileBody.includes('syncSettingsUI()'), 'performance profile must refresh the switches');
+    assert.ok(profileBody.includes('renderBinder(true)'), 'binder must re-render after a profile change');
+    assert.ok(profileBody.includes('refreshOpenCardDetailIfNeeded()'), 'open card detail must refresh after an effect change');
+    const setBody = functionBody(js, 'setPerformanceMode');
+    assert.ok(setBody.includes('syncSettingsUI()'), 'setPerformanceMode must sync all settings switches');
+    assert.deepEqual(perf.profileForTier('full'), {
+        glowEffect: true, holoEffect: true, gameEffects: true,
+    });
+});
+
+test('the notification bell lights up, rings once and asks for a chime', () => {
+    const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    assert.ok(html.includes('.notification-btn.has-unread'), 'lit bell style missing');
+    assert.ok(html.includes('@keyframes bellRing'), 'bell ring animation missing');
+    assert.ok(js.includes('function ringNotificationBell'), 'ring helper missing');
+    assert.ok(js.includes("postMessage('notificationSound:')"), 'bell sound bridge message missing');
+    assert.ok(js.includes("button.classList.toggle('has-unread', value > 0)"), 'unread bell state missing');
+    const bellBody = functionBody(js, 'setUnreadNotifications');
+    assert.ok(bellBody.includes('ringNotificationBell(button, isNew)'), 'bell must ring only for a new notification');
+});
+
+test('notification polling resumes immediately and plays a native chime', () => {
+    const dart = fs.readFileSync(path.join(root, 'lib', 'main.dart'), 'utf8');
+    const kotlin = fs.readFileSync(
+        path.join(root, 'android', 'app', 'src', 'main', 'kotlin', 'sk', 'zdenoiva', 'raritio', 'MainActivity.kt'),
+        'utf8',
+    );
+    const sfx = fs.readFileSync(path.join(root, 'lib', 'services', 'scan_sfx_service.dart'), 'utf8');
+    assert.ok(dart.includes('_pollNotifications(notify: true)'), 'resume poll missing');
+    assert.ok(dart.includes("message.startsWith('notificationSound:')"), 'notification sound bridge missing');
+    assert.ok(sfx.includes('Future<void> playNotification()'), 'Dart notification chime missing');
+    assert.ok(kotlin.includes('"playNotificationSfx"'), 'native notification chime channel missing');
+    assert.ok(kotlin.includes('notificationSfxNotes()'), 'native bell notes missing');
+});
+
 console.log(`\n${passed} web logic checks passed.`);

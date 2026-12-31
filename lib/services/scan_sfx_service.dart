@@ -25,4 +25,12 @@ class ScanSfxService {
       });
     } catch (_) {}
   }
+
+  /// Short bell chime when a new in-app notification arrives while the app is
+  /// open. Silent on platforms/tests where the native channel is unavailable.
+  Future<void> playNotification() async {
+    try {
+      await _channel.invokeMethod('playNotificationSfx');
+    } catch (_) {}
+  }
 }

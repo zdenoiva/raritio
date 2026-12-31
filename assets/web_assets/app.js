@@ -1064,16 +1064,44 @@ function openNotificationBanner() {
     openShared();
 }
 
+let lastUnreadNotificationCount = null;
+let bellRingTimer = null;
+
+function ringNotificationBell(button, withSound) {
+    if (!button) return;
+    button.classList.remove('ringing');
+    // Restart the one-shot animation when two notifications arrive quickly.
+    void button.offsetWidth;
+    button.classList.add('ringing');
+    clearTimeout(bellRingTimer);
+    bellRingTimer = setTimeout(() => button.classList.remove('ringing'), 1150);
+    if (withSound && state.settings.appSounds !== false && window.flutterBridge) {
+        try { window.flutterBridge.postMessage('notificationSound:'); } catch (_) {}
+    }
+}
+
+// Called by Flutter whenever the unread notification count changes. The bell
+// stays lit for as long as anything is unread and rings briefly when a new
+// notification arrives while the app is open.
 function setUnreadNotifications(count) {
     const badge = document.getElementById('notifications-badge');
     const button = document.getElementById('notifications-btn');
-    const value = Math.max(0, Number(count) || 0);
+    const value = Math.max(0, Math.floor(Number(count) || 0));
+    const previous = lastUnreadNotificationCount;
+    lastUnreadNotificationCount = value;
     if (badge) {
         badge.textContent = value > 99 ? '99+' : String(value);
         badge.classList.toggle('hidden', value <= 0);
     }
     if (button) {
         button.classList.toggle('has-unread', value > 0);
+        const label = value > 0 ? `Upozornenia (${value} neprečítané)` : 'Upozornenia';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        const isNew = previous !== null && value > previous;
+        if (value > 0 && (previous === null || isNew)) {
+            ringNotificationBell(button, isNew);
+        }
     }
 }
 
@@ -1824,6 +1852,7 @@ function hydrateState(raw, restored = false, firstRun = false) {
     cardModalReturnTo = null;
     dataBusy = false;
     stateHydrated = true;
+    lastUnreadNotificationCount = null;
 
     applySettings();
     ensureValueHistory();
@@ -2114,10 +2143,14 @@ function applyPerformanceProfile(mode, { markChosen = false, persist = true } = 
     applySettings();
     if (persist && stateHydrated && window.flutterBridge) saveState();
     if (stateHydrated) {
+        // Keep every effect switch in Nastavenia in sync with the profile.
+        // Switching back to "Plný výkon" has to light them all up again.
+        syncSettingsUI();
         renderBinder(true);
         if (document.getElementById('overview-modal')?.classList.contains('active')) {
             renderOverview();
         }
+        refreshOpenCardDetailIfNeeded();
     }
 }
 
@@ -2141,7 +2174,7 @@ function syncPerformanceSettingsUI() {
 function setPerformanceMode(mode) {
     if (!['full', 'balanced', 'low'].includes(mode)) return;
     applyPerformanceProfile(mode, { markChosen: true, persist: true });
-    syncPerformanceSettingsUI();
+    syncSettingsUI();
 }
 
 function applyInitialPerformanceIfNeeded() {
@@ -8860,20 +8893,24 @@ function toggleSetting(key, checked) {
             requestAutomaticBackup();
         }
     }
-    if (previewCardId) {
-        const cardModal = document.getElementById('card-modal');
-        if (cardModal && cardModal.classList.contains('active')) {
-            if (cardModalReturnTo === 'search') {
-                const card = state.searchResults.find(item => item.id === previewCardId);
-                if (card) renderPreview(card);
-            } else {
-                showCardDetails(previewCardId, true);
-            }
-        }
-    }
+    refreshOpenCardDetailIfNeeded();
     if (document.getElementById('overview-modal').classList.contains('active')) {
         renderOverview();
     }
+}
+
+// Re-renders an open card detail after an appearance/effect setting changed,
+// so switching Holo/Glow/performance never leaves a stale card on screen.
+function refreshOpenCardDetailIfNeeded() {
+    if (!previewCardId) return;
+    const cardModal = document.getElementById('card-modal');
+    if (!cardModal || !cardModal.classList.contains('active')) return;
+    if (cardModalReturnTo === 'search') {
+        const card = state.searchResults.find(item => item.id === previewCardId);
+        if (card) renderPreview(card);
+        return;
+    }
+    showCardDetails(previewCardId, true);
 }
 
 function setGlowThreshold(value) {
