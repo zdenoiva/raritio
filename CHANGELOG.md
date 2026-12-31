@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.3] - 2026-12-31
+
+- 🪨 Opravené orezanie kariet v Stone téme – obrázky kariet už nemajú zvláštne orezané horné rohy a vykresľujú sa normálne ako v ostatných témach.
+
 ## [1.2.2] - 2026-12-31
 
 - 🎸 Realistickejšie skladby všetkých tém – Classic, Pokémon, Magic, Stone aj Glass sú nové verzie nahraté zo skutočných akustických nástrojov (gitara, klavír, harfa, organ, recorder, tympány, vodné sklá) namiesto syntetických zvukov.

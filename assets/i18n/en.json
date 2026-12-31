@@ -2262,5 +2262,6 @@
  "🤝 Zachované je správanie pôvodných výberových polí": "🤝 Original dropdown behavior is preserved",
  "🤝 Zdieľaný detail karty obsahuje rovnaké údaje ako môj detail": "🤝 Shared card detail contains the same data as my detail",
  "🧹 Menšie a čistejšie APK – optimalizovaný build, novší podpis a menej zbytočných povolení.": "🧹 Smaller and cleaner APK – optimized build, newer signing and fewer unnecessary permissions.",
- "🩹 Oprava prekladov – po prepnutí jazyka už nezmiznú názvy kariet, ceny, súčty ani ikonky; texty, ktoré sú rovnaké vo všetkých jazykoch, zostávajú viditeľné.": "🩹 Translation fix – switching the language no longer hides card names, prices, totals or icons; texts that are the same in all languages stay visible."
+ "🩹 Oprava prekladov – po prepnutí jazyka už nezmiznú názvy kariet, ceny, súčty ani ikonky; texty, ktoré sú rovnaké vo všetkých jazykoch, zostávajú viditeľné.": "🩹 Translation fix – switching the language no longer hides card names, prices, totals or icons; texts that are the same in all languages stay visible.",
+ "🪨 Opravené orezanie kariet v Stone téme – obrázky kariet už nemajú zvláštne orezané horné rohy a vykresľujú sa normálne ako v ostatných témach.": "🪨 Fixed card clipping in the Stone theme – card images no longer have oddly clipped top corners and render normally like in the other themes."
 }

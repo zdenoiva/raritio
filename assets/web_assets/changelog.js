@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.2.3",
+    "date": "2026-12-31",
+    "changes": [
+      "🪨 Opravené orezanie kariet v Stone téme – obrázky kariet už nemajú zvláštne orezané horné rohy a vykresľujú sa normálne ako v ostatných témach."
+    ]
+  },
+  {
     "version": "1.2.2",
     "date": "2026-12-31",
     "changes": [

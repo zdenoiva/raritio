@@ -245,6 +245,7 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(i18n.includes('function translateComposite('), 'composed label translation fallback missing');
     assert.ok(html.indexOf('src="music.js"') > 0 && html.indexOf('src="music.js"') < html.indexOf('src="app.js"'), 'music module must load before app.js');
     assert.ok(html.includes('data-setting="musicEnabled"') && html.includes('data-setting="musicVolume"'), 'music settings controls missing');
+    assert.ok(!html.includes('border-radius: 44% 44% 5px 5px'), 'Stone card images must keep normal square corners');
     assert.ok(/\.modal-header \.close-btn\s*\{[^}]*align-self:\s*flex-start/.test(html), 'modal close buttons must align to the header top');
     for (const theme of ['classic', 'poke', 'magic', 'stone', 'glass']) {
         assert.ok(fs.existsSync(path.join(root, 'assets', 'web_assets', 'audio', `${theme}.ogg`)), `missing music loop ${theme}.ogg`);

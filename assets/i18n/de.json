@@ -2262,5 +2262,6 @@
  "🤝 Zachované je správanie pôvodných výberových polí": "🤝 Das Verhalten der ursprünglichen Auswahlfelder bleibt erhalten",
  "🤝 Zdieľaný detail karty obsahuje rovnaké údaje ako môj detail": "🤝 Die geteilte Kartenansicht enthält dieselben Daten wie meine Ansicht",
  "🧹 Menšie a čistejšie APK – optimalizovaný build, novší podpis a menej zbytočných povolení.": "🧹 Kleinere und sauberere APK – optimierter Build, neuere Signatur und weniger unnötige Berechtigungen.",
- "🩹 Oprava prekladov – po prepnutí jazyka už nezmiznú názvy kariet, ceny, súčty ani ikonky; texty, ktoré sú rovnaké vo všetkých jazykoch, zostávajú viditeľné.": "🩹 Übersetzungsfix – nach dem Sprachwechsel verschwinden keine Kartennamen, Preise, Summen oder Icons mehr; Texte, die in allen Sprachen gleich sind, bleiben sichtbar."
+ "🩹 Oprava prekladov – po prepnutí jazyka už nezmiznú názvy kariet, ceny, súčty ani ikonky; texty, ktoré sú rovnaké vo všetkých jazykoch, zostávajú viditeľné.": "🩹 Übersetzungsfix – nach dem Sprachwechsel verschwinden keine Kartennamen, Preise, Summen oder Icons mehr; Texte, die in allen Sprachen gleich sind, bleiben sichtbar.",
+ "🪨 Opravené orezanie kariet v Stone téme – obrázky kariet už nemajú zvláštne orezané horné rohy a vykresľujú sa normálne ako v ostatných témach.": "🪨 Kartenbeschneidung im Stone-Theme behoben – Kartenbilder haben keine seltsam abgeschnittenen oberen Ecken mehr und werden wie in den anderen Themes normal dargestellt."
 }

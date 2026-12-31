@@ -563,5 +563,10 @@
   "en": "🎵 Music starts right after launch – the track begins playing automatically when the app opens, without waiting for the first tap or opening Settings.",
   "de": "🎵 Musik startet direkt nach dem Öffnen – der Titel beginnt automatisch beim App-Start, ohne auf den ersten Tipp oder das Öffnen der Einstellungen zu warten.",
   "cs": "🎵 Hudba se spustí hned po otevření – skladba se začne přehrávat automaticky po startu aplikace, bez čekání na první dotyk nebo otevření Nastavení."
+ },
+ "🪨 Opravené orezanie kariet v Stone téme – obrázky kariet už nemajú zvláštne orezané horné rohy a vykresľujú sa normálne ako v ostatných témach.": {
+  "en": "🪨 Fixed card clipping in the Stone theme – card images no longer have oddly clipped top corners and render normally like in the other themes.",
+  "de": "🪨 Kartenbeschneidung im Stone-Theme behoben – Kartenbilder haben keine seltsam abgeschnittenen oberen Ecken mehr und werden wie in den anderen Themes normal dargestellt.",
+  "cs": "🪨 Opravené oříznutí karet v motivu Stone – obrázky karet už nemají zvláštně oříznuté horní rohy a vykreslují se normálně jako v ostatních motivech."
  }
 }
