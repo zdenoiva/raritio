@@ -1,0 +1,552 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "1 deň"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "60-kartový deck pre hru s kamošmi."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Adaptácia (Adapt)"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "AI grading"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "AI odhadne centrovanie, rohy, okraje a povrch karty."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Ak je to prvá karta, ktorú v tomto kole ťaháš, môžeš ju zahrať za cenu miracle."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Ak nemáš na tvorovi žetón +1/+1, môžeš zaplatiť cenu adapt a dať mu N žetónov +1/+1."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Ak protihráč stratil život v tomto kole, tvor pri vstupe na bojisko dostane N žetónov +1/+1."
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Ak zahodíš túto kartu, môžeš ju za cenu madness zahrať namiesto toho, aby zostala v hrobári."
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Ak zaplatíš dodatočnú cenu buyback, vráť kúzlo po vyriešení do ruky namiesto hrobára."
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Ak útočník má typ uvedený v odolnosti, poškodenie sa zníži o uvedenú hodnotu."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Ak útočník má typ uvedený v slabine, poškodenie sa zvýši o uvedenú hodnotu."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Ako embalm, ale vytvorí čiernu múmiu kópiu 4/4."
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Ako morph, ale po otočení lícom nahor dostane tvor žetón +1/+1."
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Ako to funguje"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Ako transmute, ale hľadá tvora s rovnakou cenou many."
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Ako ťa majú volať?"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Aktualizujem ceny..."
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Aktualizujem ceny…"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Aktuálne:"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "aktívne"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Aktívni používatelia"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Akékoľvek poškodenie spôsobené týmto tvorom inému tvorovi ho zničí."
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Algoritmus vyberie najsilnejšiu kombináciu farieb z tvojej zbierky."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Algoritmus vyberie typ podľa najsilnejších kariet v zbierke."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Anglicky, japonsky aj čínsky."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Anihilátor (Annihilator)"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Artifact"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Aura"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Automatické zálohy sú pozastavené."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Automatické zálohy sú pozastavené. Nastav PIN v Nastaveniach."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Automatické zálohy sú vypnuté, kým si PIN nenastavíš."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Bagrovanie (Dredge)"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Balzamovanie (Embalm)"
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Balík je zdieľaný."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Balík zostane, odstránia sa z neho všetky karty."
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Balíky a ceny"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Battle"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Besnenie (Rampage)"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Bez náročných animácií, žiar a holo efektov."
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Bez náročných animácií, žiar a holo efektov. Ideálny pre slabšie alebo staršie telefóny."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Bez obmedzenia ceny"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Bez PINu sa automatické zálohy nespustia."
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Bez PINu sa automatické zálohy nespúšťajú."
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Bez PINu sa automatické zálohy nezapnú a záloha sa nedá vytvoriť."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Bez PINu sa záloha nedá vytvoriť."
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Bezfarebná (Colorless)"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Bežná rare karta."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Biela (White)"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Bitka (Battle)"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Blesk (Flash)"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Bleskový útok (Blitz)"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Blokujúci tvor bez flankingu dostane -1/-1 do konca kola za každého útočníka s flankingom."
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Bojový pokrik (Battle cry)"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Bušidó (Bushido)"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Búrka (Storm)"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Casual 60, bez sideboardu."
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Celková cena (EUR)"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Celá zbierka"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Cena gradingu"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Cena je menej alebo rovnako (≤, aj bez ceny)"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Cena je viac alebo rovnako (≥)"
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Cena karty"
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Cena za kus (EUR)"
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Cenová karta (Prize card)"
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Centrovanie"
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Ceny aktualizované."
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Ceny sa nepodarilo aktualizovať."
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Ceny sa už aktualizujú..."
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Ceny sú prepočítané na EUR a môžu sa líšiť podľa stavu karty."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Ceny z PriceCharting sa nepodarilo načítať."
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Chradnutie (Wither)"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Chyba"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Cieľový balík"
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Common – grafitový rám."
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Common – kamenný rám."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Creature (tvor)"
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "CSV sa nepodarilo pripraviť."
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Cyklovanie (Cycling)"
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Dar (Gift)"
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Darovanie (Bestow)"
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Deck bude len z týchto farieb (max. 3)."
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Decky"
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Delírium (Delirium)"
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Demo balík"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Denná strana (Daybound)"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Denná záloha je vypnutá."
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Denná záloha je zapnutá."
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "detail →"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Divokosť (Ferocious)"
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Dnes"
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Dobrodružstvo (Adventure)"
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Dohľad (Surveil)"
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Dosah (Reach)"
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Dosah na zem (Landfall)"
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Dostane upozornenie alebo naskenuje QR a balík si pridá ako vlastný."
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Dotyk smrti (Deathtouch)"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Duplikáty"
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Dupot (Trample)"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Dvaja velitelia s partnerom môžu byť spoločne tvojimi veliteľmi."
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Dvojitý úder (Double strike)"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Dáta boli obnovené."
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Dúhový alebo secret rám – najvzácnejšie karty."
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Dúhový priehľadný rám – najvzácnejšie karty."
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Dúhový rám – najvzácnejšia Pokémon karta."
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Efekt karty"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Empty CSV export"
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Enchantment"
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Energetický kameň (Powerstone)"
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Epic"
+ }
+]

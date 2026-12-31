@@ -1,0 +1,552 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Stiahnuté obrázky boli vymazané."
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Stiahnuté obrázky boli vymazané. Vlastné fotky zostali."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Stopa (Clue)"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Strach (Fear)"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Strana karty"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Tento balík je prázdny."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Tento veliteľ môže mať priradené jedno legendárne Očarovanie — Pozadie."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Teplý zlatý odlesk na priehľadnom ráme."
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Tera"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Text karty"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Text karty sa nepodarilo preložiť."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Text karty sa nepodarilo preložiť. Skontroluj pripojenie a skús znova."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Tieň (Shadow)"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Tlačidlom vieš aktualizovať všetky ceny hneď."
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Token sa uloží len do tohto zariadenia."
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Token sa uloží len do tohto zariadenia. Free plán Ximilaru dáva 10 hodnotení mesačne."
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Toxicita (Toxic)"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Trieda (Class)"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Tvoja zbierka, ceny a AI grading na jednom mieste."
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Tvor má všetky typy tvorov."
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Tvor nemôže byť blokovaný, zvolený za cieľ ani poškodený zdrojom uvedenej vlastnosti."
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Tvor nemôže útočiť."
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Tvor s dosahom môže blokovať tvory s lietaním."
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Tvor s lietaním môže byť blokovaný iba tvormi s lietaním alebo dosahom (Reach)."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Tvor s tieňom môže blokovať a byť blokovaný iba tvormi s tieňom."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Tvor sa útokom neotáča."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Tvor spôsobí poškodenie v kroku prvého úderu aj v kroku bežného bojového poškodenia."
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Tvora možno blokovať iba dvoma alebo viacerými tvormi naraz."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Tvora môžu blokovať iba artefaktové tvory a tvory čiernej farby."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Tvora môžu blokovať iba tvory artefaktové alebo s rovnakou farbou."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Tvora môžu blokovať iba tvory s jazdectvom."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Tvora nemožno zničiť poškodením ani efektmi typu destroy."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Tvora nemôže za cieľ zvoliť žiadny hráč, ani jeho kontrolór."
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Tvora nemôžu blokovať tvory s väčšou silou."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Tvory s bandingom môžu útočiť a blokovať ako skupina a kontrolór rozhoduje o rozdelení bojového poškodenia."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Táto akcia sa nedá vrátiť."
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Táto karta nemá text pravidiel."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Téma"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Témy aktívnych používateľov"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Témy sa zobrazia po aktualizácii SQL migrácie a použití tém."
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Ukladá sa do Downloads/Raritio, držíme maximálne 5 záloh."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Ukladám token..."
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Uložené."
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Uloží sa len do tohto telefónu."
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Ultra / Gold"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Ultra / Gold / VMAX / VSTAR"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Ultra / Gold / VMAX / VSTAR / ex / GX"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Ultra, gold a veľké formy, zlatý rám."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Ultra, gold a veľké Pokémon formy."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Uncommon – strieborno-tealový rám."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Unáhlenie (Haste)"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Upravujem fotku..."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Upíjanie (Lifelink)"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "v balíkoch"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "V Spravovať balík → Poslať balík pošleš kamošovi kópiu."
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "V Spravovať balík → Poslať balík pošleš kamošovi kópiu. Dostane upozornenie alebo naskenuje QR a balík si pridá ako vlastný."
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "V zbierke nie sú žiadne MTG karty."
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "V zbierke nie sú žiadne Pokémon karty."
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "V zozname hráčov bude iba prezývka a krajina."
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "V zozname hráčov bude iba prezývka a krajina. Friend kód sa nezobrazuje."
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Veštba (Foretell)"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Viacnásobný kop (Multikicker)"
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Virtuálna karta — fyzicky ju nevlastníš"
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Vitaj v Raritio"
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Vlastná fotka karty bola uložená."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Vlastné fotky kariet sú v telefóne tiež, do limitu sa nepočítajú a sú súčasťou PINom chránenej zálohy."
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Vlastné fotky zostali."
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Vlož Ximilar API token."
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Vozidlo (Vehicle)"
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Vozidlo je Artefakt, ktorý sa po zaplatení posádky (crew) stane do konca kola artefaktovým tvorom."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Vozidlo sa stane artefaktovým tvorom do konca kola, ak sa na jeho posádku použije dostatok tvorov s dostatočnou silou."
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Voľba pozadia (Choose a Background)"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Vybavenie (Equip)"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Vybavenie (Equipment)"
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Vyber aspoň jeden balík."
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Vyber cieľový balík."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Vyber hru, štýl a farby/typ — zvyšok navrhne algoritmus."
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Vyber položku alebo ju premenuj."
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Vyber si vzhľad"
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Vyber si výkonnostný profil."
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Vyber súbor so zálohou..."
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Vyber tvora s najnižšou odolnosťou, ktorého kontroluješ, a daj mu N žetónov +1/+1."
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Vyber, ako má Raritio vyzerať a behať na tvojom telefóne."
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Vyber, ako má Raritio vyzerať a behať na tvojom telefóne. Neskôr to zmeníš v Nastaveniach → Výkon."
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Vyhasínanie (Fading)"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Vykopanie (Unearth)"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Vykorisťovanie (Exploit)"
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Vynorenie (Emerge)"
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Vyprázdniť balík"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Vyradenie (Knocked Out)"
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Vysvetlivky"
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Vytrvalosť (Persist)"
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Vytvor ho v ponuke Balíky a skús znova."
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Vytvoriť prvý balík"
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Vytvoríš kópiu žetónu tvora, ktorého kontroluješ."
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Vytvoríš žetón Stopa (Clue)."
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Vytváram novú zálohu s novým PINom."
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Vyvážený"
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Vyčerpanie (Exhaust)"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Vyšetrovanie (Investigate)"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Vyžaduje PIN."
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Vzbura (Revolt)"
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Výprava do podzemia (Venture into the dungeon)"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Vývoj ceny"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Všetko (bez obmedzenia)"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Všetko je pripravené"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "všetky dostupné grade"
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Všetky edície"
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Všetky efekty, animácie a sklenený vzhľad."
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Všetky efekty, animácie a sklenený vzhľad. Najlepšie pre výkonné telefóny."
+ }
+]

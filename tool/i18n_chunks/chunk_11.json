@@ -1,0 +1,552 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Prezývku a krajinu uvidia iba hráči, ktorým sa rozhodneš ukázať."
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Pri prvom spustení sa vyberie podľa jazyka telefónu."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Pri rámiku vidíš cieľ „→ Balík: …“ a karta sa uloží do aktuálneho balíka v Zbierke."
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Pri spustení a po návrate do appky budeš musieť zadať PIN."
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Pri spustení a po návrate do appky budeš musieť zadať PIN. Predvolene vypnuté."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Pri spustení a po návrate z pozadia budeš musieť zadať PIN."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Pri zahraní môžeš protihráčovi dať dar (napr. kartu alebo žetón) a získať bonusový efekt."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Priateľské väzby"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Pridaj karty cez Hľadať alebo Skenovať."
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Pridané za 30 dní"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Pridať do balíkov"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Pridať do vybraných balíkov"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Pridať karty"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Pridať všetky MTG karty"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Pridať všetky Pokémon karty"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Pridať z kolekcie"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Pridá si ju medzi svoje balíky."
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Priemerná cena karty"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Prieskum (Explore)"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Prijatý balík"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Pripravujem CSV..."
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Pripravujem PDF…"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Pripravujem PDF… 0 %"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Pripravujem zálohu..."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Profil sa nepodarilo uložiť."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Profil sa nepodarilo uložiť. Skontroluj pripojenie."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Promo karta s ružovým glass akcentom."
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Promo karta, ružový akcent."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Promo karty."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Promo – purpurový akcent."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Protihráč musí zaplatiť uvedenú cenu za každý cieľ, ktorý chce týmto tvorom zvoliť."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Protihráči nemôžu tvora zvoliť za cieľ kúziel ani schopností."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Provokácia (Provoke)"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Prsteň získa novú schopnosť a vyberieš si tvora, ktorý sa stane nositeľom Prsteňa."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Prsteň ťa pokúša (The Ring Tempts You)"
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Prvé meranie"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Prvý balík"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Prvý úder (First strike)"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Prázdne anonymné profily sa do používateľov nepočítajú."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Prídavok (Encore)"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Prípad (Case)"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Prípad je Očarovanie, ktoré sa po splnení uvedenej podmienky vyrieši a získa bonus."
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Príval (Surge)"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Pád (Dash)"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Rainbow / Secret / Hyper Rare"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Rare – modrý kameň."
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Rare – zlatý rám."
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Rarita sa nepodarila rozpoznať."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Raritio je neoficiálna fanúšikovská aplikácia."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Raritio je neoficiálna fanúšikovská aplikácia. Nie je spojená s Nintendo, The Pokémon Company, Creatures, GAME FREAK ani Wizards of the Coast. Názvy a obrázky kariet patria ich vlastníkom. Aplikácia je bezplatná a bez reklám."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Raritio kontroluje novú verziu pri štarte maximálne raz za 24 hodín. APK sa sťahuje z GitHub Releases a pred inštaláciou sa overí SHA256."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Raritio skontroluje novú verziu pri štarte, maximálne raz za 24 hodín."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Raz denne uloží úplnú zálohu bez výberu miesta."
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Rekonfigurácia (Reconfigure)"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Rohy"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Rola"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Rozmnožovanie (Proliferate)"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Rozpad (Decayed)"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Ružovo-cyanový holografický odlesk."
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Rýchlosť (Speed)"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Saga"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Saga je Očarovanie, ktoré získava kapitoly podľa počtu žetónov príbehu (lore)."
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Schopnosť (Ability)"
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak kontroluješ aspoň tri artefakty."
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak kontroluješ tvora so silou 4 alebo viac."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak máš v hrobári aspoň dve instant alebo sorcery karty."
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak máš v hrobári aspoň sedem kariet."
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak máš v hrobári aspoň štyri rôzne typy kariet."
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak protihráč má aspoň tri jedové žetóny."
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak si v tomto kole útočil tvorom."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak v tomto kole opustil bojisko trvalý predmet pod tvojou kontrolou."
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, ak v tomto kole zomrel tvor."
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Schopnosť je aktívna, keď máš rýchlosť 4."
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Schopnosť je efekt, ktorý môžeš použiť počas svojho kola, ak nie je označený ako pasívny alebo obmedzený."
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Schopnosť sa aktivuje vždy, keď pozemok vstúpi na bojisko pod tvojou kontrolou."
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Schopnosť sa aktivuje vždy, keď tvor alebo Aliance vstúpi na bojisko pod tvojou kontrolou."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Secret / Rainbow"
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Sedlo (Saddle)"
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Sivý rám."
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Skazený (Corrupted)"
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Skener rozpozná jazyk automaticky."
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Skenovanie kariet"
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Skenujem kartu..."
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Skontroluj pripojenie a skús znova."
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Skontroluj pripojenie."
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Skopírovať do cieľového balíka"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Skopíruj token a vlož ho nižšie."
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Skopíruje unikátne MTG karty z ostatných balíkov."
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Skopíruje unikátne Pokémon karty z ostatných balíkov."
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Skupinovanie (Banding)"
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Skús iný výraz alebo uprav filter."
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Skús to znova neskôr."
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Slabina (Weakness)"
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Sláva (Renown)"
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Smäd po krvi (Bloodthirst)"
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "so zdieľaním alebo lajkom"
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Sorcery"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Sorcery je kúzlo, ktoré môžeš zahrať iba počas svojho kola, keď je zásobník prázdny."
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Special / Foil"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Special Illustration / Alt Art"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Splietanie (Splice)"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Spoločník (Companion)"
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Spolupatričnosť (Affinity)"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Spätosť duší (Soulbond)"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Stadium"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Stanica (Station)"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Staršie body sú 30/7/1-dňové priemery Cardmarketu, novšie sa ukladajú pri aktualizácii cien."
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Stav"
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Stiahnutia APK"
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Stiahnutia sú zo GitHub Releases, ostatné čísla zo Supabase. Prázdne anonymné profily sa do používateľov nepočítajú."
+ }
+]

@@ -238,5 +238,65 @@
   "en": "/ {0} MB",
   "de": "/ {0} MB",
   "cs": "/ {0} MB"
+ },
+ "plný": {
+  "en": "full",
+  "de": "voll",
+  "cs": "plný"
+ },
+ "úsporný": {
+  "en": "low",
+  "de": "sparsam",
+  "cs": "úsporný"
+ },
+ "{0} jadier": {
+  "en": "{0} cores",
+  "de": "{0} Kerne",
+  "cs": "{0} jader"
+ },
+ "karta": {
+  "en": "card",
+  "de": "Karte",
+  "cs": "karta"
+ },
+ "karty": {
+  "en": "cards",
+  "de": "Karten",
+  "cs": "karty"
+ },
+ "kariet": {
+  "en": "cards",
+  "de": "Karten",
+  "cs": "karet"
+ },
+ "{0} karta": {
+  "en": "{0} card",
+  "de": "{0} Karte",
+  "cs": "{0} karta"
+ },
+ "{0} karty": {
+  "en": "{0} cards",
+  "de": "{0} Karten",
+  "cs": "{0} karty"
+ },
+ "{0} kariet": {
+  "en": "{0} cards",
+  "de": "{0} Karten",
+  "cs": "{0} karet"
+ },
+ "plný výkon": {
+  "en": "full performance",
+  "de": "volle Leistung",
+  "cs": "plný výkon"
+ },
+ "vyvážený výkon": {
+  "en": "balanced performance",
+  "de": "ausgewogene Leistung",
+  "cs": "vyvážený výkon"
+ },
+ "úsporný výkon": {
+  "en": "low performance",
+  "de": "sparsame Leistung",
+  "cs": "úsporný výkon"
  }
 }

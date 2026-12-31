@@ -1,0 +1,552 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Kľúčové slovo z karty."
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Kľúčové slovo z karty. Presné pravidlo nájdeš v oficiálnych pravidlách MTG."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Lajky"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Land (krajina)"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Legendary"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Legendary – zlatý vyrezávaný rám."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "lesklé varianty"
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Lietanie (Flying)"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Mapa (Map)"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Maska (Disguise)"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Max. 4 kópie karty (základné energie bez limitu), aspoň 1 Základný Pokémon."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Max. 4 kópie karty, 24 landov, 15-kartový sideboard."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Maximálna rýchlosť (Max speed)"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Mechaniky a pojmy"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Megamorfo (Megamorph)"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Melee"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Miestnosť (Room)"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Mintový priehľadný rám."
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Mistrovství kúziel (Spell mastery)"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Miznutie (Vanishing)"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Mletie (Mill)"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Mobilizácia (Mobilize)"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Modrá (Blue)"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Modrý priehľadný rám."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Modrý rám."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Moja zbierka"
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Morbidita (Morbid)"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Mount sa stane nasadnutým, ak sa na jeho osedlanie použije dostatok tvorov s dostatočnou silou."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "MTG Casual / Commander a Pokémon Casual 60 z tvojej zbierky, s limitom ceny karty."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "MTG – farba"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "MTG – typ"
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Mutácia (Mutate)"
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Myriáda (Myriad)"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Mythic"
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Mythic – oranžovo-červený rám."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Mám zálohu"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Môžeš ju zapnúť v Nastaveniach."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Môžeš pokračovať v prehliadaní aplikácie, ozveme sa, keď bude hotové."
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Môžeš začať svojou zbierkou."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Na karte neboli rozpoznané žiadne kľúčové mechaniky."
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Na presun alebo skopírovanie potrebuješ druhý balík."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Na presun alebo skopírovanie potrebuješ druhý balík. Vytvor ho v ponuke Balíky a skús znova."
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Na začiatku svojho ďalšieho upkeegu zaplať cenu echo, inak tvor zomrie."
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Nadbytočné bojové poškodenie po zničení blokujúcich tvorov prechádza na obraňujúceho hráča alebo planeswalkera."
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Najdôležitejšie funkcie v skratke."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Najhodnotnejší balík"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Najlepšie pre výkonné telefóny."
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Najprv si nastav PIN."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Najprv vlož API token z Ximilar App."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Najväčší balík"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Namier kartu do rámika."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Namier kartu do rámika. Pri rámiku vidíš cieľ „→ Balík: …“ a karta sa uloží do aktuálneho balíka v Zbierke."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Namiesto ťahania karty môžeš vyhodiť N kariet z knižnice a vrátiť túto kartu z hrobára do ruky."
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Naplní nový balík ukážkovými Pokémon a MTG kartami na vyskúšanie."
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Naplní nový balík ukážkovými Pokémon a MTG kartami na vyskúšanie. Kedykoľvek ho môžeš zmazať."
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Napr."
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "napr."
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Naskenuj alebo pridaj MTG karty do balíkov."
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Naskenuj alebo pridaj Pokémon karty do balíkov."
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Nastav PIN v Nastaveniach."
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Načítavam ceny z PriceCharting..."
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Načítavam detaily..."
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Načítavam históriu ceny..."
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Načítavam obrázok..."
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Načítavam..."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Načítať ceny"
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Naštartuj motory (Start your engines!)"
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Nenašli sa žiadne karty"
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Nepodarilo sa načítať detaily karty."
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Nepodarilo sa rozpoznať žiadny text."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Nepodarilo sa uložiť token."
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Nepokoj (Disturb)"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Neskôr ju môžeš zmeniť v Nastaveniach."
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Neskôr to zmeníš v Nastaveniach → Výkon."
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Nesmrteľnosť (Undying)"
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Nevyužité údaje sa uvoľnia."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Nezamerateľnosť (Hexproof)"
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Nezničiteľnosť (Indestructible)"
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Neznáma rarita, neutrálny glass rám."
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Neznáma rarita, neutrálny rám."
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Neznáma rarita, tmavý rám."
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Nezvyčajná karta."
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Nie je spojená s Nintendo, The Pokémon Company, Creatures, GAME FREAK ani Wizards of the Coast."
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Nové"
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "nové prírastky"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Nový Pokémon deck"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Nočná strana (Nightbound)"
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Nájazd (Raid)"
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Následok (Aftermath)"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Nástroj (Pokémon Tool)"
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Návrat (Flashback)"
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Názov alebo text karty"
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Názov karty skopírovaný."
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Názvy a obrázky kariet patria ich vlastníkom."
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Obetný (Casualty)"
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Obnovenie (Retrace)"
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Obnoviť obrázok"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Obnovíš ju aj na inom zariadení po zadaní PINu."
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Obránca (Defender)"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Obrázky kariet sa ukladajú do tohto telefónu (limit 500 MB, najstaršie sa postupne nahrádzajú)."
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Obrázok karty bol obnovený."
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Obrázok karty sa nepodarilo načítať."
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Obsahuje všetky balíky, nastavenia, účet, Ximilar token a ochranu aplikácie."
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Obľúbené"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Ochrana (Protection)"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Ochrana (Ward)"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Ochrana aplikácie je vypnutá."
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Ochrana aplikácie je zapnutá."
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Ochrana aplikácie je zapnutá. PIN budeš potrebovať po ďalšom spustení alebo návrate do appky."
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Ochrana aplikácie PINom"
+ }
+]

@@ -1,0 +1,282 @@
+[
+ {
+  "id": "k001",
+  "kind": "p",
+  "sk": "Demo balík pridaný ({0} kariet)."
+ },
+ {
+  "id": "k002",
+  "kind": "p",
+  "sk": "Denná záloha je {0}"
+ },
+ {
+  "id": "k003",
+  "kind": "p",
+  "sk": "Error fetching price: {0}"
+ },
+ {
+  "id": "k004",
+  "kind": "p",
+  "sk": "Foto z {6}."
+ },
+ {
+  "id": "k005",
+  "kind": "p",
+  "sk": "Kód: {1}"
+ },
+ {
+  "id": "k006",
+  "kind": "p",
+  "sk": "Live scan not available: {0}"
+ },
+ {
+  "id": "k007",
+  "kind": "p",
+  "sk": "Mana value {0}: {1}"
+ },
+ {
+  "id": "k008",
+  "kind": "p",
+  "sk": "Na {0} potrebuješ druhý balík."
+ },
+ {
+  "id": "k009",
+  "kind": "p",
+  "sk": "Na {0} potrebuješ druhý balík. Vytvor ho v ponuke Balíky a skús znova."
+ },
+ {
+  "id": "k010",
+  "kind": "p",
+  "sk": "Najviac: {0}"
+ },
+ {
+  "id": "k011",
+  "kind": "p",
+  "sk": "Od {2}"
+ },
+ {
+  "id": "k012",
+  "kind": "p",
+  "sk": "Odhad z fotiek, nie oficiálna známka. Foto z {6}."
+ },
+ {
+  "id": "k013",
+  "kind": "p",
+  "sk": "Odobrať všetkých {0} ks"
+ },
+ {
+  "id": "k014",
+  "kind": "p",
+  "sk": "Odobrať {0} ks"
+ },
+ {
+  "id": "k015",
+  "kind": "p",
+  "sk": "Odporúčame: {0} výkon"
+ },
+ {
+  "id": "k016",
+  "kind": "p",
+  "sk": "Odporúčaný profil: {1}."
+ },
+ {
+  "id": "k017",
+  "kind": "p",
+  "sk": "Overený grading G {0}: {1}"
+ },
+ {
+  "id": "k018",
+  "kind": "p",
+  "sk": "Presunuté do {0}: {1} záznamov • {2} ks"
+ },
+ {
+  "id": "k019",
+  "kind": "p",
+  "sk": "Pridané: {0}"
+ },
+ {
+  "id": "k020",
+  "kind": "p",
+  "sk": "Pridaných {0} kariet."
+ },
+ {
+  "id": "k021",
+  "kind": "p",
+  "sk": "Pridať všetky {0} karty do balíka „{1}“?"
+ },
+ {
+  "id": "k022",
+  "kind": "p",
+  "sk": "Pridať všetky {0} karty do balíka „{1}“? Skopíruje sa {2} unikátnych kariet z ostatných balíkov."
+ },
+ {
+  "id": "k023",
+  "kind": "p",
+  "sk": "Pripomienka z karty: {0}"
+ },
+ {
+  "id": "k024",
+  "kind": "p",
+  "sk": "reg. značka {0}"
+ },
+ {
+  "id": "k025",
+  "kind": "p",
+  "sk": "Sideboard — {0} kariet"
+ },
+ {
+  "id": "k026",
+  "kind": "p",
+  "sk": "Skopírované do {0}: {1} záznamov • {2} ks"
+ },
+ {
+  "id": "k027",
+  "kind": "p",
+  "sk": "Skopíruje sa {2} unikátnych kariet z ostatných balíkov."
+ },
+ {
+  "id": "k028",
+  "kind": "p",
+  "sk": "Staroveká črta — {0}"
+ },
+ {
+  "id": "k029",
+  "kind": "p",
+  "sk": "Text upravený na „{0}“."
+ },
+ {
+  "id": "k030",
+  "kind": "p",
+  "sk": "V kolekcii nie sú ďalšie {0} karty."
+ },
+ {
+  "id": "k031",
+  "kind": "p",
+  "sk": "Veľkosť: {0}"
+ },
+ {
+  "id": "k032",
+  "kind": "p",
+  "sk": "Virtuálne základné landy: {0} ks — označené fialovým odznakom „Virtuálna“ a nerátajú sa do hodnoty decku."
+ },
+ {
+  "id": "k033",
+  "kind": "p",
+  "sk": "Vyprázdniť balík „{0}“?"
+ },
+ {
+  "id": "k034",
+  "kind": "p",
+  "sk": "Vyprázdniť balík „{0}“? Balík zostane, odstránia sa z neho všetky karty."
+ },
+ {
+  "id": "k035",
+  "kind": "p",
+  "sk": "Zdroj: {0} • vybrané {1} {2}"
+ },
+ {
+  "id": "k036",
+  "kind": "p",
+  "sk": "Zdroj: {0} • {1} ks"
+ },
+ {
+  "id": "k037",
+  "kind": "p",
+  "sk": "Zistené zariadenie: {0}."
+ },
+ {
+  "id": "k038",
+  "kind": "p",
+  "sk": "Zistené zariadenie: {0}. Odporúčaný profil: {1}."
+ },
+ {
+  "id": "k039",
+  "kind": "p",
+  "sk": "Zmazané z balíka {0}: {1} záznamov • {2} ks."
+ },
+ {
+  "id": "k040",
+  "kind": "p",
+  "sk": "Zmazať balík „{0}“ aj s kartami?"
+ },
+ {
+  "id": "k041",
+  "kind": "p",
+  "sk": "Zmazať balík „{0}“ aj s kartami? Táto akcia sa nedá vrátiť."
+ },
+ {
+  "id": "k042",
+  "kind": "p",
+  "sk": "Zmazať deck „{0}“?"
+ },
+ {
+  "id": "k043",
+  "kind": "p",
+  "sk": "Zmazať {0} vybraných záznamov{1} z balíka „{2}“?"
+ },
+ {
+  "id": "k044",
+  "kind": "p",
+  "sk": "Zmazať {0} vybraných záznamov{1} z balíka „{2}“? Táto akcia sa nedá vrátiť."
+ },
+ {
+  "id": "k045",
+  "kind": "p",
+  "sk": "Zodpovedá {0} záznamov • {1} ks"
+ },
+ {
+  "id": "k046",
+  "kind": "p",
+  "sk": "{0} balíkov · {1} {2}"
+ },
+ {
+  "id": "k047",
+  "kind": "p",
+  "sk": "{0} dní"
+ },
+ {
+  "id": "k048",
+  "kind": "p",
+  "sk": "{0} výkon"
+ },
+ {
+  "id": "k049",
+  "kind": "p",
+  "sk": "{0} z {1} ks"
+ },
+ {
+  "id": "k050",
+  "kind": "p",
+  "sk": "{0} · lokálne merania"
+ },
+ {
+  "id": "k051",
+  "kind": "p",
+  "sk": "{0} · Ximilar"
+ },
+ {
+  "id": "k052",
+  "kind": "p",
+  "sk": "{0}{1} · {2} — v balíku {3} ks."
+ },
+ {
+  "id": "k053",
+  "kind": "p",
+  "sk": "{0}{1} · {2} — v balíku {3} ks. Koľko kusov chceš odobrať?"
+ },
+ {
+  "id": "k054",
+  "kind": "p",
+  "sk": "{1} {2} · {3} Pokémon · {4} MTG"
+ },
+ {
+  "id": "k055",
+  "kind": "p",
+  "sk": "{2} unikátnych"
+ },
+ {
+  "id": "k056",
+  "kind": "p",
+  "sk": "• {0} jadier"
+ }
+]

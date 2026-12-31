@@ -71,6 +71,9 @@ function applyAppLanguage(code) {
     // Custom select triggers copy the option labels; refresh them after the
     // DOM translation so they show the text in the new language.
     if (typeof refreshThemedSelects === 'function') refreshThemedSelects();
+    // The detected-performance summary is built from language-dependent
+    // fragments, so rebuild it for the newly selected language too.
+    if (typeof syncPerformanceSettingsUI === 'function') syncPerformanceSettingsUI();
 }
 
 function setAppLanguage(code) {
@@ -2303,6 +2306,12 @@ function applyPerformanceProfile(mode, { markChosen = false, persist = true } = 
     }
 }
 
+function runtimeFormat(key, ...args) {
+    const i18n = window.RaritioI18n;
+    if (i18n && typeof i18n.format === 'function') return i18n.format(key, args);
+    return key;
+}
+
 function syncPerformanceSettingsUI() {
     const select = document.getElementById('performance-mode-select');
     const mode = (state.settings && state.settings.performanceMode) || 'full';
@@ -2310,14 +2319,16 @@ function syncPerformanceSettingsUI() {
     const info = document.getElementById('performance-detected');
     if (!info) return;
     const tier = detectedPerformance.tier;
-    let detail = performanceTierLabel(tier) + ' výkon';
+    const tierLabel = runtimeFormat(performanceTierLabel(tier));
+    const performancePhrase = tier === 'low' ? 'úsporný výkon' : (tier === 'balanced' ? 'vyvážený výkon' : 'plný výkon');
+    const detailParts = [runtimeFormat(performancePhrase)];
     if (detectedPerformance.totalMemGb > 0) {
-        detail += ' • ' + detectedPerformance.totalMemGb.toLocaleString('sk-SK', { maximumFractionDigits: 1 }) + ' GB RAM';
+        detailParts.push(detectedPerformance.totalMemGb.toLocaleString('sk-SK', { maximumFractionDigits: 1 }) + ' GB RAM');
     }
     if (detectedPerformance.cores > 0) {
-        detail += ' • ' + detectedPerformance.cores + ' jadier';
+        detailParts.push(runtimeFormat('{0} jadier', detectedPerformance.cores));
     }
-    info.innerText = `Zistené zariadenie: ${detail}. Odporúčaný profil: ${performanceTierLabel(tier)}.`;
+    info.innerText = runtimeFormat('Zistené zariadenie: {0}. Odporúčaný profil: {1}.', detailParts.join(' • '), tierLabel);
 }
 
 function setPerformanceMode(mode) {

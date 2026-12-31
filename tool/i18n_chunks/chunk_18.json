@@ -1,0 +1,277 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "💰 Ceny balíkov už neblikajú"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "✨ Rýchlejšie obrázky"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "🎨 Nové nastavenie „Efekty hier“"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "✨ Herná identita"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "🎨 Efekty v zoznamoch a hlavičkách"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "✨ Kórejské karty sa už nezobrazujú ako anglické"
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "📷 Oprava rozpoznávanie textu čísla"
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "✨ Záložné hľadanie podľa kórejského názvu"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "💰 Cenovka karty s overeným gradingom"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "✨ Veľké sumy"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "✨ Zarovnané spodné gradienty"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "🃏 Usporiadanie ovládania decku"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "✨ Farebné označenie"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "🃏 Zoznam deckov v menu"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "📦 Oprava pochopenia menu Balíky"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "📦 Riadok Zbierka | Decky na hranie"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "🃏 Deck builder doladenie"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "📦 Výber balíka/decku"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "🃏 MTG deck builder"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "🃏 Sprievodca deckom"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "✨ Kórejské karty"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "💰 Cena karty hneď po naskenovaní"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "✨ Čínske karty sa už neukladajú ako anglické"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "📦 Zjednotený riadiaci riadok balíka"
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "💰 AI grading"
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "🔒 Bezpečnosť (vysoká)"
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "🔒 Bezpečnosť"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "🤝 Zachované je správanie pôvodných výberových polí"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "📦 Do balíka pribudol filter"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "📦 Rýchlejšie otváranie veľkých balíkov"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "📦 Do balíka pribudol filter/vyhľadávanie"
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "✨ Spoľahlivejšie načítanie cien MTG kariet"
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "💰 Presnejšia cena pre MTG karty"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "📷 Spoľahlivejšie skenovanie po dlhšom používaní"
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "📷 Po skenovaní sa čistejšie upratujú dočasné fotky"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "📷 Live automatické skenovanie už nečaká na čitateľný názov"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "✨ Ešte robustnejšie čítanie spodnej lišty"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "✨ Do okna Popis karty pribudlo tlačidlo Preložiť do slovenčiny"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "✨ Pokémon"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "🛠️ Opravená kontrola aktualizácií"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "📷 Rýchlejšie čítanie čísla karty dole pri živom skenovaní"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "🛠️ Oprava Forest #193 (HOB)"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "📷 Fotky z galérie v landscape režime a karty natočené nabok/naopak"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "📷 Detekcia karty na fotkách z galérie / inej kamery"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "✨ Perspektívna korekcia karty"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "✨ Dlhé podržanie karty"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "✨ Odoberanie kariet priamo zo zoznamu"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "✨ Rovnaký dialóg na odobratie sa otvára aj z detailu karty."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "📷 Skenovanie je bez spúšte"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "📷 Skenovanie je rýchlejšie a neseka"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "📷 Opravené skenovanie nových kariet"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "✨ Spoľahlivejšie čítanie čísla karty"
+ }
+]

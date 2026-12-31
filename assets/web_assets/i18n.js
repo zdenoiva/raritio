@@ -15,6 +15,7 @@
   var TEXT_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1 };
   var PLACEHOLDER_RE = /\{(\d+)\}/g;
+  var SENTENCE_SPLIT_RE = /(?<=[.!?…])\s+(?=[A-ZÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ„"'(\[])/;
 
   var catalogSource = window.RARITIO_I18N || {};
   var catalogs = {};
@@ -59,9 +60,14 @@
     Object.keys(raw).forEach(function (key) {
       var value = raw[key];
       if (typeof value !== 'string' && (!value || typeof value !== 'object')) return;
+      var placeholderNums = [];
+      var placeholderMatch;
       PLACEHOLDER_RE.lastIndex = 0;
-      if (PLACEHOLDER_RE.test(key)) {
-        patterns.push({ re: compilePattern(key), value: value, length: key.length });
+      while ((placeholderMatch = PLACEHOLDER_RE.exec(key))) {
+        placeholderNums.push(Number(placeholderMatch[1]));
+      }
+      if (placeholderNums.length) {
+        patterns.push({ re: compilePattern(key), value: value, length: key.length, key: key, nums: placeholderNums });
       } else if (typeof value === 'string') {
         exact.set(key, value);
       }
@@ -96,36 +102,86 @@
   function format(template, args) {
     var out = String(template);
     for (var i = 0; i < args.length; i++) {
+      if (args[i] === undefined) continue;
       out = out.split('{' + i + '}').join(args[i]);
     }
     return out;
   }
 
+  // Word fragments passed into {n} placeholders (e.g. "8 kariet" or
+  // "plný výkon") are grammatically different per language. Only these known
+  // grammar tokens are localized; user data / card names stay untouched.
+  var GRAMMAR_ARGS = { 'karta': 1, 'karty': 1, 'kariet': 1, 'plný': 1, 'vyvážený': 1, 'úsporný': 1 };
+
+  function localizeArg(lang, raw) {
+    if (typeof raw !== 'string' || !GRAMMAR_ARGS[raw.trim()]) return raw;
+    var catalog = catalogs[lang];
+    if (!catalog) return raw;
+    var exact = catalog.exact.get(raw.trim());
+    return (typeof exact === 'string' && exact) ? exact : raw;
+  }
+
   function renderValue(lang, value, args) {
+    var localizedArgs = args.map(function (a) { return localizeArg(lang, a); });
     if (value && typeof value === 'object') {
-      var category = pluralCategory(lang, parseNumber(args.length ? args[0] : null));
+      var countArg = null;
+      for (var a = 0; a < args.length; a++) {
+        if (args[a] !== undefined && args[a] !== '') { countArg = args[a]; break; }
+      }
+      var category = pluralCategory(lang, parseNumber(countArg));
       var template = value[category];
       if (template === undefined) template = value.other;
       if (template === undefined) template = value[Object.keys(value)[0]];
-      return format(template === undefined ? '' : template, args);
+      return format(template === undefined ? '' : template, localizedArgs);
     }
-    return format(value, args);
+    return format(value, localizedArgs);
+  }
+
+  function lookupString(text) {
+    var hit = lookup(text);
+    if (typeof hit === 'string' && hit !== '') return hit;
+    if (hit && hit.value !== undefined) return renderValue(current, hit.value, hit.args);
+    return null;
+  }
+
+  function formatMessage(key, args) {
+    var values = Array.isArray(args) ? args : [];
+    if (current === 'sk') return format(key, values.map(function (v) { return String(v); }));
+    var catalog = catalogs[current];
+    if (catalog) {
+      for (var i = 0; i < catalog.patterns.length; i++) {
+        var rule = catalog.patterns[i];
+        if (rule.key === key) {
+          return renderValue(current, rule.value, values.map(function (v) { return String(v); }));
+        }
+      }
+      var exact = catalog.exact.get(key);
+      if (typeof exact === 'string') return exact;
+    }
+    return format(key, values.map(function (v) { return String(v); }));
   }
 
   function lookup(core) {
-    if (current === 'sk' || !core) return '';
+    // null means "no translation": the original text must be kept. Never
+    // return an empty string for a miss, otherwise untranslated labels (card
+    // names, prices, icons, brand names…) would disappear.
+    if (current === 'sk' || !core) return null;
     var catalog = catalogs[current];
-    if (!catalog) return '';
+    if (!catalog) return null;
     var exact = catalog.exact.get(core);
     if (exact !== undefined) return exact;
     for (var i = 0; i < catalog.patterns.length; i++) {
       var match = catalog.patterns[i].re.exec(core);
       if (!match) continue;
       var args = [];
-      for (var k = 1; k < match.length; k++) args.push(match[k] || '');
+      var nums = catalog.patterns[i].nums || [];
+      for (var k = 1; k < match.length; k++) {
+        var slot = nums.length >= k ? nums[k - 1] : k - 1;
+        args[slot] = match[k] || '';
+      }
       return { value: catalog.patterns[i].value, args: args };
     }
-    return '';
+    return null;
   }
 
   function translateText(text) {
@@ -137,22 +193,34 @@
     var cacheKey = current + '\u0000' + core;
     var cached = cache.get(cacheKey);
     if (cached !== undefined) return cached;
-    var hit = lookup(core);
     var result = text;
-    if (typeof hit === 'string') {
-      result = lead + hit + trail;
-    } else if (hit && hit.value !== undefined) {
-      result = lead + renderValue(current, hit.value, hit.args) + trail;
+    var translated = lookupString(core);
+    if (translated !== null) {
+      result = lead + translated + trail;
     } else {
       // Wrapped multi-line HTML sentences: try collapsed whitespace.
       var collapsed = core.replace(/\s+/g, ' ').trim();
-      if (collapsed !== core) {
-        var collapsedHit = lookup(collapsed);
-        if (typeof collapsedHit === 'string') result = lead + collapsedHit + trail;
-        else if (collapsedHit && collapsedHit.value !== undefined) {
-          result = lead + renderValue(current, collapsedHit.value, collapsedHit.args) + trail;
+      if (collapsed !== core) translated = lookupString(collapsed);
+      if (translated === null) {
+        // A text node can hold several sentences, e.g. around an inline link
+        // or a <strong> fragment. Translate each sentence on its own.
+        var parts = collapsed.split(SENTENCE_SPLIT_RE);
+        if (parts.length > 1) {
+          var changed = false;
+          var out = [];
+          for (var p = 0; p < parts.length; p++) {
+            var pieceHit = lookupString(parts[p].trim());
+            if (pieceHit !== null) {
+              out.push(pieceHit);
+              changed = true;
+            } else {
+              out.push(parts[p]);
+            }
+          }
+          if (changed) translated = out.join(' ');
         }
       }
+      if (translated !== null) result = lead + translated + trail;
     }
     if (cache.size > 6000) cache.clear();
     cache.set(cacheKey, result);
@@ -349,6 +417,7 @@
     getLanguage: function () { return current; },
     setLanguage: setLanguage,
     t: translateText,
+    format: formatMessage,
     translateTree: processTree,
     refresh: function () { if (document.body) processAll(document.body); }
   };

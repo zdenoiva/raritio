@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.1.1",
+    "date": "2026-12-31",
+    "changes": [
+      "🩹 Oprava prekladov – po prepnutí jazyka už nezmiznú názvy kariet, ceny, súčty ani ikonky; texty, ktoré sú rovnaké vo všetkých jazykoch, zostávajú viditeľné.",
+      "🌍 Doplnené preklady – preložené sú aj dynamické obrazovky (Prehľad, akcie balíka, dialógy, export, upozornenia, pravidlá kariet a ďalšie), ktoré predtým zostávali po slovensky.",
+      "🎛️ Výber jazyka – v Nastaveniach má rovnakú veľkosť a písmo ako ostatné tlačidlá."
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-31",
     "changes": [

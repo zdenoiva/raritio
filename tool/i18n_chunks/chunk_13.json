@@ -1,0 +1,552 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Všetky jazyky"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Všetky prevedenia"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Všetky rarity"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Ximilar Free dáva 1 000 kreditov/mesiac."
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Ximilar Free dáva 1 000 kreditov/mesiac. Jedno hodnotenie prednej a zadnej strany stojí 100 kreditov, teda 10 hodnotení zdarma. Token získaš v"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Ximilar je AI služba na pre-grading."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Ximilar je AI služba na pre-grading. Free plán dáva 1 000 kreditov mesačne, čo je 10 hodnotení prednej a zadnej strany. Účet je bezplatný."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Ximilar pre-grading z fotiek"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Ximilar práve hodnotí fotky"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Ximilar token je uložený v tomto zariadení."
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Za cenu cyklovania môžeš kartu zahodiť a ťahať kartu."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Za cenu emerge môžeš obetovať tvora a znížiť cenu kúzla o jeho cenu many."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Za cenu fortify môžeš opevnenie pripojiť k zemi, ktorú kontroluješ."
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Za cenu scavenge vyhoď tvora z hrobára a daj inému tvorovi +N/+N žetóny podľa jeho sily."
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Za cenu spectacle môžeš kúzlo zahrať, ak protihráč v tomto kole stratil život."
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Za cenu splice môžeš odhaliť kartu z ruky a pridať jej efekt ku kúzlu rovnakého typu."
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Za cenu stanice môžeš otvoriť iného tvora, ktorého kontroluješ, a pridať mu toľko žetónov náboja, aká je jeho sila."
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Za cenu surge môžeš kúzlo zahrať, ak v tomto kole zahral iný hráč kúzlo alebo jeho kópia."
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Za cenu transmute zahoď kartu a hľadaj v knižnici kartu s rovnakou cenou many."
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Za dodatočnú cenu offspring vytvoríš pri vstupe na bojisko kópiu tvora 1/1."
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Za každého protihráča, ktorého si v tomto kole napadol, dostane tvor +1/+1 do konca kola."
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Za každú manu kúzla môžeš otvoriť artefakt, ktorý kontroluješ."
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Za každú manu kúzla môžeš vyhodiť kartu zo svojho hrobára."
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Za uvedený počet energii môžeš Pokémona presunúť z aktívneho miesta na lavičku."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Zadaj názov balíka."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Zadaj platnú sumu pre cenový filter (napr. 0,11 alebo 0.11)."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Zadaj prezývku aspoň s 2 znakmi."
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Zaradenie do balíkov"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Zastrašenie (Intimidate)"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Zatiaľ nie sú dostupné ceny kariet."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Zatiaľ žiadne decky."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Začať"
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Zber (Scavenge)"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Zbierka a nastavenia sú uložené v tomto zariadení a v PINom chránených zálohách."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Zbierka je zatiaľ prázdna."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Zdatnosť (Prowess)"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Zdieľaj balíky a karty s kamošmi, lajkuj ich karty a posielaj či prijímaj ponuky."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Zdieľanie"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Zdieľanie zlyhalo."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Zdieľanie, lajky a ponuky"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Zdieľané balíky a profil sa ukladajú v Supabase."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Zdroj: PriceCharting. Zobrazené sú všetky dostupné grade. Ceny sú prepočítané na EUR a môžu sa líšiť podľa stavu karty."
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Zelená (Green)"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Zelený midrange"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Zelený rám."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Zhromaždenie (Rally)"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Zhromažďovanie (Amass)"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Zlomok sekundy (Split second)"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Zmazať balík"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Zmena platí hneď a zostane aj po ďalšom spustení."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Zmeň názov balíka."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Zmeň názov balíka. Karty zostanú zachované."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Znamenie (Omen)"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Zobrazené sú všetky dostupné grade."
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Zobraziť originál"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Zobraziť slovenský preklad"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Zosadenie (Dethrone)"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Zostav hrateľný MTG alebo Pokémon deck zo všetkých naskenovaných kariet v zbierke."
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Zostav prvý MTG alebo Pokémon deck zo zbierky."
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Zoznam kariet s edíciou, číslom, stavom a cenami v poradí ako v balíku."
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Zvečnenie (Eternalize)"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Zvolanie (Convoke)"
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Zvyšovanie úrovne (Level up)"
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Základná energia (Basic Energy)"
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Základná energia poskytuje jednu energiu svojho typu a môže byť pripojená k Pokémonovi."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Základná karta."
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Záloha je šifrovaná AES-256-GCM kľúčom odvodeným z tvojho PINu."
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Záloha je šifrovaná AES-256-GCM kľúčom odvodeným z tvojho PINu. Obsahuje všetky balíky, nastavenia, účet, Ximilar token a ochranu aplikácie. Obnovíš ju aj na inom zariadení po zadaní PINu."
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Záloha je šifrovaná PINom."
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Záloha obsahuje všetky balíky, karty a vlastné fotky, decky, históriu, nastavenia, účet, Ximilar token aj voľbu ochrany aplikácie."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Zálohy sa ukladajú do Downloads/Raritio, maximálne 5."
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Zápletka (Plot)"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Závoj (Shroud)"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Zázrak (Miracle)"
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "· navrhnuté automatikou"
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Únik (Escape)"
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Úsporný"
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "úsporný"
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Ústup (Retreat)"
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Útoky"
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Účet je bezplatný."
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Červená (Red)"
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Čierna (Black)"
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Čistím…"
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Šialenstvo (Madness)"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Špeciálna energia (Special Energy)"
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Špeciálna energia má špeciálny efekt a zvyčajne poskytuje viac alebo špecifické typy energie."
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Štadión (Stadium)"
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Štepenie (Graft)"
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Ťahaj N kariet, potom za každú kartu zahoď kartu a ak to nebol pozemok, daj tvorovi +1/+1 žetón."
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Žetón (Token)"
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Žetón Jedlo možno zaplatiť 2, obetovať ho a získať 3 životy."
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Žetón Krv možno zaplatiť 1, obetovať ho a zahoď kartu, potom ťahaj kartu."
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Žetón Mapa možno zaplatiť 1, otvoriť ho, obetovať a hľadať v knižnici pozemok."
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Žetón Poklad možno obetovať a pridať jednu manu ľubovoľnej farby."
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Žetón Stopa možno zaplatiť 2, obetovať ho a ťahať kartu."
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Žiadne karty na aktualizáciu."
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Živá zbraň (Living weapon)"
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "— vyber balík —"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "• odporúčané"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "⚡ Výkon"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "🔐 PIN a zálohy"
+ },
+ {
+  "id": "k103",
+  "kind": "p",
+  "sk": "(už {0}×)"
+ },
+ {
+  "id": "k104",
+  "kind": "p",
+  "sk": "Balík premenovaný na {0}."
+ },
+ {
+  "id": "k105",
+  "kind": "p",
+  "sk": "Balík {0}"
+ },
+ {
+  "id": "k106",
+  "kind": "p",
+  "sk": "Balík {0} bol zmazaný."
+ },
+ {
+  "id": "k107",
+  "kind": "p",
+  "sk": "Balík {0} je prázdny."
+ },
+ {
+  "id": "k108",
+  "kind": "p",
+  "sk": "Balík {0} vytvorený."
+ },
+ {
+  "id": "k109",
+  "kind": "p",
+  "sk": "Ceny aktualizované: {0}, nepodarilo sa {1}.{2}"
+ },
+ {
+  "id": "k110",
+  "kind": "p",
+  "sk": "Deck bude len z Pokémonov typu {0} (a bezfarebných)."
+ }
+]

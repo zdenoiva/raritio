@@ -63,9 +63,12 @@ String tr(String source, [List<Object?> args = const <Object?>[]]) {
     for (final rule in catalog.patterns) {
       final match = rule.regex.firstMatch(core);
       if (match == null) continue;
-      final captures = <String>[
-        for (var i = 1; i <= match.groupCount; i++) match.group(i) ?? '',
-      ];
+      final maxSlot = rule.nums.isEmpty ? match.groupCount : rule.nums.reduce((a, b) => a > b ? a : b);
+      final captures = List<String>.filled(maxSlot + 1, '');
+      for (var i = 1; i <= match.groupCount; i++) {
+        final slot = i - 1 < rule.nums.length ? rule.nums[i - 1] : i - 1;
+        captures[slot] = match.group(i) ?? '';
+      }
       translated = _render(lang, rule.value, captures);
       matched = true;
       break;
@@ -90,7 +93,14 @@ String _format(String template, List<String> args) {
 
 String _render(String lang, Object value, List<String> args) {
   if (value is Map) {
-    final numberText = args.isEmpty ? '' : args.first.trim().replaceAll(' ', '').replaceAll('\u00a0', '').replaceAll(',', '.');
+    var firstArg = '';
+    for (final arg in args) {
+      if (arg.isNotEmpty) {
+        firstArg = arg;
+        break;
+      }
+    }
+    final numberText = firstArg.trim().replaceAll(' ', '').replaceAll('\u00a0', '').replaceAll(',', '.');
     final number = num.tryParse(numberText);
     final category = _pluralCategory(lang, number);
     final template =
@@ -124,9 +134,10 @@ _LanguageCatalog _catalogFor(String lang) {
 final _LanguageCatalog _emptyCatalog = _LanguageCatalog.empty();
 
 class _PatternRule {
-  const _PatternRule(this.regex, this.value);
+  const _PatternRule(this.regex, this.value, this.nums);
   final RegExp regex;
   final Object value;
+  final List<int> nums;
 }
 
 class _LanguageCatalog {
@@ -172,14 +183,16 @@ class _LanguageCatalog {
 
   static _PatternRule _buildRule(String key, Object value) {
     final parts = <String>[];
+    final nums = <int>[];
     var last = 0;
     for (final match in _placeholderPattern.allMatches(key)) {
       parts.add(RegExp.escape(key.substring(last, match.start)));
       parts.add('(.+?)');
+      nums.add(int.parse(match.group(0)!.replaceAll('{', '').replaceAll('}', '')));
       last = match.end;
     }
     parts.add(RegExp.escape(key.substring(last)));
-    return _PatternRule(RegExp('^${parts.join()}\$', dotAll: true), value);
+    return _PatternRule(RegExp('^${parts.join()}\$', dotAll: true), value, nums);
   }
 
 }

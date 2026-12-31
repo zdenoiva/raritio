@@ -237,12 +237,21 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(main.includes("message.startsWith('setAppLanguage:')"), 'native language bridge missing');
     assert.ok(main.includes('resolveInitialLanguage('), 'startup language resolution missing');
     assert.ok(main.includes('loadTranslations()'), 'translations not loaded at startup');
+    assert.ok(i18n.includes('function lookupString('), 'i18n lookup helper missing');
+    assert.ok(!i18n.includes("if (typeof hit === 'string') result = lead + hit + trail;"), 'untranslated strings must never be blanked');
+    assert.ok(i18n.includes('SENTENCE_SPLIT_RE'), 'sentence-level translation fallback missing');
+    assert.ok(i18n.includes('function formatMessage('), 'runtime format helper missing');
+    assert.ok(js.includes('runtimeFormat('), 'performance info must use the localized formatter');
+    assert.ok(/#performance-mode-select-trigger,\s*#language-select-trigger\s*\{/.test(html), 'language picker must share the settings select style');
     const catalogs = ['en', 'de', 'cs'].map((lang) =>
         JSON.parse(fs.readFileSync(path.join(root, 'assets', 'i18n', `${lang}.json`), 'utf8')),
     );
     for (const catalog of catalogs) {
         assert.ok(Object.keys(catalog).length > 950, 'catalog unexpectedly small');
         assert.equal(catalog['Nastavenia'] !== undefined, true);
+        assert.equal(catalog['Celá zbierka'] !== undefined, true);
+        assert.equal(catalog['Exportovať CSV'] !== undefined, true);
+        assert.equal(catalog['Zistené zariadenie: {0}. Odporúčaný profil: {1}.'] !== undefined, true);
         assert.equal(catalog['Uložiť'] !== undefined, true);
     }
     assert.equal(catalogs[0]['Uložiť'], 'Save');

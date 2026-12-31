@@ -1,0 +1,277 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "💰 Cenový filter pri presune a kopírovaní kariet – pri „menej alebo rovnako“ sa zahrnú aj karty bez ceny."
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "⚡ Plynulejšia aktualizácia cien – zoznam balíkov už nebliká a 800 kariet sa aktualizuje približne dvakrát rýchlejšie."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "📄 Export balíka do CSV a PDF – karty v rovnakom poradí ako v aplikácii, s cenami a obrázkami."
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "💰 Oprava zadávania ceny s čiarkou – filter prijíma 0,11 aj 0.11."
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "✅ Bezpečnejšie prázdne alebo neplatné sumy – namiesto všetkých kariet appka vyzve na zadanie sumy."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "💰 Cenový filter je inkluzívny – „viac alebo rovnako“ zahrnie aj presnú sumu, napríklad 1 €."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "💰 Nový filter Cena karty v okne Presunúť alebo skopírovať karty."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "✨ Správne obrázky pre McDonald's karty (napr. Tepig 13/25)"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "📷 Výkon skenera"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "📷 Automatické orezanie vlastnej fotky karty"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "📷 Rovnaké správanie pre fotku z galérie"
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "🛠️ Oprava kórejskej karty (땅을기는날개 SV6a 026/064)"
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "✨ Spoľahlivejšie kórejské vyhľadávanie"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "✨ Záložná cesta cez japonský katalóg"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "✨ Oprava rozloženia nastavení"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "⚡ Plynulejšie skrolovanie pri veľa kartách"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "🛠️ Oprava skákania karty v detaile"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "🎨 Cosmos efekt prepracovaný"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "🎨 Bez bodiek a hviezdičiek naprieč efektmi"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "🎨 Výraznejší Reverse Holo"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "🎨 Vlastné efekty pre špeciálne verzie kariet v detaile"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "✨ Pokémon"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "📷 Rozpoznanie špeciálnych verzií"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "📷 Časovanie zvuku skenu"
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "✨ Bez dvojitého zvuku"
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "✨ Nezávislé nastavenia"
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "📷 Oprava zvukov skenu"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "📷 Efekty pri každom skene"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "✨ Nastavenia"
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "🛠️ Oprava zlepených prefixov pri číslach a názvoch"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "📷 Rýchlosť rýchle skenovanieu"
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "✨ Zvuky aplikácie"
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "✨ Rýchlejšia detekcia"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "✨ Gengar 085/202"
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "✨ Nidorino 44/108"
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "✨ Presnejšie rozpoznanie okrajov karty"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "📦 Výber viacerých kariet v balíku"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "🛠️ Oprava orezania vrchu karty pri strieborných okrajoch"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "✨ Výber prevedenia"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "✨ Zhoda podľa celkového počtu je braná ako silná"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "✨ Lepšie párovanie približných zhôd"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "📷 Automatický sken používa automatické odfotenie v plnom rozlíšení"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "✨ Stabilnejší trigger"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "✨ Trainer karty a veľký nápis TRAINER"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "✨ Okamžitý vyhľadávanie aj bez čísla karty"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "🎨 Žiadne falošné výsledky z vizuálnej kontroly"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "📷 Oprava čísla karty z rozpoznávanie textu"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "✨ Hľadanie už nezahadzuje meno karty"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "✨ Karty mimo anglického katalógu (Palossand S2 043/096)"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "📷 Rýchle rozpoznanie hneď po vibrácii"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "✨ Rýchlejší quick vyhľadávanie"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "📷 Rýchlejší full rozpoznávanie textu záložná cesta"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "✨ Badge hry na vlastnom vycentrovanom riadku"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "📷 Skener"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "📦 Badge hry už nezasahuje do názvu balíka"
+ }
+]

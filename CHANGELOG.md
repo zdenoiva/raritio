@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.1] - 2026-12-31
+
+- 🩹 **Oprava prekladov** – po prepnutí jazyka už nezmiznú názvy kariet, ceny, súčty ani ikonky; texty, ktoré sú rovnaké vo všetkých jazykoch, zostávajú viditeľné.
+- 🌍 **Doplnené preklady** – preložené sú aj dynamické obrazovky (Prehľad, akcie balíka, dialógy, export, upozornenia, pravidlá kariet a ďalšie), ktoré predtým zostávali po slovensky.
+- 🎛️ **Výber jazyka** – v Nastaveniach má rovnakú veľkosť a písmo ako ostatné tlačidlá.
+
 ## [1.1.0] - 2026-12-31
 
 - 🌍 **Raritio po anglicky, nemecky a česky** – preložená je celá appka: balíky, skener, detail karty, zdieľanie, upozornenia, nastavenia aj všetky hlášky.

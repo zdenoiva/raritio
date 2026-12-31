@@ -1,0 +1,267 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "🤝 Opravené Zdieľané"
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "✨ Výzva na doplnenie krajiny už netvrdí, že treba zapnúť objavenie."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "📦 Pribudlo označenie „Mám záujem“ pri kartách v zdieľanom balíku."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "✨ Pribudol prvotný sprievodca nastavením"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "💰 Opravená cena gradingu"
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "🎨 Glass glow karta je vrátená presne do predchádzajúceho vzhľadu."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "🔒 Po uložení tokenu appka sama pokračuje na fotenie karty."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "🤖 Nové AI ohodnotenie karty"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "🎨 Kontrola fotky pred AI hodnotením"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "💰 Všetky ceny a súčty sú v eurách, symbol € je za číslom."
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "⚡ Výrazné zrýchlenie Glass témy"
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "🎨 Pribudla téma Glass inšpirovaná priehľadným iPhone sklom."
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "🎨 Poke má energický červeno-žltý efekt drahých kariet."
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "📷 Poke a Magic majú rarity rámiky a výraznejšie menovky kariet."
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "🎨 Štyri témy"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "🎨 Klasika zachováva pôvodný vzhľad"
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "💰 Výber vizuálu karty je väčší a presunutý dole vedľa typu a ceny."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "📦 Názov balíka v hlavičke je väčší a výraznejší."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "📷 Skener je opäť jednoduchý pevný rámik 63"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "💰 Výber mení Normal / Holo / Reverse Holo, cenu a obrázok variantu."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "📷 Pridané viac variantov výrezu a záložné rozpoznávanie textu."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "✨ Detekcia karty kontroluje pomer strán 63"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "📷 Skener je celý na šírku aj výšku obrazovky, bez čiernych pásov."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "📷 Výraznejší neonový rámik s rohovými akcentmi a stmavením okolia."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "📷 Skener má dynamický rámik, ktorý sleduje obrys karty."
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "✨ Automatické zachytenie, keď je karta zaostrená a stabilná."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "🤝 Pribudla možnosť zmazať účet a všetky zdieľané dáta."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "💰 Externé odkazy sa otvárajú v samostatnom prehliadači"
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "📦 Ikonky nastavení a obnovy cien sú hore; názov balíka, .."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "🤝 Like srdce je širšie."
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "💰 Názov balíka a cena sú v jednom riadku, tlačidlo .."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "💰 Názov balíka a cena sú v jednom riadku, tlačidlo .."
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "🤝 Zdieľaný detail karty obsahuje rovnaké údaje ako môj detail"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "🛠️ Opravené prevedenie kariet"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "✨ Menšie opravy a vylepšenia"
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "🤝 Pri mojom profile pribudla ikonka Môj QR kód."
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "🤝 Opravené načítanie QR z webového odkazu v appke."
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "✨ Moderné výberové okno radenia kariet namiesto natívneho selectu."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "📄 Zálohy sa ukladajú do Downloads/Raritio."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "🤝 Opravené pridávanie a odoberanie kamošov."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "✨ Manuálna kontrola aktualizácií v Nastaveniach."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "🎨 Rebrand z Holodex TCG na Raritio."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "🎨 Nová ikona aplikácie."
+ }
+]

@@ -1,0 +1,277 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "🩹 Oprava prekladov – po prepnutí jazyka už nezmiznú názvy kariet, ceny, súčty ani ikonky; texty, ktoré sú rovnaké vo všetkých jazykoch, zostávajú viditeľné."
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "🌍 Doplnené preklady – preložené sú aj dynamické obrazovky (Prehľad, akcie balíka, dialógy, export, upozornenia, pravidlá kariet a ďalšie), ktoré predtým zostávali po slovensky."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "🎛️ Výber jazyka – v Nastaveniach má rovnakú veľkosť a písmo ako ostatné tlačidlá."
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "🌍 Raritio po anglicky, nemecky a česky – preložená je celá appka: balíky, skener, detail karty, zdieľanie, upozornenia, nastavenia aj všetky hlášky."
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "🗣️ Jazyk podľa telefónu – pri prvom spustení si appka vezme jazyk telefónu (slovenčina, angličtina, nemčina, čeština); nepodporovaný jazyk použije angličtinu. Kedykoľvek ho zmeníš v Nastaveniach → Jazyk."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "🌐 Web v štyroch jazykoch – stránka Raritia má slovenskú, anglickú, nemeckú a českú verziu s prepínačom jazyka."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "🖼️ Obrázky kariet v telefóne – stiahnuté karty sa ukladajú do lokálnej cache s limitom 500 MB (najdlhšie nepoužité sa automaticky nahrádzajú), takže sa už znovu nesťahujú a zobrazia sa aj bez internetu."
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "📷 Vlastné fotky kariet v cache – fotka karty bez obrázka z internetu sa uloží do telefónu, je súčasťou PINom chránenej zálohy a do limitu cache sa nepočíta."
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "⚙️ Nastavenia → Obrázky kariet – ukazuje veľkosť stiahnutých obrázkov aj vlastných fotiek a umožňuje vyčistiť stiahnuté obrázky (fotky zostanú)."
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "✨ Hviezdičky na úvodnej obrazovke – na kartu s R pribudli dve žiarivé iskry ako v ikonke appky (zlatá a biela), ktoré jemne žiaria a blikajú."
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "🃏 Karty sa stihnú načítať – úvodná obrazovka sa mierne predĺži (najmenej 0,9 s) a na načítanie viditeľných kariet počká až 4,8 s, takže sa po otvorení appky nezobrazujú postupne."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "✏️ Jazyková úprava – žiadosti sa teraz volajú „Žiadosti o kamarátstvo“ a v obnove zálohy sa používa „kamarátsky kód“ namiesto nesprávneho výrazu."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "🔔 Klik na oznam ťa zavedie priamo na miesto činu – žiadosť o kamarátstvo otvorí rovno zoznam žiadostí s tlačidlami Prijať / Odmietnuť, lajk balík, záujem či správa konverzáciu, prijatý balík jeho prevzatie a prijaté kamarátstvo zoznam kamošov."
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "📥 Žiadosti o kamarátstvo navrchu – v záložke Hráči sú čakajúce žiadosti prvé, takže ich vidíš hneď po otvorení a nemusíš hľadať pod vyhľadávaním."
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "👤 Obnova už neprepíše cudzí účet – ak je telefón prihlásený do iného pomenovaného účtu, appka sa pred obnovou spýta: ponechať účet telefónu, alebo prevziať účet zo zálohy (rovnaká prezývka, kamarátsky kód a kamoši). Na novom telefóne bez účtu sa účet zo zálohy prevezme automaticky a appka upozorní, že starý telefón sa odhlási."
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "🔔 Zvonček upozornení je vidieť aj počuť – keď máš neprečítané upozornenie (napr. žiadosť o kamarátstvo), zvonček sa rozsvieti a ukáže číslo. Pri novom ozname krátko zacinkne a jemne sa rozhojdá."
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "⚡ Kontrola upozornení hneď po návrate – po otvorení appky alebo návrate z pozadia sa nové oznamy načítajú okamžite, nie až po ďalšej pravidelnej kontrole."
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "🔧 Plný výkon znova zapne všetky efekty – prepnutie z Úsporného režimu späť na Plný výkon vráti Holo, žiaru aj herné efekty a prepínače v Nastaveniach sa s ním zhodujú."
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "🗝️ Komfortnejšie zadávanie PINu – okno na vytvorenie PINu je nižšie, po zadaní 6 číslic samo preskočí na zopakovanie a pri otvorenej klávesnici sa tlačidlá neprekrývajú s poľami."
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "🌐 Web a pomoc – upozornenia na PIN, AI grading a súkromie sú na stránke nad sekciou Inštalácia a problémy, veľkosť APK sa už v pomoci neuvádza napevno."
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "🌌 Úvodná obrazovka Glass Aurora – vrstvené priehľadné karty, gradientové R a jemný vlnový efekt na nápise RARITIO."
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "🖤 Tmavý štart bez bieleho orámovania – natívny launch screen používa tmavé pozadie a rovnaký kartový znak ako úvodná obrazovka."
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "🖼️ Prednačítanie kariet počas štartu – úvodná obrazovka využije čas na načítanie viditeľných kariet aktuálneho balíka, takže sa po otvorení appky nezobrazujú postupne."
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "🔍 Mazanie hľadania v balíku – v poli „Hľadať v balíku“ pribudlo malé × na okamžité zmazanie textu."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "🎨 Ozdobná hlavička pre každú tému – hlavička dostala statické grafické prvky: Classic geometrické rámiky, Poke energetickú iskru, Magic zlatú korunu, Stone legendárny drahokam a Glass kryštálové fazety."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "🖼️ Náhľady balíkov sú prednačítané – karty v dlaždiciach balíkov sa načítajú ešte pred otvorením výberu, takže pri otvorení sa zobrazia všetky naraz bez postupného naskakovania."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "✨ Dekoratívny sweep efekt je späť – v náhľadoch balíkov sa jemné presvetlenie kariet znova plynulo animuje po dokončení vysunutia panelu."
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "✨ Holo efekt ako v prvých verziách – jemný biely a dúhový lesk bez výrazného bieleho pásu. Reverse Holo má jemnú štruktúru a MTG Foil rovnaký efekt."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "⚡ Balíky sa otvárajú okamžite – výber balíkov sa zobrazí hneď po kliknutí, náhľady kariet sa načítajú až po otvorení a veľká mriežka balíka sa vykreslí až po zatvorení výberu."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "⚡ Rýchlejšie otváranie balíkov – veľké balíky sa načítajú okamžite po častiach, prvé karty vidíš hneď."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "🔄 Ceny na pozadí najviac raz za 3 dni – automatická aktualizácia sa spustí až v pokoji a iba ak je posledná aktualizácia staršia ako 3 dni. Tlačidlo „Aktualizovať ceny“ je v Nastaveniach → Ceny a história."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "✅ Potvrdenie pred pridaním celej kolekcie – „Pridať všetky Pokémon karty“ a „Pridať všetky MTG karty“ sa najprv spýtajú v téme appky."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "🎛️ Režim výkonu bez automatického prepínania – profil sa vyberie v sprievodcovi a neskôr ho zmeníš v Nastaveniach; tlačidlo má rovnaký vzhľad ako ostatné tlačidlá."
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "✨ Holo efekt je späť – výraznejší efekt pre Holo, Reverse Holo s jemnou štruktúrou aj MTG Foil; ostatné efekty zostali rovnaké."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "🔍 Rýchle mazanie vyhľadávania – v poli vyhľadávania je malé × na zmazanie textu jedným ťuknutím."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "🔐 PIN na zálohy – zálohy sú šifrované 6-miestnym PINom. Bez PINu sa automatické zálohy nespustia. PIN si môžeš nastaviť v sprievodcovi alebo neskôr v Nastaveniach."
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "📦 Úplná obnova na novom telefóne – po zadaní správneho PINu sa obnovia balíky, karty, vlastné fotky, decky, nastavenia, účet, Ximilar token aj ochrana aplikácie. Obnovu zo zálohy nájdeš už na prvom kroku sprievodcu."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "🛡️ Ochrana aplikácie – voliteľný PIN pri spustení a po návrate do appky. Predvolene vypnutá."
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "🔑 Ximilar token – už nie je súčasťou APK; ukladá sa iba v telefóne a v PINom chránenej zálohe."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "🧹 Menšie a čistejšie APK – optimalizovaný build, novší podpis a menej zbytočných povolení."
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "✅ Spoľahlivejšie vydania – každé vydanie pred buildom prejde testami, vrátane testov tém a výkonových profilov."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "🔗 Iba bezpečné odkazy – externé odkazy sa otvárajú iba cez HTTPS."
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "ℹ️ O aplikácii a súkromí – v Nastaveniach pribudlo vysvetlenie, že Raritio je neoficiálna fanúšikovská aplikácia a čo sa deje s dátami."
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "🎨 Zdieľanie a posielanie balíka v téme – natívne obrazovky „Zdieľať balík“ a „Poslať balík“ už používajú farbu zvolenej témy vrátane tlačidiel, QR kódu a zoznamu kamošov; zrušenie zdieľania má medený akcent."
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "⚙️ Nastavenia: sekcia Výkon je posunutá nižšie, tesne nad Zálohu a obnovu."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "🎨 Jednotné témy v oknách a tlačidlách – všetky okná, aktívne voľby, ikony a tlačidlá používajú farbu zvolenej témy. Mazanie má namiesto červenej medený akcent."
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "⚡ Výkonové profily – appka rozpozná slabší telefón a prispôsobí efekty. V sprievodcovi pribudol krok Výkon a v Nastaveniach režim Auto / Plný / Vyvážený / Úsporný."
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "⬆️ Tlačidlo Nahor je viac priehľadné."
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "📜 História verzií je jednoduchšia a s emotikonmi – rovnako aj vydania na GitHube."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "💰 Opravená cena Gengara z Legendary Collection – Holo verzia má správne približne 240 € namiesto 1 900 € (to je cena Reverse Holo)."
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "🛠️ Rovnaká oprava pre ďalšie staré Holo karty s Reverse Holo variantom."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "🎨 Jemnejší Holo a Reverse Holo efekt v detaile karty – už nevyzerá vyblednuto."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "💰 Ceny pre kórejské karty a karty chýbajúce v katalógu – doplnené cez japonský katalóg a TCGplayer."
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "⬆️ Tlačidlo Nahor pri skrolovaní v zozname kariet – vráti ťa na začiatok."
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "⏳ Štart bez bliknutia prázdneho balíka – najprv sa zobrazí „Načítavam karty…“, potom rovno tvoje karty."
+ }
+]

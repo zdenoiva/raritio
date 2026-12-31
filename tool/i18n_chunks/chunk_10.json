@@ -1,0 +1,552 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Odfotiť vlastnú kartu"
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Odfoť prednú a zadnú stranu."
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Odfoť prednú a zadnú stranu. AI odhadne centrovanie, rohy, okraje a povrch karty."
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Odhad z fotiek, nie oficiálna známka."
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Odhad, nie oficiálna známka PSA/BGS/CGC."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Odkúpenie (Buyback)"
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Odloženie (Suspend)"
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Odolnosť (Resistance)"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Odraz (Rebound)"
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Odstráni balík aj jeho karty."
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Odstráni balík aj jeho karty. Nevyužité údaje sa uvoľnia."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Odstráni karty, ale balík zostane."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Odstráni karty, ale balík zostane. Nevyužité údaje sa uvoľnia."
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Odstrániť z tohto balíka"
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Okraje"
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Opevnenie (Fortify)"
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Ostražitosť (Vigilance)"
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Osídlenie (Populate)"
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Otváram kameru..."
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Ozveme sa, keď bude hotové."
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Ozvena (Echo)"
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Očarovanie (Enchant)"
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Očarovanie (Enchantment)"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "Očarovanie je typ trvalého predmetu, ktorý zostáva na bojisku a poskytuje trvalý efekt alebo schopnosť."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "Partner (Partner)"
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "PDF sa nepodarilo pripraviť."
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "PIN a zálohy"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "PIN bol zmenený."
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "PIN bol zmenený. Vytváram novú zálohu s novým PINom."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "PIN budeš potrebovať po ďalšom spustení alebo návrate do appky."
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "PIN chráni zálohy, Ximilar token aj účet."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "PIN chráni zálohy, Ximilar token aj účet. Použiť ho môžeš aj na zamknutie aplikácie pri štarte."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "PIN je nastavený."
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "PIN je nastavený. Ochrana aplikácie je zapnutá."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "PIN môžeš nastaviť neskôr v Nastaveniach → Záloha a obnova."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "PIN nie je nastavený."
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "PIN si môžeš nastaviť aj neskôr v Nastaveniach."
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "PIN zatiaľ nie je nastavený, preto sa zálohy nedajú vytvárať ani automaticky spúšťať."
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Planeswalker"
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "plný"
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Plný výkon"
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Plášť (Cloak)"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Plíženie (Skulk)"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Po poslednej kapitole sa obetuje."
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Po spustení sa ceny aktualizujú na pozadí najviac raz za 3 dni."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Podozrenie (Suspect)"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Podozrivý tvor má hrozbu (Menace) a nemôže blokovať."
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Podpora (Support)"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Podporované sú slovenčina, angličtina, nemčina a čeština."
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Podporovateľ (Supporter)"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Podporovateľa môžeš zahrať iba raz počas svojho kola."
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Podívaná (Spectacle)"
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Podľa hry, edície, farby, typu (napr. zelené Land, biele MTG, Pokémon Trainer) alebo textu do iného balíka."
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Poklad (Treasure)"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Pokémon ex"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Pokémon V"
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Pokémon VMAX"
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Pokémon VSTAR"
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "Pokémon – kategória"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "Pokémon – Trainer typ"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Pokémon – typ"
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Pomenuj svoj prvý balík."
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Pomenuj svoj prvý balík. Predvolený prázdny balík premenujeme."
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Poradie"
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Posilnenie (Bolster)"
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Posledná verzia"
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Posmrtný život (Afterlife)"
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Posádka (Crew)"
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Potomstvo (Offspring)"
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Použiť ho môžeš aj na zamknutie aplikácie pri štarte."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Povrch"
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Povýšenie (Exalted)"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Pozadie (Background)"
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Pozri sa na dve vrchné karty knižnice, jednu prejav lícom nadol ako tvora 2/2 a druhú polož do hrobára."
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Počkaj, načítavam detaily karty..."
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Počítam farby, mana curve, roly a synergie z tvojej zbierky."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Počítam typy, evolučné línie, trénerov a energie z tvojej zbierky."
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Poškodenie sa udeľuje vo forme -1/-1 žetónov namiesto bežného poškodenia."
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Poškodenie z tvorov s prvým úderom sa vyhodnotí pred bežným bojovým poškodením."
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Pošle kamošovi kópiu celého balíka bez tvojho mena."
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Pošle kamošovi kópiu celého balíka bez tvojho mena. Pridá si ju medzi svoje balíky."
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Pošli N vrchných kariet knižnice daného hráča do jeho hrobára."
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Požieranie (Devour)"
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Prah (Threshold)"
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Pravidlá"
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Pre túto kartu nie je dostupný text pravidiel."
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Prebudenie (Awaken)"
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Predmet (Item)"
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Predmet je karta trénera, ktorú môžeš zahrať ľubovoľný počet krát počas svojho kola."
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Predvolene vypnuté."
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Predvolená je Glass."
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Predvolená je Glass. Neskôr ju môžeš zmeniť v Nastaveniach."
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Predvolený prázdny balík premenujeme."
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Prehľad balíka"
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Prejavenie (Manifest)"
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Prejavenie hrôzy (Manifest dread)"
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Prejsť do zbierky"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Preklad vyžaduje pripojenie k internetu."
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Premena (Morph)"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Premena (Transmute)"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Premenlivosť (Changeling)"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Prenasledovanie (Haunt)"
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Preskočiť sprievodcu"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Presné pravidlo nájdeš v oficiálnych pravidlách MTG."
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Presunúť / skopírovať karty…"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Presunúť alebo skopírovať"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Presunúť do balíka"
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Presunúť do cieľového balíka"
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Pretvorenie (Transfigure)"
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Prevezmeš iniciatívu a podnikneš výpravu do podzemia Undercity."
+ }
+]

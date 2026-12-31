@@ -1,0 +1,552 @@
+[
+ {
+  "id": "k001",
+  "kind": "e",
+  "sk": "Epic – fialový kameň."
+ },
+ {
+  "id": "k002",
+  "kind": "e",
+  "sk": "Escape"
+ },
+ {
+  "id": "k003",
+  "kind": "e",
+  "sk": "Export balíka"
+ },
+ {
+  "id": "k004",
+  "kind": "e",
+  "sk": "Export je pripravený."
+ },
+ {
+  "id": "k005",
+  "kind": "e",
+  "sk": "Export sa nepodaril."
+ },
+ {
+  "id": "k006",
+  "kind": "e",
+  "sk": "Export už prebieha..."
+ },
+ {
+  "id": "k007",
+  "kind": "e",
+  "sk": "Exportovať CSV"
+ },
+ {
+  "id": "k008",
+  "kind": "e",
+  "sk": "Exportovať PDF"
+ },
+ {
+  "id": "k009",
+  "kind": "e",
+  "sk": "Fialový glass rám pre full-art a alt-art."
+ },
+ {
+  "id": "k010",
+  "kind": "e",
+  "sk": "Filtru nezodpovedá žiadna karta."
+ },
+ {
+  "id": "k011",
+  "kind": "e",
+  "sk": "Foil alebo special – zlatý lesk."
+ },
+ {
+  "id": "k012",
+  "kind": "e",
+  "sk": "Foil – zlatý lesk."
+ },
+ {
+  "id": "k013",
+  "kind": "e",
+  "sk": "Fotku sa nepodarilo upraviť."
+ },
+ {
+  "id": "k014",
+  "kind": "e",
+  "sk": "Fotku sa nepodarilo upraviť. Skús to znova."
+ },
+ {
+  "id": "k015",
+  "kind": "e",
+  "sk": "Free plán dáva 1 000 kreditov mesačne, čo je 10 hodnotení prednej a zadnej strany."
+ },
+ {
+  "id": "k016",
+  "kind": "e",
+  "sk": "Free plán Ximilaru dáva 10 hodnotení mesačne."
+ },
+ {
+  "id": "k017",
+  "kind": "e",
+  "sk": "Friend kód sa nezobrazuje."
+ },
+ {
+  "id": "k018",
+  "kind": "e",
+  "sk": "Full-art alebo alt-art, fialový rám."
+ },
+ {
+  "id": "k019",
+  "kind": "e",
+  "sk": "Full-art, alt-art alebo illustration rare."
+ },
+ {
+  "id": "k020",
+  "kind": "e",
+  "sk": "Grading"
+ },
+ {
+  "id": "k021",
+  "kind": "e",
+  "sk": "Graf sa doplní pri ďalšej aktualizácii ceny."
+ },
+ {
+  "id": "k022",
+  "kind": "e",
+  "sk": "Graf sa dopĺňa pri každej aktualizácii ceny."
+ },
+ {
+  "id": "k023",
+  "kind": "e",
+  "sk": "Harmonizácia (Harmonize)"
+ },
+ {
+  "id": "k024",
+  "kind": "e",
+  "sk": "História ceny zatiaľ nie je dostupná."
+ },
+ {
+  "id": "k025",
+  "kind": "e",
+  "sk": "História hodnoty sa dopĺňa pri aktualizácii cien."
+ },
+ {
+  "id": "k026",
+  "kind": "e",
+  "sk": "Hlavný deck"
+ },
+ {
+  "id": "k027",
+  "kind": "e",
+  "sk": "Hodnota"
+ },
+ {
+  "id": "k028",
+  "kind": "e",
+  "sk": "Hodnota balíka"
+ },
+ {
+  "id": "k029",
+  "kind": "e",
+  "sk": "Hodnota balíka sa prepočíta až po dokončení aktualizácie cien."
+ },
+ {
+  "id": "k030",
+  "kind": "e",
+  "sk": "Hodnota zbierky"
+ },
+ {
+  "id": "k031",
+  "kind": "e",
+  "sk": "Hodnotenie prebieha na pozadí."
+ },
+ {
+  "id": "k032",
+  "kind": "e",
+  "sk": "Hodnotenie prebieha na pozadí. Ozveme sa, keď bude hotové."
+ },
+ {
+  "id": "k033",
+  "kind": "e",
+  "sk": "Hodnotenie sa nepodarilo"
+ },
+ {
+  "id": "k034",
+  "kind": "e",
+  "sk": "Hodnotenie zlyhalo."
+ },
+ {
+  "id": "k035",
+  "kind": "e",
+  "sk": "Hodnotenie zvyčajne trvá 10–30 sekúnd."
+ },
+ {
+  "id": "k036",
+  "kind": "e",
+  "sk": "Hodnotenie zvyčajne trvá 10–30 sekúnd. Môžeš pokračovať v prehliadaní aplikácie, ozveme sa, keď bude hotové."
+ },
+ {
+  "id": "k037",
+  "kind": "e",
+  "sk": "Holo / Foil"
+ },
+ {
+  "id": "k038",
+  "kind": "e",
+  "sk": "Holo / Reverse"
+ },
+ {
+  "id": "k039",
+  "kind": "e",
+  "sk": "Holo alebo foil lesk."
+ },
+ {
+  "id": "k040",
+  "kind": "e",
+  "sk": "Holo detail zostáva, ale animované žiary v zozname a časť efektov sú vypnuté."
+ },
+ {
+  "id": "k041",
+  "kind": "e",
+  "sk": "Holo lesk, červeno-žltý rám."
+ },
+ {
+  "id": "k042",
+  "kind": "e",
+  "sk": "Hotovo"
+ },
+ {
+  "id": "k043",
+  "kind": "e",
+  "sk": "Hrozba (Menace)"
+ },
+ {
+  "id": "k044",
+  "kind": "e",
+  "sk": "Hádanie (Scry)"
+ },
+ {
+  "id": "k045",
+  "kind": "e",
+  "sk": "Ideálny pre slabšie alebo staršie telefóny."
+ },
+ {
+  "id": "k046",
+  "kind": "e",
+  "sk": "Illustration / Alt Art"
+ },
+ {
+  "id": "k047",
+  "kind": "e",
+  "sk": "Improvizácia (Improvise)"
+ },
+ {
+  "id": "k048",
+  "kind": "e",
+  "sk": "Infekcia (Infect)"
+ },
+ {
+  "id": "k049",
+  "kind": "e",
+  "sk": "Iniciatíva (Initiative)"
+ },
+ {
+  "id": "k050",
+  "kind": "e",
+  "sk": "Inkubácia (Incubate)"
+ },
+ {
+  "id": "k051",
+  "kind": "e",
+  "sk": "Instant"
+ },
+ {
+  "id": "k052",
+  "kind": "e",
+  "sk": "Instant je kúzlo, ktoré môžeš zahrať kedykoľvek, keď máš prioritu, vrátane kola protihráča."
+ },
+ {
+  "id": "k053",
+  "kind": "e",
+  "sk": "Jazdectvo (Horsemanship)"
+ },
+ {
+  "id": "k054",
+  "kind": "e",
+  "sk": "Jazyky"
+ },
+ {
+  "id": "k055",
+  "kind": "e",
+  "sk": "Jedlo (Food)"
+ },
+ {
+  "id": "k056",
+  "kind": "e",
+  "sk": "Jedno hodnotenie prednej a zadnej strany stojí 100 kreditov, teda 10 hodnotení zdarma."
+ },
+ {
+  "id": "k057",
+  "kind": "e",
+  "sk": "Jemné odlíšenie Pokémona a MTG v balíkoch, deckoch a skeneri."
+ },
+ {
+  "id": "k058",
+  "kind": "e",
+  "sk": "Jemný biely glass rám."
+ },
+ {
+  "id": "k059",
+  "kind": "e",
+  "sk": "kariet navyše"
+ },
+ {
+  "id": "k060",
+  "kind": "e",
+  "sk": "karta navyše"
+ },
+ {
+  "id": "k061",
+  "kind": "e",
+  "sk": "Karta nemá text na preklad."
+ },
+ {
+  "id": "k062",
+  "kind": "e",
+  "sk": "Karta sa nepodarila pridať do balíka."
+ },
+ {
+  "id": "k063",
+  "kind": "e",
+  "sk": "Karta už nie je v zbierke, hodnotenie sa neuložilo."
+ },
+ {
+  "id": "k064",
+  "kind": "e",
+  "sk": "Kartu môžeš zahrať kedykoľvek, ako keby bola instant."
+ },
+ {
+  "id": "k065",
+  "kind": "e",
+  "sk": "Kartu môžeš zahrať z hrobára otočenú na druhú stranu za cenu disturb."
+ },
+ {
+  "id": "k066",
+  "kind": "e",
+  "sk": "Karty"
+ },
+ {
+  "id": "k067",
+  "kind": "e",
+  "sk": "Karty ako obrázky s cenami, v poradí ako v balíku."
+ },
+ {
+  "id": "k068",
+  "kind": "e",
+  "sk": "Karty s Rule Boxom (napr. ex, V, VSTAR) majú špeciálne pravidlo o cenách pri vyradení."
+ },
+ {
+  "id": "k069",
+  "kind": "e",
+  "sk": "Karty triediš do balíkov."
+ },
+ {
+  "id": "k070",
+  "kind": "e",
+  "sk": "Karty triediš do balíkov. Hodnota balíka sa prepočíta až po dokončení aktualizácie cien."
+ },
+ {
+  "id": "k071",
+  "kind": "e",
+  "sk": "Karty v zbierke zostanú."
+ },
+ {
+  "id": "k072",
+  "kind": "e",
+  "sk": "Karty v zdieľaní"
+ },
+ {
+  "id": "k073",
+  "kind": "e",
+  "sk": "Karty z tvojej zbierky drahšie ako limit sa pri navrhovaní vynechajú."
+ },
+ {
+  "id": "k074",
+  "kind": "e",
+  "sk": "Karty zostanú zachované."
+ },
+ {
+  "id": "k075",
+  "kind": "e",
+  "sk": "Kaskáda (Cascade)"
+ },
+ {
+  "id": "k076",
+  "kind": "e",
+  "sk": "Kedykoľvek ho môžeš zmazať."
+ },
+ {
+  "id": "k077",
+  "kind": "e",
+  "sk": "Kedykoľvek sa tvor stane blokujúcim alebo blokovaným, dostane +N/+N do konca kola."
+ },
+ {
+  "id": "k078",
+  "kind": "e",
+  "sk": "Kedykoľvek tvor útočí, každý iný útočiaci tvor dostane +1/+0 do konca kola."
+ },
+ {
+  "id": "k079",
+  "kind": "e",
+  "sk": "Kedykoľvek zahras kúzlo, ktoré nie je tvor, tvor dostane +1/+1 do konca kola."
+ },
+ {
+  "id": "k080",
+  "kind": "e",
+  "sk": "Kedykoľvek útočí osamotený tvor, dostane +1/+1 do konca kola za každý exalted."
+ },
+ {
+  "id": "k081",
+  "kind": "e",
+  "sk": "Keď kúzlo zahráš, skopíruj ho raz za každé kúzlo zahraté pred ním v tomto kole."
+ },
+ {
+  "id": "k082",
+  "kind": "e",
+  "sk": "Keď tento zdroj spôsobí poškodenie, jeho kontrolór získa rovnaký počet životov."
+ },
+ {
+  "id": "k083",
+  "kind": "e",
+  "sk": "Keď tvor spôsobí hráčovi bojové poškodenie, ak nie je slávny, stane sa slávnym a dostane N žetónov +1/+1."
+ },
+ {
+  "id": "k084",
+  "kind": "e",
+  "sk": "Keď tvor spôsobí hráčovi bojové poškodenie, dostane ďalších N jedových žetónov."
+ },
+ {
+  "id": "k085",
+  "kind": "e",
+  "sk": "Keď tvor zomrie, ak nemal žetón +1/+1, vráti sa na bojisko so žetónom +1/+1."
+ },
+ {
+  "id": "k086",
+  "kind": "e",
+  "sk": "Keď tvor zomrie, ak nemal žetón -1/-1, vráti sa na bojisko so žetónom -1/-1."
+ },
+ {
+  "id": "k087",
+  "kind": "e",
+  "sk": "Keď tvor zomrie, vytvoríš N žetónov tvorov 1/1 bieli a čierni Duch s lietaním."
+ },
+ {
+  "id": "k088",
+  "kind": "e",
+  "sk": "Keď tvor útočí na hráča s najviac životmi, dostane +1/+1 žetón."
+ },
+ {
+  "id": "k089",
+  "kind": "e",
+  "sk": "Keď tvor útočí, môžeš vybrať tvora obrancu, ktorý ho musí blokovať, ak môže."
+ },
+ {
+  "id": "k090",
+  "kind": "e",
+  "sk": "Keď tvor útočí, obraňujúci hráč obetuje N trvalých predmetov."
+ },
+ {
+  "id": "k091",
+  "kind": "e",
+  "sk": "Keď tvor útočí, vytvoríš N žetónov tvorov 1/1 červení bojovníci, ktorí sú v boji otvorení."
+ },
+ {
+  "id": "k092",
+  "kind": "e",
+  "sk": "Keď tvora blokuje viac blokujúcich tvorov, dostane +N/+N za každého ďalšieho blokujúceho."
+ },
+ {
+  "id": "k093",
+  "kind": "e",
+  "sk": "Keď vybavenie vstúpi na bojisko, vytvorí žetón tvor 0/0 Phyrexian Germ a automaticky sa k nemu pripojí."
+ },
+ {
+  "id": "k094",
+  "kind": "e",
+  "sk": "Klasický 60-kartový deck pre hru s kamošmi."
+ },
+ {
+  "id": "k095",
+  "kind": "e",
+  "sk": "Klikni pre zoznam kariet."
+ },
+ {
+  "id": "k096",
+  "kind": "e",
+  "sk": "Kohorta (Cohort)"
+ },
+ {
+  "id": "k097",
+  "kind": "e",
+  "sk": "Konšpirácia (Connive)"
+ },
+ {
+  "id": "k098",
+  "kind": "e",
+  "sk": "Kop (Kicker)"
+ },
+ {
+  "id": "k099",
+  "kind": "e",
+  "sk": "Kopanie (Delve)"
+ },
+ {
+  "id": "k100",
+  "kind": "e",
+  "sk": "Kováčstvo (Metalcraft)"
+ },
+ {
+  "id": "k101",
+  "kind": "e",
+  "sk": "Koľko kusov chceš odobrať?"
+ },
+ {
+  "id": "k102",
+  "kind": "e",
+  "sk": "Krv (Blood)"
+ },
+ {
+  "id": "k103",
+  "kind": "e",
+  "sk": "Krvný útok (Bloodrush)"
+ },
+ {
+  "id": "k104",
+  "kind": "e",
+  "sk": "Krídelný útok (Flanking)"
+ },
+ {
+  "id": "k105",
+  "kind": "e",
+  "sk": "Kumulatívna údržba (Cumulative upkeep)"
+ },
+ {
+  "id": "k106",
+  "kind": "e",
+  "sk": "Kusy"
+ },
+ {
+  "id": "k107",
+  "kind": "e",
+  "sk": "Kód edície"
+ },
+ {
+  "id": "k108",
+  "kind": "e",
+  "sk": "Kúzlo môžeš zahrať z hrobára, ak zaplatíš jeho cenu a zahodíš pozemok."
+ },
+ {
+  "id": "k109",
+  "kind": "e",
+  "sk": "Kúzlo stojí o 1 bezfarebnú manu menej za každý trvalý predmet uvedeného typu, ktorý kontroluješ."
+ },
+ {
+  "id": "k110",
+  "kind": "e",
+  "sk": "Kým je kúzlo na zásobníku, hráči nemôžu zahrať kúzla ani aktivovať schopnosti, ktoré nie sú schopnosťami many."
+ }
+]
