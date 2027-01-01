@@ -638,5 +638,10 @@
   "en": "🔄 Automatic retry after a failed lookup – a failed PriceCharting price no longer blocks the card forever; the app retries automatically after 10 minutes (in addition to the Try again button).",
   "de": "🔄 Automatischer neuer Versuch nach einem Fehler – ein fehlgeschlagener PriceCharting-Preis blockiert die Karte nicht mehr dauerhaft; die App versucht es nach 10 Minuten automatisch erneut (zusätzlich zur Schaltfläche Erneut versuchen).",
   "cs": "🔄 Automatické opakování po selhání – neúspěšné načtení ceny z PriceChartingu už kartu neblokuje natrvalo; aplikace to po 10 minutách zkusí znovu (kromě tlačítka Zkusit znovu)."
+ },
+ "🔄 Spoľahlivé ceny z PriceChartingu – dáta sa už načítavajú cez dostupné zrkadlá (PokePrices s celou tabuľkou grade a BankTCG ako záloha), takže ceny sa zobrazia aj vtedy, keď je primárna čítačka PriceChartingu zablokovaná; funguje to vrátane špeciálnych prevedení a setov ako 151 či Pokémon GO.": {
+  "en": "🔄 Reliable PriceCharting prices – data now loads through accessible mirrors (PokePrices with the full grade table and BankTCG as a fallback), so prices appear even when the primary PriceCharting reader is blocked; this also covers special foils and sets such as 151 or Pokémon GO.",
+  "de": "🔄 Zuverlässige PriceCharting-Preise – die Daten werden jetzt über erreichbare Spiegel geladen (PokePrices mit der vollständigen Grade-Tabelle und BankTCG als Rückfall), sodass Preise auch dann erscheinen, wenn der primäre PriceCharting-Leser blockiert ist; das gilt auch für besondere Folien und Sets wie 151 oder Pokémon GO.",
+  "cs": "🔄 Spolehlivé ceny z PriceChartingu – data se nyní načítají přes dostupná zrcadla (PokePrices s celou tabulkou grade a BankTCG jako záloha), takže ceny se zobrazí i tehdy, když je primární čtečka PriceChartingu zablokovaná; funguje to včetně speciálních fólií a setů jako 151 či Pokémon GO."
  }
 }

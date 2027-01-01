@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.2.8",
+    "date": "2027-01-01",
+    "changes": [
+      "🔄 Spoľahlivé ceny z PriceChartingu – dáta sa už načítavajú cez dostupné zrkadlá (PokePrices s celou tabuľkou grade a BankTCG ako záloha), takže ceny sa zobrazia aj vtedy, keď je primárna čítačka PriceChartingu zablokovaná; funguje to vrátane špeciálnych prevedení a setov ako 151 či Pokémon GO."
+    ]
+  },
+  {
     "version": "1.2.7",
     "date": "2027-01-01",
     "changes": [

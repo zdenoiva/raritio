@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.8] - 2027-01-01
+
+- 🔄 Spoľahlivé ceny z PriceChartingu – dáta sa už načítavajú cez dostupné zrkadlá (PokePrices s celou tabuľkou grade a BankTCG ako záloha), takže ceny sa zobrazia aj vtedy, keď je primárna čítačka PriceChartingu zablokovaná; funguje to vrátane špeciálnych prevedení a setov ako 151 či Pokémon GO.
+
 ## [1.2.7] - 2027-01-01
 
 - 🏷️ Presnejšie ceny špeciálnych prevedení – PriceCharting sa už hľadá podľa konkrétneho prevedenia (napríklad Drednaw [Cracked Ice] 39/185), takže špeciálne fólie dostanú cenu svojho produktu namiesto základnej karty.

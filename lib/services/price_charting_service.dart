@@ -15,6 +15,54 @@ class PriceChartingService {
 
   PriceChartingService({http.Client? client}) : _client = client ?? http.Client();
 
+  static const String _pokePricesBase = 'https://www.pokeprices.io/set/';
+  static const String _bankTcgBase = 'https://www.banktcg.com/cards/pokemon/';
+
+  /// TCGdex set names that differ from PokePrices/PriceCharting set slugs.
+  /// Keys are normalized with [_lookupKey].
+  static const Map<String, String> _pokePricesSetAliases = <String, String>{
+    '151': 'Scarlet & Violet 151',
+    'expedition base set': 'Expedition',
+    'team magma vs team aqua': 'Team Magma & Team Aqua',
+    'firered & leafgreen': 'Fire Red & Leaf Green',
+    'heartgold soulsilver': 'HeartGold & SoulSilver',
+    'pokemon go': 'Go',
+    'pokemon rumble': 'Rumble',
+    'hidden fates shiny vault': 'Hidden Fates',
+    'shining fates shiny vault': 'Shining Fates',
+    'celebrations classic collection': 'Celebrations',
+    'brilliant stars trainer gallery': 'Brilliant Stars',
+    'astral radiance trainer gallery': 'Astral Radiance',
+    'lost origin trainer gallery': 'Lost Origin',
+    'silver tempest trainer gallery': 'Silver Tempest',
+    'crown zenith galarian gallery': 'Crown Zenith',
+    'unseen forces unown collection': 'Unseen Forces',
+    "mcdonald's collection 2016": 'McDonalds 2016',
+    "mcdonald's collection 2018": 'McDonalds 2018',
+    "mcdonald's collection 2019": 'McDonalds 2019',
+    "mcdonald's collection 2021": 'McDonalds 2021',
+    "mcdonald's collection 2022": 'McDonalds 2022',
+    "mcdonald's collection 2023": 'McDonalds 2023',
+    "mcdonald's collection 2024": 'McDonalds 2024',
+    'radiant collection': 'Legendary Treasures',
+    'wizards black star promos': 'Promo',
+    'nintendo black star promos': 'Promo',
+    'dp black star promos': 'Promo',
+    'hgss black star promos': 'Promo',
+    'bw black star promos': 'Promo',
+    'xy black star promos': 'Promo',
+    'sm black star promos': 'Promo',
+    'swsh black star promos': 'Promo',
+    'svp black star promos': 'Promo',
+    'mep black star promos': 'Promo',
+    'miscellaneous promos': 'Promo',
+    'w promotional': 'Promo',
+    'yellow a alternate': 'Promo',
+    'promos-a': 'Promo',
+  };
+
+  /// PokePrices lists the same grade ladder as PriceCharting, but its pages
+  /// are directly readable. BankTCG uses the same product slugs as a fallback.
   Future<Map<String, dynamic>?> fetchForCard({
     required String name,
     required String set,
@@ -26,23 +74,32 @@ class PriceChartingService {
   }) async {
     if (name.trim().isEmpty) return null;
 
-    final candidates = <String>[];
-    // Prefer the exact printing (for example Drednaw [Cracked Ice]) over the
-    // base card, then fall back to a saved URL and the plain base product.
-    for (final url in buildVariantUrlCandidates(
+    final productUrls = buildUrlCandidates(
       name: name,
       set: set,
       number: number,
       game: game,
       variant: variant ?? '',
-    )) {
+    );
+
+    if (game != 'mtg') {
+      final mirror = await _fetchPokePrices(
+        set: set,
+        productUrls: productUrls,
+      );
+      if (mirror != null) return mirror;
+      final bank = await _fetchBankTcg(productUrls);
+      if (bank != null) return bank;
+    }
+
+    final candidates = <String>[];
+    // Prefer the exact printing (for example Drednaw [Cracked Ice]) over the
+    // base card, then fall back to a saved URL and the plain base product.
+    for (final url in productUrls) {
       if (!candidates.contains(url)) candidates.add(url);
     }
     final saved = (existingUrl ?? '').trim();
     if (saved.isNotEmpty && !candidates.contains(saved)) candidates.add(saved);
-
-    final direct = buildUrl(name: name, set: set, number: number, game: game);
-    if (direct != null && !candidates.contains(direct)) candidates.add(direct);
 
     for (final url in candidates) {
       final markdown = await _read(url);
@@ -79,6 +136,237 @@ class PriceChartingService {
     final markdown = await _read(productUrl);
     if (markdown == null) return null;
     return parsePage(markdown, url: productUrl);
+  }
+
+  static List<String> pokePricesSetCandidates(String set) {
+    final raw = set.trim();
+    if (raw.isEmpty) return const <String>[];
+    final alias = _pokePricesSetAliases[_lookupKey(raw)];
+    return <String>[alias ?? raw];
+  }
+
+  static String _lookupKey(String value) {
+    var text = value
+        .toLowerCase()
+        .replaceAll('’', "'")
+        .replaceAll('–', '-')
+        .replaceAll('—', '-');
+    const replacements = <String, String>{
+      'á': 'a',
+      'ä': 'a',
+      'č': 'c',
+      'ď': 'd',
+      'é': 'e',
+      'ě': 'e',
+      'í': 'i',
+      'ň': 'n',
+      'ó': 'o',
+      'ö': 'o',
+      'ř': 'r',
+      'š': 's',
+      'ť': 't',
+      'ú': 'u',
+      'ů': 'u',
+      'ü': 'u',
+      'ý': 'y',
+      'ž': 'z',
+    };
+    replacements.forEach((from, to) => text = text.replaceAll(from, to));
+    return text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static String _cardSlugFromUrl(String url) {
+    final parsed = Uri.tryParse(url);
+    if (parsed == null || parsed.pathSegments.isEmpty) return '';
+    return parsed.pathSegments.last.trim();
+  }
+
+  Future<String?> _getText(String url) async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse(url),
+            headers: const {
+              'Accept': 'text/html,application/xhtml+xml',
+              'User-Agent':
+                  'Mozilla/5.0 (Linux; Android 14) RaritioTCG/1.0',
+            },
+          )
+          .timeout(const Duration(seconds: 18));
+      if (response.statusCode != 200) return null;
+      return utf8.decode(response.bodyBytes, allowMalformed: true);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _fetchPokePrices({
+    required String set,
+    required List<String> productUrls,
+  }) async {
+    final setNames = pokePricesSetCandidates(set);
+    if (setNames.isEmpty) return null;
+    for (final productUrl in productUrls) {
+      final slug = _cardSlugFromUrl(productUrl);
+      if (slug.isEmpty) continue;
+      for (final setName in setNames) {
+        final pageUrl =
+            '$_pokePricesBase${Uri.encodeComponent(setName)}/card/$slug';
+        final html = await _getText(pageUrl);
+        if (html == null) continue;
+        final parsed = parsePokePricesHtml(html, slug: slug, url: productUrl);
+        if (parsed != null) return parsed;
+      }
+    }
+    return null;
+  }
+
+  /// PokePrices embeds the complete PriceCharting-style grade ladder in its
+  /// React payload as `"raw_usd":144,"psa10_usd":23750,...` (US cents).
+  static Map<String, dynamic>? parsePokePricesHtml(
+    String html, {
+    required String slug,
+    String? url,
+  }) {
+    final text = html.replaceAll(r'\"', '"');
+    final slugMatch =
+        RegExp(r'"card_url_slug"\s*:\s*"([^"]+)"').firstMatch(text);
+    if (slugMatch == null || slugMatch.group(1) != slug) return null;
+
+    const fields = <List<String>>[
+      <String>['raw_usd', 'Ungraded'],
+      <String>['grade1_usd', 'Grade 1'],
+      <String>['grade2_usd', 'Grade 2'],
+      <String>['grade3_usd', 'Grade 3'],
+      <String>['grade4_usd', 'Grade 4'],
+      <String>['grade5_usd', 'Grade 5'],
+      <String>['grade6_usd', 'Grade 6'],
+      <String>['psa7_usd', 'PSA 7'],
+      <String>['psa8_usd', 'PSA 8'],
+      <String>['psa9_usd', 'PSA 9'],
+      <String>['cgc95_usd', 'CGC 9.5'],
+      <String>['bgs95_usd', 'BGS 9.5'],
+      <String>['psa10_usd', 'PSA 10'],
+      <String>['bgs10_usd', 'BGS 10'],
+      <String>['bgs10black_usd', 'BGS 10 Black'],
+      <String>['cgc10_usd', 'CGC 10'],
+      <String>['cgc10pristine_usd', 'CGC 10 Pristine'],
+      <String>['sgc10_usd', 'SGC 10'],
+      <String>['tag10_usd', 'TAG 10'],
+      <String>['ace10_usd', 'ACE 10'],
+    ];
+    final grades = <Map<String, dynamic>>[];
+    for (final field in fields) {
+      final match = RegExp(
+        '"${field[0]}"\\s*:\\s*(null|-?[0-9]+(?:\\.[0-9]+)?)',
+      ).firstMatch(text);
+      if (match == null) continue;
+      final cents = double.tryParse(match.group(1) ?? '');
+      if (cents == null || cents <= 0) continue;
+      grades.add(<String, dynamic>{
+        'label': field[1],
+        'price': cents / 100.0,
+      });
+    }
+    if (grades.isEmpty) return null;
+    final price = grades.firstWhere(
+      (grade) => grade['label'] == 'Ungraded',
+      orElse: () => grades.first,
+    )['price'] as double;
+    return <String, dynamic>{
+      'url': url,
+      'gradePrices': grades,
+      'price': price,
+      'priceHistory': <Map<String, dynamic>>[],
+      'source': 'pricecharting',
+      'updated': DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
+  Future<Map<String, dynamic>?> _fetchBankTcg(List<String> productUrls) async {
+    for (final productUrl in productUrls) {
+      final parsedUrl = Uri.tryParse(productUrl);
+      if (parsedUrl == null) continue;
+      final segments = parsedUrl.pathSegments
+          .where((segment) => segment.isNotEmpty)
+          .toList();
+      if (segments.length < 3 || segments[0] != 'game') continue;
+      final consoleSlug = segments[segments.length - 2];
+      final cardSlug = segments.last;
+      final pageUrl = '$_bankTcgBase$consoleSlug/$cardSlug';
+      final html = await _getText(pageUrl);
+      if (html == null) continue;
+      final parsed = parseBankTcgHtml(html, url: productUrl);
+      if (parsed != null) return parsed;
+    }
+    return null;
+  }
+
+  /// BankTCG exposes the PriceCharting product under the same console/card
+  /// slugs and publishes ungraded/PSA prices as schema.org Product offers.
+  static Map<String, dynamic>? parseBankTcgHtml(
+    String html, {
+    String? url,
+  }) {
+    final grades = <Map<String, dynamic>>[];
+    final scripts = RegExp(
+      r'<script[^>]*type="application/ld\+json"[^>]*>([\s\S]*?)</script>',
+    ).allMatches(html);
+    for (final script in scripts) {
+      try {
+        final decoded = jsonDecode(script.group(1) ?? '');
+        final items = decoded is List ? decoded : <dynamic>[decoded];
+        for (final item in items) {
+          if (item is! Map || item['@type'] != 'Product') continue;
+          final offersRaw = item['offers'];
+          final offers = <dynamic>[];
+          if (offersRaw is Map) {
+            final nested = offersRaw['offers'];
+            if (nested is List) {
+              offers.addAll(nested);
+            } else {
+              offers.add(offersRaw);
+            }
+          } else if (offersRaw is List) {
+            offers.addAll(offersRaw);
+          }
+          for (final offer in offers) {
+            if (offer is! Map) continue;
+            final rawName = (offer['name'] ?? '').toString().trim();
+            if (rawName.isEmpty) continue;
+            final price = double.tryParse(
+              (offer['price'] ?? '').toString().replaceAll(',', ''),
+            );
+            if (price == null || price <= 0) continue;
+            final lower = rawName.toLowerCase();
+            final label = lower.contains('raw') || lower.contains('ungraded')
+                ? 'Ungraded'
+                : rawName
+                    .replaceAll(RegExp(r'\s+Graded$', caseSensitive: false), '')
+                    .trim();
+            if (label.isEmpty || grades.any((grade) => grade['label'] == label)) {
+              continue;
+            }
+            grades.add(<String, dynamic>{'label': label, 'price': price});
+          }
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+    if (grades.isEmpty) return null;
+    final price = grades.firstWhere(
+      (grade) => grade['label'] == 'Ungraded',
+      orElse: () => grades.first,
+    )['price'] as double;
+    return <String, dynamic>{
+      'url': url,
+      'gradePrices': grades,
+      'price': price,
+      'priceHistory': <Map<String, dynamic>>[],
+      'source': 'pricecharting',
+      'updated': DateTime.now().toUtc().toIso8601String(),
+    };
   }
 
   Future<String?> _read(String targetUrl) async {

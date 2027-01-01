@@ -198,5 +198,68 @@ All prices are the current market price.
       'https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-39',
     );
   });
+
+  test('parses PokePrices mirrored grade ladder in cents', () {
+    const html = r'''
+<script>self.__next_f.push([1,"{\"card_url_slug\":\"drednaw-cracked-ice-39\",\"raw_usd\":144,\"psa7_usd\":2000,\"psa9_usd\":2005,\"psa10_usd\":23750,\"cgc95_usd\":2200,\"bgs10_usd\":30900,\"tag10_usd\":null}"])</script>
+''';
+    final parsed = PriceChartingService.parsePokePricesHtml(
+      html,
+      slug: 'drednaw-cracked-ice-39',
+    );
+    expect(parsed, isNotNull);
+    expect(parsed!['price'], 1.44);
+    final grades = parsed['gradePrices'] as List<Map<String, dynamic>>;
+    expect(grades.first['label'], 'Ungraded');
+    expect(grades.first['price'], 1.44);
+    expect(grades.map((grade) => grade['label']), containsAll(<String>[
+      'PSA 9',
+      'PSA 10',
+      'CGC 9.5',
+      'BGS 10',
+    ]));
+    expect(
+      grades.firstWhere((grade) => grade['label'] == 'PSA 10')['price'],
+      237.5,
+    );
+    expect(
+      PriceChartingService.parsePokePricesHtml(
+        html,
+        slug: 'some-other-card-1',
+      ),
+      isNull,
+    );
+  });
+
+  test('maps TCGdex set names to PokePrices set slugs', () {
+    expect(
+      PriceChartingService.pokePricesSetCandidates('151'),
+      <String>['Scarlet & Violet 151'],
+    );
+    expect(
+      PriceChartingService.pokePricesSetCandidates('Pokémon GO'),
+      <String>['Go'],
+    );
+    expect(
+      PriceChartingService.pokePricesSetCandidates('Vivid Voltage'),
+      <String>['Vivid Voltage'],
+    );
+  });
+
+  test('parses BankTCG fallback offers', () {
+    const html = '''
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Drednaw [Cracked Ice] #39","offers":{"@type":"AggregateOffer","offers":[{"@type":"Offer","price":"2.23","name":"Raw / Ungraded"},{"@type":"Offer","price":"20.05","name":"PSA 9 Graded"},{"@type":"Offer","price":"237.50","name":"PSA 10 Graded"}]}}</script>
+''';
+    final parsed = PriceChartingService.parseBankTcgHtml(html);
+    expect(parsed, isNotNull);
+    expect(parsed!['price'], 2.23);
+    final grades = parsed['gradePrices'] as List<Map<String, dynamic>>;
+    expect(grades.map((grade) => grade['label']), <String>[
+      'Ungraded',
+      'PSA 9',
+      'PSA 10',
+    ]);
+    expect(grades.last['price'], 237.5);
+  });
 }
 
