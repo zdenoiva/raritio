@@ -494,23 +494,37 @@ class MainActivity : FlutterActivity() {
 }
 
 /**
- * Gapless theme music player backed by AudioTrack in MODE_STATIC.
+ * Gapless theme music player backed by a streaming AudioTrack.
  *
  * AudioTrack never requests audio focus by itself, so Raritio mixes with a
- * podcast or another music app instead of pausing it. The decoded loop is
- * repeated with setLoopPoints(), which is sample-exact and has no gap.
+ * podcast or another music app instead of pausing it. The decoded PCM is
+ * written continuously and wraps back to sample 0 in the writer thread, so
+ * the loop has no gap.
  */
 private class NativeMusicEngine(
     private val assets: AssetManager,
     private val onFailure: () -> Unit,
 ) {
     private val executor = Executors.newSingleThreadExecutor()
+    private val lock = Object()
+    @Volatile
+    private var running = true
     private var enabled = true
     private var paused = false
     private var volume = 0.2f
     private var track: AudioTrack? = null
     private var trackTheme = ""
+    private var pcm: ByteArray? = null
+    private var pcmPos = 0
+    private var frameBytes = 4
+    private var generation = 0
     private var failureReported = false
+
+    private val writerThread = Thread { writerLoop() }
+
+    init {
+        writerThread.start()
+    }
 
     private fun reportFailure() {
         if (failureReported) return
@@ -526,9 +540,12 @@ private class NativeMusicEngine(
             this.enabled = enabled
             this.volume = volume.coerceIn(0f, 1f)
             val wantedTheme = normalizeTheme(theme)
-            if (wantedTheme != trackTheme) {
-                releaseTrack()
-                if (this.enabled) loadTrack(wantedTheme)
+            synchronized(lock) {
+                if (wantedTheme != trackTheme) {
+                    releaseTrackLocked()
+                    lock.notifyAll()
+                    if (this.enabled) loadTrack(wantedTheme)
+                }
             }
             syncPlayback()
         }
@@ -542,11 +559,16 @@ private class NativeMusicEngine(
     }
 
     fun release() {
+        running = false
+        synchronized(lock) {
+            releaseTrackLocked()
+            lock.notifyAll()
+        }
+        writerThread.interrupt()
         try {
-            executor.execute { releaseTrack() }
+            executor.shutdownNow()
         } catch (_: Exception) {
         }
-        executor.shutdown()
     }
 
     private fun normalizeTheme(theme: String): String {
@@ -558,27 +580,33 @@ private class NativeMusicEngine(
     }
 
     private fun syncPlayback() {
-        val audioTrack = track ?: return
-        try {
-            audioTrack.setVolume(volume)
-        } catch (_: Exception) {
-        }
-        try {
-            if (enabled && !paused) {
-                if (audioTrack.playState != AudioTrack.PLAYSTATE_PLAYING) {
-                    audioTrack.play()
-                }
-            } else if (audioTrack.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                audioTrack.pause()
+        synchronized(lock) {
+            val audioTrack = track ?: return
+            try {
+                audioTrack.setVolume(volume)
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
+            try {
+                if (enabled && !paused) {
+                    if (audioTrack.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                        audioTrack.play()
+                    }
+                } else if (audioTrack.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    audioTrack.pause()
+                }
+            } catch (_: Exception) {
+            }
+            lock.notifyAll()
         }
     }
 
-    private fun releaseTrack() {
+    private fun releaseTrackLocked() {
         val audioTrack = track
         track = null
+        pcm = null
+        pcmPos = 0
         trackTheme = ""
+        generation++
         if (audioTrack != null) {
             try {
                 audioTrack.pause()
@@ -596,72 +624,138 @@ private class NativeMusicEngine(
     }
 
     private fun loadTrack(theme: String) {
+        val decoded: DecodedPcm
         try {
-            val decoded = decodeOgg("flutter_assets/assets/web_assets/audio/$theme.ogg")
-            val bytes = decoded.bytes
-            val frameBytes = 2 * decoded.channels
-            val frames = bytes.size / frameBytes
-            if (frames <= 0) {
-                reportFailure()
-                return
+            decoded = decodeOgg("flutter_assets/assets/web_assets/audio/$theme.ogg")
+        } catch (e: Exception) {
+            Log.w("RaritioMusic", "Unable to decode theme $theme", e)
+            reportFailure()
+            return
+        }
+        val bytes = decoded.bytes
+        val bytesPerFrame = 2 * decoded.channels
+        if (decoded.channels !in 1..2 || bytes.size < bytesPerFrame) {
+            reportFailure()
+            return
+        }
+        val channelMask = if (decoded.channels == 1) {
+            AudioFormat.CHANNEL_OUT_MONO
+        } else {
+            AudioFormat.CHANNEL_OUT_STEREO
+        }
+        val format = AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setSampleRate(decoded.sampleRate)
+            .setChannelMask(channelMask)
+            .build()
+        // USAGE_MEDIA without requesting audio focus: AudioTrack mixes with
+        // podcasts and other music apps instead of pausing them.
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        val minBuffer = AudioTrack.getMinBufferSize(
+            decoded.sampleRate,
+            channelMask,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        val bufferBytes = maxOf(if (minBuffer > 0) minBuffer * 2 else 0, 64 * 1024)
+        val audioTrack = try {
+            AudioTrack.Builder()
+                .setAudioAttributes(attrs)
+                .setAudioFormat(format)
+                .setBufferSizeInBytes(bufferBytes)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+        } catch (e: Exception) {
+            Log.w("RaritioMusic", "AudioTrack create failed for $theme", e)
+            reportFailure()
+            return
+        }
+        if (audioTrack.state != AudioTrack.STATE_INITIALIZED) {
+            Log.w(
+                "RaritioMusic",
+                "AudioTrack init failed for $theme: state=${audioTrack.state}, " +
+                    "rate=${decoded.sampleRate}, ch=${decoded.channels}",
+            )
+            audioTrack.release()
+            reportFailure()
+            return
+        }
+        synchronized(lock) {
+            track = audioTrack
+            pcm = bytes
+            pcmPos = 0
+            frameBytes = bytesPerFrame
+            trackTheme = theme
+            generation++
+            lock.notifyAll()
+        }
+        Log.i(
+            "RaritioMusic",
+            "Loaded $theme: ${bytes.size / bytesPerFrame} frames, " +
+                "${decoded.sampleRate} Hz, ${decoded.channels} ch (streaming)",
+        )
+    }
+
+    private fun writerLoop() {
+        while (running) {
+            var audioTrack: AudioTrack? = null
+            var data: ByteArray? = null
+            var pos = 0
+            var length = 0
+            var gen = 0
+            var waitForState = false
+            synchronized(lock) {
+                val currentTrack = track
+                val currentPcm = pcm
+                if (!enabled || paused || currentTrack == null || currentPcm == null ||
+                    currentTrack.playState != AudioTrack.PLAYSTATE_PLAYING
+                ) {
+                    waitForState = true
+                } else {
+                    audioTrack = currentTrack
+                    data = currentPcm
+                    pos = pcmPos
+                    gen = generation
+                    length = minOf(16 * 1024, currentPcm.size - pos)
+                    if (length <= 0) {
+                        pos = 0
+                        length = minOf(16 * 1024, currentPcm.size)
+                    }
+                }
             }
-            val channelMask = when (decoded.channels) {
-                1 -> AudioFormat.CHANNEL_OUT_MONO
-                2 -> AudioFormat.CHANNEL_OUT_STEREO
-                else -> {
-                    reportFailure()
+            if (waitForState) {
+                synchronized(lock) {
+                    try {
+                        lock.wait(40)
+                    } catch (_: InterruptedException) {
+                        return
+                    }
+                }
+                continue
+            }
+            val outputTrack = audioTrack ?: continue
+            val buffer = data ?: continue
+            val written = try {
+                outputTrack.write(buffer, pos, length, AudioTrack.WRITE_NON_BLOCKING)
+            } catch (_: Exception) {
+                0
+            }
+            if (written > 0) {
+                synchronized(lock) {
+                    if (generation == gen && pcm === buffer) {
+                        val next = pos + written
+                        pcmPos = if (next >= buffer.size) 0 else next
+                    }
+                }
+            } else {
+                try {
+                    Thread.sleep(5)
+                } catch (_: InterruptedException) {
                     return
                 }
             }
-            val format = AudioFormat.Builder()
-                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(decoded.sampleRate)
-                .setChannelMask(channelMask)
-                .build()
-            val attrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build()
-            val audioTrack = AudioTrack.Builder()
-                .setAudioAttributes(attrs)
-                .setAudioFormat(format)
-                .setBufferSizeInBytes(bytes.size)
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .build()
-            if (audioTrack.state != AudioTrack.STATE_INITIALIZED) {
-                Log.w(
-                    "RaritioMusic",
-                    "AudioTrack init failed for $theme: state=${audioTrack.state}, " +
-                        "bytes=${bytes.size}, rate=${decoded.sampleRate}, ch=${decoded.channels}",
-                )
-                audioTrack.release()
-                reportFailure()
-                return
-            }
-            val written = audioTrack.write(bytes, 0, bytes.size)
-            if (written <= 0) {
-                Log.w("RaritioMusic", "AudioTrack write failed for $theme: $written")
-                audioTrack.release()
-                reportFailure()
-                return
-            }
-            if (audioTrack.setLoopPoints(0, frames, -1) != AudioTrack.SUCCESS) {
-                Log.w("RaritioMusic", "AudioTrack setLoopPoints failed for $theme")
-                audioTrack.release()
-                reportFailure()
-                return
-            }
-            track = audioTrack
-            trackTheme = theme
-            Log.i(
-                "RaritioMusic",
-                "Loaded $theme: $frames frames, ${decoded.sampleRate} Hz, ${decoded.channels} ch",
-            )
-        } catch (e: Exception) {
-            track = null
-            trackTheme = ""
-            Log.w("RaritioMusic", "Unable to load theme $theme", e)
-            reportFailure()
         }
     }
 

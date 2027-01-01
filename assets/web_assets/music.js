@@ -73,14 +73,19 @@
     } catch (_) {}
   }
 
-  function setNativeBackend() {
-    if (nativeArmed) return;
+  function prepareNativeBackend() {
     nativeBackend = true;
-    nativeArmed = true;
+    nativeArmed = false;
     loadToken++;
     stopWebSource(0);
     stopHtmlAudio(0);
     if (ctx) pauseWebAudio();
+  }
+
+  function setNativeBackend() {
+    if (nativeArmed) return;
+    prepareNativeBackend();
+    nativeArmed = true;
     // Flutter calls this right after hydrateState(), so the saved theme and
     // volume are already in config here; the pre-hydration default never plays.
     sendNativeConfigure();
@@ -497,6 +502,7 @@
     configure: configure,
     setPaused: setPaused,
     setBase: setBase,
+    prepareNativeBackend: prepareNativeBackend,
     setNativeBackend: setNativeBackend,
     nativeFailed: nativeFailed,
     getState: function () {

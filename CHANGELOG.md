@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.6] - 2027-01-01
+
+- 🎧 Podcast popri aplikácii Raritio už neprestane hrať – hudba sa prehráva cez prúdový natívny AudioTrack bez žiadosti o audio fokus a WebView už pred štartom nespustí vlastné audio.
+- 🎚️ Popis nastavení už nie je klikateľný – režim výkonu a jazyk sa dajú otvoriť iba tlačidlom, kliknutie na popis nič nerobí.
+- 🧹 Popis zvukov bez vety o zvončeku – z nastavenia zmizla veta o stlmení zvončeka; zvonček naďalej rešpektuje vypnuté zvuky.
+
 ## [1.2.5] - 2027-01-01
 
 - 🎚️ Režim výkonu bez nechceného výberu – kliknutím na popis sa už neotvára systémový výber, nastavenie sa otvára iba tlačidlom.

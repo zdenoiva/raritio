@@ -2451,6 +2451,9 @@ function applySettings() {
 }
 
 function syncAppMusic() {
+    // Never start WebView audio from the pre-hydration default state: Flutter
+    // arms the native gapless engine after hydrateState() with the real theme.
+    if (!stateHydrated) return;
     const settings = state.settings || DEFAULT_SETTINGS;
     if (!window.RaritioMusic) return;
     window.RaritioMusic.configure({

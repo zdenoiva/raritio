@@ -579,11 +579,6 @@
   "de": "Musik und Töne",
   "cs": "Hudba a zvuky"
  },
- "Jemné zvuky pri skenovaní kariet a zvonček pri novej správe – iné pre Pokémon a MTG, so špeciálnym zvukom pri drahých kartách. Vypnutím stlmíš aj zvonček upozornení.": {
-  "en": "Soft sounds when scanning cards and a chime for new messages – different for Pokémon and MTG, with a special sound for expensive cards. Turning sounds off also mutes the notification chime.",
-  "de": "Leise Töne beim Scannen von Karten und ein Glockenton bei neuen Nachrichten – anders für Pokémon und MTG, mit einem besonderen Ton bei teuren Karten. Beim Ausschalten wird auch der Benachrichtigungston stummgeschaltet.",
-  "cs": "Jemné zvuky při skenování karet a zvonek při nové zprávě – jiné pro Pokémon a MTG, se speciálním zvukem u drahých karet. Vypnutím ztlumíš i zvonek upozornění."
- },
  "🎚️ Režim výkonu bez nechceného výberu – kliknutím na popis sa už neotvára systémový výber, nastavenie sa otvára iba tlačidlom.": {
   "en": "🎚️ Performance mode without accidental pickers – tapping the description no longer opens the system picker; the setting opens only via its button.",
   "de": "🎚️ Leistungsmodus ohne versehentliche Auswahl – Tippen auf die Beschreibung öffnet nicht mehr die Systemauswahl; die Einstellung öffnet sich nur über die Schaltfläche.",
@@ -613,5 +608,25 @@
   "en": "🖼️ Cards load during the splash screen – the opening screen now waits for the visible card images, so no empty tiles appear after launch.",
   "de": "🖼️ Karten laden bereits während des Splash-Screens – der Startbildschirm wartet jetzt auf die sichtbaren Kartenbilder, sodass nach dem Start keine leeren Kacheln mehr erscheinen.",
   "cs": "🖼️ Karty se načítají už během splash screenu – úvodní obrazovka nyní počká na viditelné obrázky karet, takže se po startu už neobjevují prázdná místa."
+ },
+ "Jemné zvuky pri skenovaní kariet a zvonček pri novej správe – iné pre Pokémon a MTG, so špeciálnym zvukom pri drahých kartách.": {
+  "en": "Soft sounds when scanning cards and a chime for new messages – different for Pokémon and MTG, with a special sound for expensive cards.",
+  "de": "Leise Töne beim Scannen von Karten und ein Glockenton bei neuen Nachrichten – anders für Pokémon und MTG, mit einem besonderen Ton bei teuren Karten.",
+  "cs": "Jemné zvuky při skenování karet a zvonek při nové zprávě – jiné pro Pokémon a MTG, se speciálním zvukem u drahých karet."
+ },
+ "🎧 Podcast popri aplikácii Raritio už neprestane hrať – hudba sa prehráva cez prúdový natívny AudioTrack bez žiadosti o audio fokus a WebView už pred štartom nespustí vlastné audio.": {
+  "en": "🎧 Podcasts keep playing alongside Raritio – music now plays through a streaming native AudioTrack without requesting audio focus, and the WebView no longer starts its own audio before launch.",
+  "de": "🎧 Podcasts laufen neben Raritio weiter – die Musik läuft jetzt über einen nativen Streaming-AudioTrack ohne Audiofokus-Anfrage, und die WebView startet vor dem App-Start kein eigenes Audio mehr.",
+  "cs": "🎧 Podcasty vedle Raritia už nepřestanou hrát – hudba se přehrává přes streamový nativní AudioTrack bez žádosti o audio fokus a WebView už před startem nespustí vlastní audio."
+ },
+ "🎚️ Popis nastavení už nie je klikateľný – režim výkonu a jazyk sa dajú otvoriť iba tlačidlom, kliknutie na popis nič nerobí.": {
+  "en": "🎚️ Setting descriptions are no longer clickable – performance mode and language open only via their button; tapping the description does nothing.",
+  "de": "🎚️ Beschreibungen in den Einstellungen sind nicht mehr anklickbar – Leistungsmodus und Sprache öffnen sich nur über die Schaltfläche; Tippen auf die Beschreibung bewirkt nichts.",
+  "cs": "🎚️ Popisy nastavení už nejsou klikatelné – režim výkonu a jazyk se otevírají jen tlačítkem, klepnutí na popis nic nedělá."
+ },
+ "🧹 Popis zvukov bez vety o zvončeku – z nastavenia zmizla veta o stlmení zvončeka; zvonček naďalej rešpektuje vypnuté zvuky.": {
+  "en": "🧹 Cleaner sound settings description – the sentence about muting the chime was removed; the chime still respects disabled app sounds.",
+  "de": "🧹 Aufgeräumte Beschreibung der Toneinstellungen – der Satz zum Stummschalten des Glockentons wurde entfernt; der Glockenton respektiert weiterhin deaktivierte App-Töne.",
+  "cs": "🧹 Čistší popis zvukového nastavení – věta o ztlumení zvonku byla odstraněna; zvonek nadále respektuje vypnuté zvuky aplikace."
  }
 }

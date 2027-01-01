@@ -271,16 +271,20 @@ test('app and website are localized into English, German and Czech', () => {
     const nextSectionAt = html.indexOf('<div class="settings-section-title">', musicTitleAt + 10);
     const musicSectionHtml = musicTitleAt >= 0 && nextSectionAt > musicTitleAt ? html.slice(musicTitleAt, nextSectionAt) : '';
     assert.ok(musicSectionHtml.includes('data-setting="musicEnabled"') && musicSectionHtml.includes('data-setting="appSounds"'), 'app sounds toggle must live under Music and sounds');
-    assert.ok(html.includes('Vypnutím stlmíš aj zvonček upozornení.'), 'app sounds description must mention the notification chime');
+    assert.ok(html.includes('zvonček pri novej správe') && !html.includes('Vypnutím stlmíš aj zvonček upozornení.'), 'app sounds description must mention the chime without the removed mute sentence');
     assert.ok(js.includes("state.settings.appSounds !== false") && main.includes('if (!_appSounds) return;'), 'notification chime must respect the app sounds toggle');
     // Performance mode description must not be a label that opens the native picker.
-    assert.ok(/<div class="settings-section-title">Výkon<\/div>\s*<div class="setting-row" style="display:block;">[\s\S]*?<select id="performance-mode-select"/.test(html), 'performance select must not be wrapped in a label');
+    assert.ok(/<div class="settings-section-title">Výkon<\/div>\s*<div class="setting-row setting-row-select" style="display:block;">[\s\S]*?<select id="performance-mode-select"/.test(html), 'performance select must not be wrapped in a label');
+    assert.ok(html.includes('.setting-row.setting-row-select .setting-copy {') && html.includes('pointer-events: none;'), 'select row descriptions must not be clickable');
+    assert.ok(/<div class="setting-row setting-row-select" style="display:block;">\s*<select id="language-select"/.test(html), 'language row description must not be clickable');
     assert.ok(!/<label class="setting-row"[^>]*>\s*<span class="setting-copy">\s*<strong>Režim výkonu<\/strong>/.test(html), 'performance row label must not open the native picker');
     // Native Android music engine: gapless AudioTrack loop without audio focus takeover.
-    assert.ok(music.includes('setNativeBackend') && music.includes('musicConfigure:'), 'native music bridge missing in music.js');
-    assert.ok(main.includes('setNativeBackend') && main.includes('configureMusic') && main.includes('setMusicPaused'), 'native music bridge missing in main.dart');
+    assert.ok(music.includes('setNativeBackend') && music.includes('prepareNativeBackend') && music.includes('musicConfigure:'), 'native music bridge missing in music.js');
+    assert.ok(main.includes('prepareNativeBackend') && main.includes('setNativeBackend') && main.includes('configureMusic') && main.includes('setMusicPaused'), 'native music bridge missing in main.dart');
+    assert.ok(js.includes('if (!stateHydrated) return;') && js.includes('pre-hydration default state'), 'WebView must stay silent before hydrateState');
     const mainActivity = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main', 'kotlin', 'sk', 'zdenoiva', 'raritio', 'MainActivity.kt'), 'utf8');
-    assert.ok(mainActivity.includes('configureMusic') && mainActivity.includes('setLoopPoints') && mainActivity.includes('MODE_STATIC'), 'native gapless AudioTrack engine missing');
+    assert.ok(mainActivity.includes('configureMusic') && mainActivity.includes('MODE_STREAM') && mainActivity.includes('writerLoop'), 'native streaming AudioTrack engine missing');
+    assert.ok(!mainActivity.includes('setLoopPoints'), 'static AudioTrack loop should be replaced by streaming');
     assert.ok(!mainActivity.includes('requestAudioFocus'), 'app music must not request audio focus');
     assert.ok(main.includes('nativeMusicFailed') && music.includes('function nativeFailed()') && mainActivity.includes('reportFailure()'), 'native music failure fallback missing');
     // Splash must wait for already-started (in-flight) card images.
@@ -292,7 +296,7 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(html.includes('<div class="settings-section-title">Jazyk aplikácie</div>'), 'language section title missing');
     assert.ok(!html.includes('<strong>Jazyk aplikácie</strong>'), 'old language row label must be removed');
     assert.ok(!html.includes('Pri prvom spustení sa vyberie podľa jazyka telefónu.'), 'old language description must be removed');
-    assert.ok(/<div class="setting-row"[^>]*>\s*<select id="language-select"/.test(html), 'language select must not be wrapped in a label');
+    assert.ok(/<div class="setting-row[^"]*"[^>]*>\s*<select id="language-select"/.test(html), 'language select must not be wrapped in a label');
     assert.ok(html.includes('<div class="settings-section-title">Hudba a zvuky</div>'), 'music section title must be Hudba a zvuky');
     assert.ok(!html.includes('<div class="settings-section-title">Hudba</div>'), 'old Hudba section title left behind');
     assert.ok(js.includes('runtimeFormat('), 'performance info must use the localized formatter');

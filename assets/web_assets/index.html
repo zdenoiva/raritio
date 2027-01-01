@@ -3286,6 +3286,17 @@
             cursor: pointer;
         }
 
+        .setting-row.setting-row-select {
+            cursor: default;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .setting-row.setting-row-select .setting-copy {
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
         .setting-copy {
             flex: 1;
             min-width: 0;
@@ -7123,7 +7134,7 @@
 
             <div class="settings-section">
                 <div class="settings-section-title">Jazyk aplikácie</div>
-                <div class="setting-row" style="display:block;">
+                <div class="setting-row setting-row-select" style="display:block;">
                     <select id="language-select" class="text-input" onchange="setAppLanguage(this.value)">
                         <option value="sk">Slovenčina</option>
                         <option value="en">English</option>
@@ -7232,7 +7243,7 @@
                 <label class="setting-row">
                     <span class="setting-copy">
                         <strong>Zvuky aplikácie</strong>
-                        <small>Jemné zvuky pri skenovaní kariet a zvonček pri novej správe – iné pre Pokémon a MTG, so špeciálnym zvukom pri drahých kartách. Vypnutím stlmíš aj zvonček upozornení.</small>
+                        <small>Jemné zvuky pri skenovaní kariet a zvonček pri novej správe – iné pre Pokémon a MTG, so špeciálnym zvukom pri drahých kartách.</small>
                     </span>
                     <input type="checkbox" class="setting-switch" data-setting="appSounds" onchange="toggleSetting('appSounds', this.checked)">
                     <span class="switch-track" aria-hidden="true"></span>
@@ -7293,7 +7304,7 @@
 
             <div class="settings-section">
                 <div class="settings-section-title">Výkon</div>
-                <div class="setting-row" style="display:block;">
+                <div class="setting-row setting-row-select" style="display:block;">
                     <span class="setting-copy">
                         <strong>Režim výkonu</strong>
                         <small>Vyber si výkonnostný profil. Zmena platí hneď a zostane aj po ďalšom spustení.</small>
@@ -7380,7 +7391,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.2.5</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.2.6</span></p>
         </div>
     </div>
 

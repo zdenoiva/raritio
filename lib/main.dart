@@ -654,6 +654,12 @@ class _RaritioTCGState extends State<RaritioTCG>
           debugPrint('Photo migration error: $e');
         }
       }
+      // Keep the WebView completely silent before the native engine is armed.
+      try {
+        await _controller.runJavaScript(
+          'window.RaritioMusic && RaritioMusic.prepareNativeBackend && RaritioMusic.prepareNativeBackend()',
+        );
+      } catch (_) {}
       await _controller.runJavaScript(
         'hydrateState(${jsonEncode(state)}, false, $firstRun)',
       );
