@@ -1,11 +1,13 @@
 {
-  "version": "1.2.8",
-  "versionCode": 1208,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.8/raritio-1.2.8.apk",
-  "sha256": "84d2db4df17d9d15b58be1ace7118a90cc8e7a6cdeac4471201b0aeb5ec08b0a",
-  "size": 176537694,
-  "publishedAt": "2027-01-01T12:45:46Z",
+  "version": "1.2.9",
+  "versionCode": 1209,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.9/raritio-1.2.9.apk",
+  "sha256": "1a8dbb141a3c35cbc12618d5354ac595acf2ca5adca6bad5ae72f10d8df6a812",
+  "size": 176543666,
+  "publishedAt": "2027-01-01T17:36:04Z",
   "changelog": [
-    "🔄 Spoľahlivé ceny z PriceChartingu – dáta sa už načítavajú cez dostupné zrkadlá (PokePrices s celou tabuľkou grade a BankTCG ako záloha), takže ceny sa zobrazia aj vtedy, keď je primárna čítačka PriceChartingu zablokovaná; funguje to vrátane špeciálnych prevedení a setov ako 151 či Pokémon GO."
+    "✨ MTG foil efekt – foilové, etched a glossy verzie MTG kariet dostali rovnaký holografický lesk a náklon ako holo Pokémon karty.",
+    "🃏 Prvé otvorenie Deckov na hranie – pri prvom vstupe sa zobrazí vysvetlenie, ako automatické decky fungujú.",
+    "🎵 Hudba a zvuky v úvode – úvodné nastavenie už obsahuje prepínače Zvuky aplikácie a Hudba v pozadí a spomína automatické decky pre Pokémon aj MTG."
   ]
 }
