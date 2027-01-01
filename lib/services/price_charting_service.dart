@@ -22,12 +22,24 @@ class PriceChartingService {
     String game = 'pokemon',
     String? language,
     String? existingUrl,
+    String? variant,
   }) async {
     if (name.trim().isEmpty) return null;
 
     final candidates = <String>[];
+    // Prefer the exact printing (for example Drednaw [Cracked Ice]) over the
+    // base card, then fall back to a saved URL and the plain base product.
+    for (final url in buildVariantUrlCandidates(
+      name: name,
+      set: set,
+      number: number,
+      game: game,
+      variant: variant ?? '',
+    )) {
+      if (!candidates.contains(url)) candidates.add(url);
+    }
     final saved = (existingUrl ?? '').trim();
-    if (saved.isNotEmpty) candidates.add(saved);
+    if (saved.isNotEmpty && !candidates.contains(saved)) candidates.add(saved);
 
     final direct = buildUrl(name: name, set: set, number: number, game: game);
     if (direct != null && !candidates.contains(direct)) candidates.add(direct);
@@ -39,12 +51,15 @@ class PriceChartingService {
       if (parsed != null) return parsed;
     }
 
-    // Fallback: search PriceCharting by name and collector number. This also
-    // handles set names that use a different slug on the site.
-    final query = [name, number, set]
-        .where((part) => part.trim().isNotEmpty)
-        .join(' ')
-        .trim();
+    // Fallback: search PriceCharting by name, variant and collector number.
+    // This also handles set names that use a different slug on the site.
+    final variantQuery = (variant ?? '').trim();
+    final query = [
+      name,
+      if (variantQuery.isNotEmpty) variantQuery,
+      number,
+      set,
+    ].where((part) => part.trim().isNotEmpty).join(' ').trim();
     if (query.isEmpty) return null;
 
     final searchUrl =
@@ -57,6 +72,7 @@ class PriceChartingService {
       name: name,
       number: number,
       set: set,
+      variant: variant,
     );
     if (productUrl == null || candidates.contains(productUrl)) return null;
 
@@ -89,12 +105,101 @@ class PriceChartingService {
     }
   }
 
+  /// PriceCharting prints special foils as separate products with a bracket
+  /// suffix, for example "Drednaw [Cracked Ice] #39" or
+  /// "Drednaw [Reverse Holo] #39". Generic finishes (Normal/Holo/Foil) use
+  /// the base product instead.
+  static List<String> variantNameCandidates(String variant) {
+    final raw = variant.trim();
+    if (raw.isEmpty) return const <String>[];
+    final result = <String>[];
+    void add(String value) {
+      final cleaned = value.trim();
+      if (cleaned.isEmpty) return;
+      final lower = cleaned.toLowerCase();
+      if (lower == 'normal' ||
+          lower == 'non-holo' ||
+          lower == 'non holo' ||
+          lower == 'nonfoil' ||
+          lower == 'non-foil' ||
+          lower == 'foil' ||
+          lower == 'holo') {
+        return;
+      }
+      if (!result.any((existing) => existing.toLowerCase() == lower)) {
+        result.add(cleaned);
+      }
+    }
+
+    final dashParts = raw.split(RegExp(r'\s+[-–—]\s+'));
+    if (dashParts.length > 1) add(dashParts.last);
+    add(raw.replaceAll(RegExp(r'\s*\([^)]*\)'), ''));
+    return result;
+  }
+
+  static List<String> buildVariantUrlCandidates({
+    required String name,
+    required String set,
+    required String number,
+    String game = 'pokemon',
+    String variant = '',
+  }) {
+    final urls = <String>[];
+    for (final variantName in variantNameCandidates(variant)) {
+      final url = _buildUrlForName('$name [$variantName]', set, number, game);
+      if (url != null && !urls.contains(url)) urls.add(url);
+    }
+    return urls;
+  }
+
+  static List<String> buildUrlCandidates({
+    required String name,
+    required String set,
+    required String number,
+    String game = 'pokemon',
+    String variant = '',
+  }) {
+    final urls = <String>[];
+    void add(String? url) {
+      if (url != null && url.isNotEmpty && !urls.contains(url)) urls.add(url);
+    }
+
+    for (final url in buildVariantUrlCandidates(
+      name: name,
+      set: set,
+      number: number,
+      game: game,
+      variant: variant,
+    )) {
+      add(url);
+    }
+    add(_buildUrlForName(name, set, number, game));
+    return urls;
+  }
+
   static String? buildUrl({
     required String name,
     required String set,
     required String number,
     String game = 'pokemon',
+    String variant = '',
   }) {
+    final urls = buildUrlCandidates(
+      name: name,
+      set: set,
+      number: number,
+      game: game,
+      variant: variant,
+    );
+    return urls.isEmpty ? null : urls.first;
+  }
+
+  static String? _buildUrlForName(
+    String name,
+    String set,
+    String number,
+    String game,
+  ) {
     final setSlug = slugify(set);
     final nameSlug = slugify(name);
     final numberSlug = _numberSlug(number);
@@ -110,16 +215,25 @@ class PriceChartingService {
     required String name,
     required String number,
     String? set,
+    String? variant,
   }) {
     final wantedName = _normalizeText(name);
     final wantedNumber = _normalizeNumber(number);
     final setSlug = slugify(set ?? '');
+    final variantSlugs = variantNameCandidates(variant ?? '')
+        .map(slugify)
+        .where((slug) => slug.isNotEmpty)
+        .toList();
 
+    // Product titles for special foils contain nested brackets, e.g.
+    // "[Drednaw [Cracked Ice] #39](https://.../drednaw-cracked-ice-39)".
     final links = RegExp(
-      r'\[([^\]]+)\]\((https://www\.pricecharting\.com/game/[^)\s]+)',
+      r'\[((?:[^\[\]]|\[[^\]]*\])+)\]\((https://www\.pricecharting\.com/game/[^)\s]+)',
     ).allMatches(markdown);
 
     String? nameAndNumberMatch;
+    String? variantMatch;
+    String? setMatch;
     for (final link in links) {
       final title = _normalizeText(link.group(1) ?? '');
       final url = link.group(2) ?? '';
@@ -133,12 +247,18 @@ class PriceChartingService {
       final numberMatches = wantedNumber.isEmpty || title.contains(wantedNumber);
       if (!nameMatches || !numberMatches) continue;
 
-      if (setSlug.isNotEmpty && url.contains(setSlug)) return url;
+      final inSet = setSlug.isNotEmpty && url.contains(setSlug);
+      final titleSlug = slugify(title);
+      final variantMatches = variantSlugs.isEmpty ||
+          variantSlugs.any((slug) => url.contains(slug) || titleSlug.contains(slug));
+      if (inSet && variantMatches) return url;
+      if (inSet) setMatch ??= url;
+      if (variantMatches && variantSlugs.isNotEmpty) variantMatch ??= url;
       nameAndNumberMatch ??= url;
     }
-    // Never return an unrelated first hit: a wrong card would silently attach
-    // the wrong market price. Direct URLs are still tried before this fallback.
-    return nameAndNumberMatch;
+    // Prefer the exact printing; then a product in the right set; then a
+    // variant match from another set slug; never a random unrelated first hit.
+    return setMatch ?? variantMatch ?? nameAndNumberMatch;
   }
 
   static Map<String, dynamic>? parsePage(String markdown, {String? url}) {

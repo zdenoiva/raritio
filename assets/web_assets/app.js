@@ -1938,6 +1938,9 @@ function normalizeCard(card) {
         priceChartingUrl: safeExternalUrl(card.priceChartingUrl),
         priceChartingUpdated: String(card.priceChartingUpdated || ''),
         priceChartingFull: card.priceChartingFull === true,
+        priceChartingError: card.priceChartingError === true,
+        priceChartingErrorAt: Number(card.priceChartingErrorAt) || 0,
+        priceChartingVariant: String(card.priceChartingVariant || ''),
         gradePrices: Array.isArray(card.gradePrices)
             ? card.gradePrices
                 .filter(grade => grade && grade.label && Number.isFinite(Number(grade.price)))
@@ -6961,15 +6964,34 @@ function handleGradingTokenSaved(ok, message) {
     }
 }
 
+const PRICE_CHARTING_RETRY_MS = 10 * 60 * 1000;
+
+/** PriceCharting lists special foils as a separate product, e.g. "Drednaw [Cracked Ice]". */
+function priceChartingVariantForCard(card) {
+    if (!card) return '';
+    const label = String(card.variantLabel || '').trim();
+    if (label && label.toLowerCase() !== 'normal') return label;
+    const finish = finishLabel(card);
+    return finish && finish.toLowerCase() !== 'normal' ? finish : '';
+}
+
 function requestPriceCharting(card) {
     // MTG cards have no PriceCharting grade table, so don't even search for it.
     // Chinese/Korean dataset cards are not indexed by PriceCharting/TCGdex the
     // same way, so avoid pointless failing requests too.
     if (!card || isMtgCard(card) || card.source === 'ptcg-chs' || card.source === 'ptcg-kr' || !state.settings.priceCharting || !window.flutterBridge) return;
-    // Older saved cards may only contain a subset of the grade table. Fetch
-    // once more so every available grade is shown.
-    if (Array.isArray(card.gradePrices) && card.gradePrices.length > 0 && card.priceChartingFull) return;
-    if (card.priceChartingError) return;
+    const variant = priceChartingVariantForCard(card);
+    // Older saved cards may only contain a subset of the grade table, or were
+    // fetched without the special-foil variant (for example Cracked Ice).
+    if (Array.isArray(card.gradePrices) && card.gradePrices.length > 0 && card.priceChartingFull &&
+        String(card.priceChartingVariant || '') === variant) return;
+    if (card.priceChartingError) {
+        const failedAt = Number(card.priceChartingErrorAt) || 0;
+        // A failed lookup used to block the card forever. Retry automatically
+        // after a short cooldown; old saved errors without a timestamp retry now.
+        if (failedAt && Date.now() - failedAt < PRICE_CHARTING_RETRY_MS) return;
+        card.priceChartingError = false;
+    }
     if (priceChartingRequests.has(card.id)) return;
 
     priceChartingRequests.add(card.id);
@@ -6980,6 +7002,7 @@ function requestPriceCharting(card) {
         number: card.number,
         game: card.game,
         language: normalizeLanguage(card.language),
+        variant,
         priceChartingUrl: card.priceChartingUrl || ''
     }));
 }
@@ -6993,6 +7016,7 @@ function requestPriceChartingForCurrent() {
     }
     if (!card) return;
     card.priceChartingError = false;
+    card.priceChartingErrorAt = 0;
     card.priceChartingFull = false;
     requestPriceCharting(card);
     if (previewCardId) {
@@ -7028,6 +7052,8 @@ function handlePriceCharting(cardId, data, language = null, game = null) {
         card.priceChartingUrl = String(data.url || card.priceChartingUrl || '');
         card.priceChartingUpdated = String(data.updated || new Date().toISOString());
         card.priceChartingError = !isMtg && grades.length === 0 && fallbackPrice <= 0;
+        card.priceChartingErrorAt = 0;
+        if (!isMtg) card.priceChartingVariant = priceChartingVariantForCard(card);
 
 
         const currentPrice = cardEurValue(card);
@@ -7096,12 +7122,14 @@ function handlePriceChartingError(cardId, language = null, game = null) {
     state.binders.forEach(binder => binder.cards.forEach(card => {
         if (matches(card)) {
             card.priceChartingError = true;
+            card.priceChartingErrorAt = Date.now();
             failed = card;
         }
     }));
     state.searchResults.forEach(card => {
         if (matches(card)) {
             card.priceChartingError = true;
+            card.priceChartingErrorAt = Date.now();
             failed = card;
         }
     });
@@ -8451,6 +8479,7 @@ function refreshAllPrices({ silent = false, force = false, repriceHolo = false }
             language: normalizeLanguage(card.language),
             variantId: card.variantId || '',
             finish: primaryFinish(card),
+            variantLabel: priceChartingVariantForCard(card),
             priceChartingUrl: card.priceChartingUrl || ''
         }));
     });

@@ -180,6 +180,16 @@ test('the splash gives cards enough time to load before it reveals the app', () 
     assert.ok(screen.includes("ValueKey('splash-star-light')"), 'light sparkle missing');
 });
 
+test('PriceCharting lookup is variant-aware and retries transient failures', () => {
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    const dart = fs.readFileSync(path.join(root, 'lib', 'main.dart'), 'utf8');
+    const service = fs.readFileSync(path.join(root, 'lib', 'services', 'price_charting_service.dart'), 'utf8');
+    assert.ok(js.includes('function priceChartingVariantForCard(') && js.includes('PRICE_CHARTING_RETRY_MS'), 'variant lookup/retry missing');
+    assert.ok(js.includes('variant,') && js.includes("Number(card.priceChartingErrorAt)") && js.includes("String(card.priceChartingVariant || '') === variant"), 'variant request bookkeeping missing');
+    assert.ok(dart.includes("data['variant']") && service.includes('variantNameCandidates(') && service.includes('buildVariantUrlCandidates('), 'variant-aware PriceCharting service missing');
+    assert.ok(service.includes('drednaw-cracked-ice-39') || service.includes("'$name [$variantName]'"), 'variant product URL not built');
+});
+
 test('card images go through the 500 MB loopback cache and custom photos stay local', () => {
     const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
     const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');

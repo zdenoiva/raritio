@@ -628,5 +628,15 @@
   "en": "🧹 Cleaner sound settings description – the sentence about muting the chime was removed; the chime still respects disabled app sounds.",
   "de": "🧹 Aufgeräumte Beschreibung der Toneinstellungen – der Satz zum Stummschalten des Glockentons wurde entfernt; der Glockenton respektiert weiterhin deaktivierte App-Töne.",
   "cs": "🧹 Čistší popis zvukového nastavení – věta o ztlumení zvonku byla odstraněna; zvonek nadále respektuje vypnuté zvuky aplikace."
+ },
+ "🏷️ Presnejšie ceny špeciálnych prevedení – PriceCharting sa už hľadá podľa konkrétneho prevedenia (napríklad Drednaw [Cracked Ice] 39/185), takže špeciálne fólie dostanú cenu svojho produktu namiesto základnej karty.": {
+  "en": "🏷️ More accurate prices for special foils – PriceCharting is now searched by the exact printing (for example Drednaw [Cracked Ice] 39/185), so special foils get their own product price instead of the base card price.",
+  "de": "🏷️ Genauere Preise für besondere Folien – PriceCharting wird jetzt nach der genauen Druckvariante durchsucht (z. B. Drednaw [Cracked Ice] 39/185), sodass besondere Folien den Preis ihres eigenen Produkts statt den der Basiskarte erhalten.",
+  "cs": "🏷️ Přesnější ceny speciálních fólií – PriceCharting se nyní hledá podle konkrétního provedení (např. Drednaw [Cracked Ice] 39/185), takže speciální fólie dostanou cenu svého produktu místo základní karty."
+ },
+ "🔄 Automatické opakovanie po zlyhaní – nepodarené načítanie ceny z PriceChartingu už kartu nezablokuje natrvalo; aplikácia to po 10 minútach skúsi znova (popri tlačidle Skúsiť znova).": {
+  "en": "🔄 Automatic retry after a failed lookup – a failed PriceCharting price no longer blocks the card forever; the app retries automatically after 10 minutes (in addition to the Try again button).",
+  "de": "🔄 Automatischer neuer Versuch nach einem Fehler – ein fehlgeschlagener PriceCharting-Preis blockiert die Karte nicht mehr dauerhaft; die App versucht es nach 10 Minuten automatisch erneut (zusätzlich zur Schaltfläche Erneut versuchen).",
+  "cs": "🔄 Automatické opakování po selhání – neúspěšné načtení ceny z PriceChartingu už kartu neblokuje natrvalo; aplikace to po 10 minutách zkusí znovu (kromě tlačítka Zkusit znovu)."
  }
 }

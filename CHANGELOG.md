@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.7] - 2027-01-01
+
+- 🏷️ Presnejšie ceny špeciálnych prevedení – PriceCharting sa už hľadá podľa konkrétneho prevedenia (napríklad Drednaw [Cracked Ice] 39/185), takže špeciálne fólie dostanú cenu svojho produktu namiesto základnej karty.
+- 🔄 Automatické opakovanie po zlyhaní – nepodarené načítanie ceny z PriceChartingu už kartu nezablokuje natrvalo; aplikácia to po 10 minútach skúsi znova (popri tlačidle Skúsiť znova).
+
 ## [1.2.6] - 2027-01-01
 
 - 🎧 Podcast popri aplikácii Raritio už neprestane hrať – hudba sa prehráva cez prúdový natívny AudioTrack bez žiadosti o audio fokus a WebView už pred štartom nespustí vlastné audio.

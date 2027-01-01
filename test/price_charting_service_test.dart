@@ -128,5 +128,75 @@ All prices are the current market price.
       'https://www.pricecharting.com/game/pokemon-legendary-collection/gengar-11',
     );
   });
+
+  test('builds special foil PriceCharting URLs for Cracked Ice variants', () {
+    final base = PriceChartingService.buildUrl(
+      name: 'Drednaw',
+      set: 'Vivid Voltage',
+      number: '39/185',
+    );
+    expect(
+      base,
+      'https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-39',
+    );
+
+    final crackedIce = PriceChartingService.buildUrl(
+      name: 'Drednaw',
+      set: 'Vivid Voltage',
+      number: '39/185',
+      variant: 'Cracked Ice',
+    );
+    expect(
+      crackedIce,
+      'https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-cracked-ice-39',
+    );
+
+    final candidates = PriceChartingService.buildUrlCandidates(
+      name: 'Drednaw',
+      set: 'Vivid Voltage',
+      number: '39/185',
+      variant: 'Holo - Cracked Ice',
+    );
+    expect(candidates.first, crackedIce);
+    expect(candidates.last, base);
+  });
+
+  test('search prefers the requested variant product over the base card', () {
+    const search = '''
+| [Drednaw #39](https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-39 "1") |
+| [Drednaw [Cracked Ice] #39](https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-cracked-ice-39 "2") |
+| [Drednaw [Reverse Holo] #39](https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-reverse-holo-39 "3") |
+''';
+
+    expect(
+      PriceChartingService.findProductUrl(
+        search,
+        name: 'Drednaw',
+        number: '39/185',
+        set: 'Vivid Voltage',
+        variant: 'Cracked Ice',
+      ),
+      'https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-cracked-ice-39',
+    );
+    expect(
+      PriceChartingService.findProductUrl(
+        search,
+        name: 'Drednaw',
+        number: '39/185',
+        set: 'Vivid Voltage',
+        variant: 'Reverse Holo',
+      ),
+      'https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-reverse-holo-39',
+    );
+    expect(
+      PriceChartingService.findProductUrl(
+        search,
+        name: 'Drednaw',
+        number: '39/185',
+        set: 'Vivid Voltage',
+      ),
+      'https://www.pricecharting.com/game/pokemon-vivid-voltage/drednaw-39',
+    );
+  });
 }
 

@@ -3511,6 +3511,7 @@ class _RaritioTCGState extends State<RaritioTCG>
       final number = data['number'] as String? ?? '';
       final variantId = data['variantId'] as String? ?? '';
       final finish = data['finish'] as String? ?? '';
+      final variantLabel = data['variantLabel'] as String? ?? '';
       final source = data['source'] as String? ?? 'tcgdex';
       final existingUrl = data['priceChartingUrl'] as String? ?? '';
 
@@ -3609,6 +3610,7 @@ class _RaritioTCGState extends State<RaritioTCG>
           game: game,
           language: language,
           existingUrl: existingUrl,
+          variant: variantLabel,
         );
         if (fallback != null) {
           _controller.runJavaScript(
@@ -3758,6 +3760,7 @@ class _RaritioTCGState extends State<RaritioTCG>
         game: game,
         language: language,
         existingUrl: (data['priceChartingUrl'] as String? ?? '').trim(),
+        variant: (data['variant'] as String? ?? '').trim(),
       );
 
       if (result == null) {

@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md by tool/generate_changelog_js.py.
 window.RARITIO_CHANGELOG = [
   {
+    "version": "1.2.7",
+    "date": "2027-01-01",
+    "changes": [
+      "🏷️ Presnejšie ceny špeciálnych prevedení – PriceCharting sa už hľadá podľa konkrétneho prevedenia (napríklad Drednaw [Cracked Ice] 39/185), takže špeciálne fólie dostanú cenu svojho produktu namiesto základnej karty.",
+      "🔄 Automatické opakovanie po zlyhaní – nepodarené načítanie ceny z PriceChartingu už kartu nezablokuje natrvalo; aplikácia to po 10 minútach skúsi znova (popri tlačidle Skúsiť znova)."
+    ]
+  },
+  {
     "version": "1.2.6",
     "date": "2027-01-01",
     "changes": [
