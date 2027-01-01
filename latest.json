@@ -1,13 +1,12 @@
 {
-  "version": "1.2.6",
-  "versionCode": 1206,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.6/raritio-1.2.6.apk",
-  "sha256": "3da54728ea6b33107e3f606f90611575e558b28219d61151ba652672c5cc3d33",
-  "size": 176467870,
-  "publishedAt": "2027-01-01T10:59:59Z",
+  "version": "1.2.7",
+  "versionCode": 1207,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.7/raritio-1.2.7.apk",
+  "sha256": "193561c8099f47eb285b7fc6cf79d9124177e070f1b3450f0f62d33bb56f0398",
+  "size": 176536170,
+  "publishedAt": "2027-01-01T11:31:53Z",
   "changelog": [
-    "🎧 Podcast popri aplikácii Raritio už neprestane hrať – hudba sa prehráva cez prúdový natívny AudioTrack bez žiadosti o audio fokus a WebView už pred štartom nespustí vlastné audio.",
-    "🎚️ Popis nastavení už nie je klikateľný – režim výkonu a jazyk sa dajú otvoriť iba tlačidlom, kliknutie na popis nič nerobí.",
-    "🧹 Popis zvukov bez vety o zvončeku – z nastavenia zmizla veta o stlmení zvončeka; zvonček naďalej rešpektuje vypnuté zvuky."
+    "🏷️ Presnejšie ceny špeciálnych prevedení – PriceCharting sa už hľadá podľa konkrétneho prevedenia (napríklad Drednaw [Cracked Ice] 39/185), takže špeciálne fólie dostanú cenu svojho produktu namiesto základnej karty.",
+    "🔄 Automatické opakovanie po zlyhaní – nepodarené načítanie ceny z PriceChartingu už kartu nezablokuje natrvalo; aplikácia to po 10 minútach skúsi znova (popri tlačidle Skúsiť znova)."
   ]
 }
