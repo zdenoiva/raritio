@@ -3628,6 +3628,29 @@
             border-radius: 18px 18px 0 0;
         }
 
+        #deck-intro-modal {
+            z-index: 320;
+        }
+
+        .deck-intro-dialog {
+            max-width: 440px;
+            border-radius: 20px;
+        }
+
+        .deck-intro-body {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 14px 0 18px;
+        }
+
+        .deck-intro-body p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.86rem;
+            line-height: 1.5;
+        }
+
         .confirm-sheet h2 {
             font-size: 1.1rem;
             margin-bottom: 8px;
@@ -7391,7 +7414,7 @@
                     výsledok je iba odhad, nie oficiálna známka.
                 </p>
             </div>
-            <p class="settings-version">Verzia <span id="app-version">1.2.8</span></p>
+            <p class="settings-version">Verzia <span id="app-version">1.2.9</span></p>
         </div>
     </div>
 
@@ -7528,6 +7551,25 @@
                 <button class="close-btn" type="button" onclick="closeSelectionTargetModal()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div id="selection-target-content"></div>
+        </div>
+    </div>
+
+    <!-- First time in Decky na hranie: explain automatic deck building -->
+    <div id="deck-intro-modal" class="modal-overlay center-modal" onclick="closeDeckIntro(event)">
+        <div class="modal-content deck-intro-dialog" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="deck-intro-title">
+            <div class="modal-header" style="margin-bottom:2px;">
+                <div>
+                    <h2 id="deck-intro-title">Decky na hranie</h2>
+                    <p class="modal-subtitle">Ako fungujú automatické decky</p>
+                </div>
+                <button class="close-btn" type="button" onclick="closeDeckIntro()" aria-label="Zavrieť"><svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="deck-intro-body">
+                <p>Z kariet naskenovaných v zbierke vie Raritio automaticky zostaviť hrateľný deck – pre Pokémon aj Magic: The Gathering.</p>
+                <p>Klikni na „Zostaviť deck“, vyber hru, štýl a prípadne farby alebo typ. Počty kariet, energie či landy, krivku many a role navrhne algoritmus sám.</p>
+                <p>Hotový deck môžeš kedykoľvek premenovať, upraviť alebo zmazať. Virtuálne základné energie a landy sú označené a nezapočítavajú sa do hodnoty decku.</p>
+            </div>
+            <button class="btn-primary" type="button" style="width:100%;" onclick="closeDeckIntro()">Rozumiem</button>
         </div>
     </div>
 

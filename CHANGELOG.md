@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.9] - 2027-01-01
+
+- ✨ MTG foil efekt – foilové, etched a glossy verzie MTG kariet dostali rovnaký holografický lesk a náklon ako holo Pokémon karty.
+- 🃏 Prvé otvorenie Deckov na hranie – pri prvom vstupe sa zobrazí vysvetlenie, ako automatické decky fungujú.
+- 🎵 Hudba a zvuky v úvode – úvodné nastavenie už obsahuje prepínače Zvuky aplikácie a Hudba v pozadí a spomína automatické decky pre Pokémon aj MTG.
+
 ## [1.2.8] - 2027-01-01
 
 - 🔄 Spoľahlivé ceny z PriceChartingu – dáta sa už načítavajú cez dostupné zrkadlá (PokePrices s celou tabuľkou grade a BankTCG ako záloha), takže ceny sa zobrazia aj vtedy, keď je primárna čítačka PriceChartingu zablokovaná; funguje to vrátane špeciálnych prevedení a setov ako 151 či Pokémon GO.

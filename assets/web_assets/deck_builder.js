@@ -2292,6 +2292,21 @@ function hideDeckViewPanels() {
     updateCollectionViewTabs();
 }
 
+function maybeShowDeckIntro() {
+    if (!state || !state.settings || state.settings.deckIntroSeen === true) return;
+    const modal = document.getElementById('deck-intro-modal');
+    if (!modal) return;
+    state.settings.deckIntroSeen = true;
+    if (typeof saveState === 'function') saveState();
+    modal.classList.add('active');
+}
+
+function closeDeckIntro(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = document.getElementById('deck-intro-modal');
+    if (modal) modal.classList.remove('active');
+}
+
 function setLibraryView(view) {
     const next = view === 'decks' ? 'decks' : 'collection';
     if (typeof exitCardSelection === 'function') exitCardSelection(false);
@@ -2309,6 +2324,7 @@ function setLibraryView(view) {
     renderBinder();
     updateNav('nav-binder');
     try { window.scrollTo(0, 0); } catch (_) {}
+    if (next === 'decks') maybeShowDeckIntro();
 }
 
 function mtgDeckExchangeRate() {

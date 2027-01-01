@@ -643,5 +643,60 @@
   "en": "🔄 Reliable PriceCharting prices – data now loads through accessible mirrors (PokePrices with the full grade table and BankTCG as a fallback), so prices appear even when the primary PriceCharting reader is blocked; this also covers special foils and sets such as 151 or Pokémon GO.",
   "de": "🔄 Zuverlässige PriceCharting-Preise – die Daten werden jetzt über erreichbare Spiegel geladen (PokePrices mit der vollständigen Grade-Tabelle und BankTCG als Rückfall), sodass Preise auch dann erscheinen, wenn der primäre PriceCharting-Leser blockiert ist; das gilt auch für besondere Folien und Sets wie 151 oder Pokémon GO.",
   "cs": "🔄 Spolehlivé ceny z PriceChartingu – data se nyní načítají přes dostupná zrcadla (PokePrices s celou tabulkou grade a BankTCG jako záloha), takže ceny se zobrazí i tehdy, když je primární čtečka PriceChartingu zablokovaná; funguje to včetně speciálních fólií a setů jako 151 či Pokémon GO."
+ },
+ "Tvoja zbierka, ceny a AI grading na jednom mieste. Z naskenovaných kariet si vieš nechať automaticky zostaviť decky na hranie – pre Pokémon aj MTG.": {
+  "en": "Your collection, prices and AI grading in one place. From your scanned cards you can have playable decks built automatically – for both Pokémon and MTG.",
+  "de": "Deine Sammlung, Preise und KI-Grading an einem Ort. Aus deinen gescannten Karten kannst du automatisch spielbare Decks erstellen lassen – für Pokémon und MTG.",
+  "cs": "Tvoje sbírka, ceny a AI grading na jednom místě. Z naskenovaných karet si můžeš nechat automaticky sestavit hratelné decky – pro Pokémon i MTG."
+ },
+ "Z naskenovaných kariet zostaví automatické hrateľné decky pre Pokémon aj MTG – vyberieš štýl, farby alebo typ a zvyšok navrhne algoritmus.": {
+  "en": "It builds automatic playable decks from your scanned cards for both Pokémon and MTG – you pick the style, colors or type and the algorithm suggests the rest.",
+  "de": "Aus gescannten Karten baut es automatisch spielbare Decks für Pokémon und MTG – du wählst Stil, Farben oder Typ und der Algorithmus schlägt den Rest vor.",
+  "cs": "Z naskenovaných karet sestaví automatické hratelné decky pro Pokémon i MTG – vybereš styl, barvy nebo typ a zbytek navrhne algoritmus."
+ },
+ "Decky na hranie": {
+  "en": "Play decks",
+  "de": "Spieldecks",
+  "cs": "Decky na hraní"
+ },
+ "Ako fungujú automatické decky": {
+  "en": "How automatic decks work",
+  "de": "So funktionieren automatische Decks",
+  "cs": "Jak fungují automatické decky"
+ },
+ "Z kariet naskenovaných v zbierke vie Raritio automaticky zostaviť hrateľný deck – pre Pokémon aj Magic: The Gathering.": {
+  "en": "From the cards scanned in your collection, Raritio can automatically build a playable deck – for Pokémon and Magic: The Gathering.",
+  "de": "Aus den in deiner Sammlung gescannten Karten kann Raritio automatisch ein spielbares Deck bauen – für Pokémon und Magic: The Gathering.",
+  "cs": "Z karet naskenovaných ve sbírce umí Raritio automaticky sestavit hratelný deck – pro Pokémon i Magic: The Gathering."
+ },
+ "Klikni na „Zostaviť deck“, vyber hru, štýl a prípadne farby alebo typ. Počty kariet, energie či landy, krivku many a role navrhne algoritmus sám.": {
+  "en": "Tap “Build deck”, choose the game, style and optionally colors or type. Card counts, energies or lands, mana curve and roles are suggested by the algorithm.",
+  "de": "Tippe auf „Deck bauen“, wähle Spiel, Stil und optional Farben oder Typ. Kartenanzahl, Energien oder Länder, Manakurve und Rollen schlägt der Algorithmus vor.",
+  "cs": "Klepni na „Sestavit deck“, vyber hru, styl a případně barvy nebo typ. Počty karet, energie či landy, křivku many a role navrhne algoritmus sám."
+ },
+ "Hotový deck môžeš kedykoľvek premenovať, upraviť alebo zmazať. Virtuálne základné energie a landy sú označené a nezapočítavajú sa do hodnoty decku.": {
+  "en": "You can rename, edit or delete the finished deck at any time. Virtual basic energies and lands are marked and do not count toward the deck value.",
+  "de": "Du kannst das fertige Deck jederzeit umbenennen, bearbeiten oder löschen. Virtuelle Basis-Energien und Länder sind markiert und zählen nicht zum Deckwert.",
+  "cs": "Hotový deck můžeš kdykoli přejmenovat, upravit nebo smazat. Virtuální základní energie a landy jsou označené a nezapočítávají se do hodnoty decku."
+ },
+ "Rozumiem": {
+  "en": "Got it",
+  "de": "Verstanden",
+  "cs": "Rozumím"
+ },
+ "✨ MTG foil efekt – foilové, etched a glossy verzie MTG kariet dostali rovnaký holografický lesk a náklon ako holo Pokémon karty.": {
+  "en": "✨ MTG foil effect – foil, etched and glossy MTG card versions now get the same holographic shine and tilt as holo Pokémon cards.",
+  "de": "✨ MTG-Foil-Effekt – Foil-, Etched- und Glossy-Versionen von MTG-Karten erhalten jetzt denselben holografischen Glanz und Neigungseffekt wie Holo-Pokémon-Karten.",
+  "cs": "✨ MTG foil efekt – foilové, etched a glossy verze MTG karet dostaly stejný holografický lesk a náklon jako holo Pokémon karty."
+ },
+ "🃏 Prvé otvorenie Deckov na hranie – pri prvom vstupe sa zobrazí vysvetlenie, ako automatické decky fungujú.": {
+  "en": "🃏 First opening of Play decks – the first visit shows an explanation of how automatic decks work.",
+  "de": "🃏 Erster Aufruf von Spieldecks – beim ersten Öffnen wird erklärt, wie automatische Decks funktionieren.",
+  "cs": "🃏 První otevření Decek na hraní – při prvním vstupu se zobrazí vysvětlení, jak automatické decky fungují."
+ },
+ "🎵 Hudba a zvuky v úvode – úvodné nastavenie už obsahuje prepínače Zvuky aplikácie a Hudba v pozadí a spomína automatické decky pre Pokémon aj MTG.": {
+  "en": "🎵 Music and sounds in onboarding – the initial setup now includes App sounds and Background music toggles and mentions automatic decks for both Pokémon and MTG.",
+  "de": "🎵 Musik und Töne im Onboarding – die Ersteinrichtung enthält jetzt die Schalter App-Töne und Hintergrundmusik und erwähnt automatische Decks für Pokémon und MTG.",
+  "cs": "🎵 Hudba a zvuky v úvodu – úvodní nastavení už obsahuje přepínače Zvuky aplikace a Hudba na pozadí a zmiňuje automatické decky pro Pokémon i MTG."
  }
 }

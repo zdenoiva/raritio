@@ -33,7 +33,8 @@ const DEFAULT_SETTINGS = {
     language: '',
     performanceMode: 'full',
     performanceChosen: false,
-    onboardingCompleted: true
+    onboardingCompleted: true,
+    deckIntroSeen: false
 };
 
 const SUPPORTED_LANGUAGES = ['sk', 'en', 'de', 'cs'];
@@ -1060,6 +1061,15 @@ function cardDetailEffect(card) {
         .replace(/_+/g, ' ');
 
     if (isMtgCard(card)) {
+        const foilFinish = card.foil === true ||
+            finish === 'foil' ||
+            finish === 'holo' ||
+            finish === 'glossy' ||
+            finish === 'etched' ||
+            /foil|etched/.test(text);
+        // Every MTG foil printing gets the same holo shimmer as Pokémon holo
+        // cards, including retro-frame, full-art and borderless foils.
+        if (foilFinish) return 'holo';
         if (/gilded/.test(text)) return 'gilded';
         if (/surge/.test(text) || finish === 'surge') return 'surge';
         if (/borderless/.test(text) || card.borderless === true) return 'borderless';
@@ -1067,14 +1077,7 @@ function cardDetailEffect(card) {
         if (/extended[ -]?art/.test(text)) return 'extended';
         if (/retro/.test(text) || String(card.scryfallFrame || '') === '1997') return 'retro';
         const fullArt = /full[ -]?art/.test(text) || card.fullArt === true;
-        const foilFinish = finish === 'foil' ||
-            finish === 'holo' ||
-            finish === 'glossy' ||
-            finish === 'etched' ||
-            /foil/.test(text);
-        if (fullArt) return foilFinish ? 'fullfoil' : 'borderless';
-        if (finish === 'etched' || /etched/.test(text)) return 'etched';
-        if (foilFinish) return 'foil';
+        if (fullArt) return 'borderless';
         return '';
     }
 
@@ -9078,7 +9081,7 @@ function renderOverview() {
 function showDataModal() {
     // Opening settings from the binder picker/actions must not leave those
     // overlays visible behind the settings sheet.
-    ['binder-modal', 'binder-actions-modal', 'binder-name-modal', 'deck-picker-modal', 'deck-actions-modal', 'deck-name-modal', 'deck-builder-modal'].forEach(id => {
+    ['binder-modal', 'binder-actions-modal', 'binder-name-modal', 'deck-picker-modal', 'deck-actions-modal', 'deck-name-modal', 'deck-builder-modal', 'deck-intro-modal'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.remove('active');
     });
@@ -9528,6 +9531,7 @@ function handleAndroidBack() {
 
     if (closeIfOpen('confirm-modal', closeConfirm)) return true;
     if (closeIfOpen('selection-target-modal', closeSelectionTargetModal)) return true;
+    if (closeIfOpen('deck-intro-modal', closeDeckIntro)) return true;
     if (closeIfOpen('deck-builder-modal', closeDeckBuilderModal)) return true;
     if (closeIfOpen('finish-options-modal', closeFinishOptions)) return true;
     if (closeIfOpen('themed-select-modal', closeThemedSelect)) return true;
@@ -9567,7 +9571,7 @@ function closeCardModal(event) {
 }
 
 function closeAllModals() {
-    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'deck-picker-modal', 'deck-name-modal', 'deck-actions-modal', 'deck-builder-modal', 'move-cards-modal', 'selection-target-modal', 'themed-select-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
+    ['search-modal', 'card-modal', 'data-modal', 'finish-options-modal', 'version-history-modal', 'hidden-stats-modal', 'binder-modal', 'binder-name-modal', 'binder-actions-modal', 'deck-picker-modal', 'deck-name-modal', 'deck-actions-modal', 'deck-builder-modal', 'deck-intro-modal', 'move-cards-modal', 'selection-target-modal', 'themed-select-modal', 'sort-modal', 'confirm-modal', 'overview-modal', 'rarity-legend-modal', 'remove-copies-modal'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.remove('active');
     });
@@ -10086,6 +10090,11 @@ function onboardingToggleGameEffects(checked) {
     renderOnboarding();
 }
 
+function onboardingToggleAudio(key, checked) {
+    if (key !== 'appSounds' && key !== 'musicEnabled') return;
+    toggleSetting(key, checked === true);
+}
+
 function onboardingBackupInfoHtml() {
     const backupOn = securityState.hasPin && state.settings.autoBackup !== false;
     return `
@@ -10114,7 +10123,7 @@ function renderOnboarding() {
             <div class="onboarding-welcome">
                 <div class="onboarding-logo">R</div>
                 <h1>Vitaj v Raritio</h1>
-                <p>Tvoja zbierka, ceny a AI grading na jednom mieste.</p>
+                <p>Tvoja zbierka, ceny a AI grading na jednom mieste. Z naskenovaných kariet si vieš nechať automaticky zostaviť decky na hranie – pre Pokémon aj MTG.</p>
                 <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(2)">Začať</button>
                 <button class="btn-secondary onboarding-main-btn" onclick="onboardingRestoreBackup()">Mám zálohu</button>
                 <button class="onboarding-skip" onclick="onboardingSkip()">Preskočiť sprievodcu</button>
@@ -10174,6 +10183,22 @@ function renderOnboarding() {
             </div>
             <div class="onboarding-game-fx-preview">
                 ${gameBadgeHtml('pokemon')}${gameBadgeHtml('mtg')}
+            </div>
+            <div class="onboarding-toggle-row">
+                <div>
+                    <strong>Zvuky aplikácie</strong>
+                    <small>Jemné zvuky pri skenovaní kariet a zvonček pri novej správe – iné pre Pokémon a MTG, so špeciálnym zvukom pri drahých kartách.</small>
+                </div>
+                <input type="checkbox" class="onboarding-switch" ${state.settings.appSounds !== false ? 'checked' : ''}
+                       onchange="onboardingToggleAudio('appSounds', this.checked)">
+            </div>
+            <div class="onboarding-toggle-row">
+                <div>
+                    <strong>Hudba v pozadí</strong>
+                    <small>Pustí hudbu podľa vybraného vzhľadu a hrá potichu, kým je appka otvorená.</small>
+                </div>
+                <input type="checkbox" class="onboarding-switch" ${state.settings.musicEnabled !== false ? 'checked' : ''}
+                       onchange="onboardingToggleAudio('musicEnabled', this.checked)">
             </div>
             <button class="btn-primary onboarding-main-btn" onclick="onboardingGo(4)">Pokračovať</button>
             <button class="onboarding-back" onclick="onboardingGo(2)">Späť</button>
@@ -10247,7 +10272,7 @@ function renderOnboarding() {
         const guides = [
             ['scan', 'Skenovanie kariet', 'Namier kartu do rámika. Pri rámiku vidíš cieľ „→ Balík: …“ a karta sa uloží do aktuálneho balíka v Zbierke.'],
             ['binder', 'Balíky a ceny', 'Karty triediš do balíkov. Hodnota balíka sa prepočíta až po dokončení aktualizácie cien.'],
-            ['decks', 'Decky na hranie', 'MTG Casual / Commander a Pokémon Casual 60 z tvojej zbierky, s limitom ceny karty.'],
+            ['decks', 'Decky na hranie', 'Z naskenovaných kariet zostaví automatické hrateľné decky pre Pokémon aj MTG – vyberieš štýl, farby alebo typ a zvyšok navrhne algoritmus.'],
             ['social', 'Zdieľanie, lajky a ponuky', 'Zdieľaj balíky a karty s kamošmi, lajkuj ich karty a posielaj či prijímaj ponuky.'],
             ['send', 'Poslať balík', 'V Spravovať balík → Poslať balík pošleš kamošovi kópiu. Dostane upozornenie alebo naskenuje QR a balík si pridá ako vlastný.']
         ];

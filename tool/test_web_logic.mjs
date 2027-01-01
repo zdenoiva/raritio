@@ -190,6 +190,19 @@ test('PriceCharting lookup is variant-aware and retries transient failures', () 
     assert.ok(service.includes('drednaw-cracked-ice-39') || service.includes("'$name [$variantName]'"), 'variant product URL not built');
 });
 
+test('MTG foils use the holo effect, decks have a first-open intro and onboarding has audio toggles', () => {
+    const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
+    const deck = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'deck_builder.js'), 'utf8');
+    const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');
+    assert.ok(js.includes('Every MTG foil printing gets the same holo shimmer') && js.includes("if (foilFinish) return 'holo';"), 'MTG foil holo effect mapping missing');
+    assert.ok(js.includes('deckIntroSeen: false') && js.includes('function onboardingToggleAudio('), 'new onboarding/deck defaults missing');
+    assert.ok(js.includes("onboardingToggleAudio('appSounds'") && js.includes("onboardingToggleAudio('musicEnabled'"), 'onboarding audio toggles missing');
+    assert.ok(js.includes('automaticky zostaviť decky na hranie') && js.includes('automatické hrateľné decky pre Pokémon aj MTG'), 'onboarding automatic deck mention missing');
+    assert.ok(deck.includes('function maybeShowDeckIntro(') && deck.includes('function closeDeckIntro(') && deck.includes("if (next === 'decks') maybeShowDeckIntro();"), 'first-open deck intro hook missing');
+    assert.ok(html.includes('id="deck-intro-modal"') && html.includes('Z kariet naskenovaných v zbierke vie Raritio'), 'deck intro modal markup missing');
+    assert.ok(js.includes("closeIfOpen('deck-intro-modal', closeDeckIntro)") && js.includes("'deck-intro-modal', 'move-cards-modal'"), 'deck intro must close with back/closeAll');
+});
+
 test('card images go through the 500 MB loopback cache and custom photos stay local', () => {
     const js = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'app.js'), 'utf8');
     const html = fs.readFileSync(path.join(root, 'assets', 'web_assets', 'index.html'), 'utf8');
