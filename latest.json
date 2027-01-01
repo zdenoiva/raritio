@@ -1,16 +1,13 @@
 {
-  "version": "1.2.5",
-  "versionCode": 1205,
-  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.5/raritio-1.2.5.apk",
-  "sha256": "00609bb8e8dcb04020e02feb8622c9960cef7c4b369e4a43573b9c9324d4a7ce",
-  "size": 176465650,
-  "publishedAt": "2027-01-01T10:33:09Z",
+  "version": "1.2.6",
+  "versionCode": 1206,
+  "apkUrl": "https://github.com/zdenoiva/raritio/releases/download/v1.2.6/raritio-1.2.6.apk",
+  "sha256": "3da54728ea6b33107e3f606f90611575e558b28219d61151ba652672c5cc3d33",
+  "size": 176467870,
+  "publishedAt": "2027-01-01T10:59:59Z",
   "changelog": [
-    "🎚️ Režim výkonu bez nechceného výberu – kliknutím na popis sa už neotvára systémový výber, nastavenie sa otvára iba tlačidlom.",
-    "🎵 Hudba a zvuky pohromade – sekcia Hudba sa premenovala na Hudba a zvuky a prepínač Zvuky aplikácie sa presunul pod ňu.",
-    "🔔 Zvuky vrátane zvončeka – vypnutie zvukov aplikácie stlmí aj zvonček pri novej správe.",
-    "🎧 Hudba a zvuky popri iných aplikáciách – Raritio už neberie audio fokus, takže podcast alebo iná hudba hraje ďalej súčasne s ním.",
-    "🔉 Predvolená hlasitosť hudby 20 % – znížená z 25 % na 20 %; pôvodná hodnota 25 % (aj staršia 35 %) sa po aktualizácii automaticky zníži na 20 %.",
-    "🖼️ Karty sa načítajú už počas splash screenu – úvodná obrazovka počká na viditeľné obrázky kariet, takže po štarte sa už nezobrazujú prázdne miesta."
+    "🎧 Podcast popri aplikácii Raritio už neprestane hrať – hudba sa prehráva cez prúdový natívny AudioTrack bez žiadosti o audio fokus a WebView už pred štartom nespustí vlastné audio.",
+    "🎚️ Popis nastavení už nie je klikateľný – režim výkonu a jazyk sa dajú otvoriť iba tlačidlom, kliknutie na popis nič nerobí.",
+    "🧹 Popis zvukov bez vety o zvončeku – z nastavenia zmizla veta o stlmení zvončeka; zvonček naďalej rešpektuje vypnuté zvuky."
   ]
 }
