@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.5] - 2027-01-01
+
+- 🎚️ Režim výkonu bez nechceného výberu – kliknutím na popis sa už neotvára systémový výber, nastavenie sa otvára iba tlačidlom.
+- 🎵 Hudba a zvuky pohromade – sekcia Hudba sa premenovala na Hudba a zvuky a prepínač Zvuky aplikácie sa presunul pod ňu.
+- 🔔 Zvuky vrátane zvončeka – vypnutie zvukov aplikácie stlmí aj zvonček pri novej správe.
+- 🎧 Hudba a zvuky popri iných aplikáciách – Raritio už neberie audio fokus, takže podcast alebo iná hudba hraje ďalej súčasne s ním.
+- 🔉 Predvolená hlasitosť hudby 20 % – znížená z 25 % na 20 %; pôvodná hodnota 25 % (aj staršia 35 %) sa po aktualizácii automaticky zníži na 20 %.
+- 🖼️ Karty sa načítajú už počas splash screenu – úvodná obrazovka počká na viditeľné obrázky kariet, takže po štarte sa už nezobrazujú prázdne miesta.
+
 ## [1.2.4] - 2027-01-01
 
 - 🔁 Plynulejší prechod pri opakovaní hudby – skladby sú zakódované s vyššou kvalitou, takže pri návrate z konca na začiatok už nie je počuť jemné prasknutie.

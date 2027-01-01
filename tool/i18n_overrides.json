@@ -573,5 +573,45 @@
   "en": "🔁 Smoother music loop transition – tracks are encoded at higher quality, so there is no longer a faint click when the end wraps back to the start.",
   "de": "🔁 Sanfterer Übergang bei der Musikwiederholung – die Titel sind in höherer Qualität kodiert, sodass beim Zurückspringen vom Ende zum Anfang kein leichtes Knacken mehr zu hören ist.",
   "cs": "🔁 Plynulejší přechod při opakování hudby – skladby jsou zakódované ve vyšší kvalitě, takže při návratu z konce na začátek už není slyšet jemné prasknutí."
+ },
+ "Hudba a zvuky": {
+  "en": "Music and sounds",
+  "de": "Musik und Töne",
+  "cs": "Hudba a zvuky"
+ },
+ "Jemné zvuky pri skenovaní kariet a zvonček pri novej správe – iné pre Pokémon a MTG, so špeciálnym zvukom pri drahých kartách. Vypnutím stlmíš aj zvonček upozornení.": {
+  "en": "Soft sounds when scanning cards and a chime for new messages – different for Pokémon and MTG, with a special sound for expensive cards. Turning sounds off also mutes the notification chime.",
+  "de": "Leise Töne beim Scannen von Karten und ein Glockenton bei neuen Nachrichten – anders für Pokémon und MTG, mit einem besonderen Ton bei teuren Karten. Beim Ausschalten wird auch der Benachrichtigungston stummgeschaltet.",
+  "cs": "Jemné zvuky při skenování karet a zvonek při nové zprávě – jiné pro Pokémon a MTG, se speciálním zvukem u drahých karet. Vypnutím ztlumíš i zvonek upozornění."
+ },
+ "🎚️ Režim výkonu bez nechceného výberu – kliknutím na popis sa už neotvára systémový výber, nastavenie sa otvára iba tlačidlom.": {
+  "en": "🎚️ Performance mode without accidental pickers – tapping the description no longer opens the system picker; the setting opens only via its button.",
+  "de": "🎚️ Leistungsmodus ohne versehentliche Auswahl – Tippen auf die Beschreibung öffnet nicht mehr die Systemauswahl; die Einstellung öffnet sich nur über die Schaltfläche.",
+  "cs": "🎚️ Režim výkonu bez nechtěné volby – klepnutím na popis se už neotevírá systémový výběr, nastavení se otevírá jen tlačítkem."
+ },
+ "🎵 Hudba a zvuky pohromade – sekcia Hudba sa premenovala na Hudba a zvuky a prepínač Zvuky aplikácie sa presunul pod ňu.": {
+  "en": "🎵 Music and sounds together – the Music section is now called Music and sounds and the App sounds toggle moved under it.",
+  "de": "🎵 Musik und Töne zusammen – der Abschnitt Musik heißt jetzt Musik und Töne und der Schalter App-Töne ist darunter verschoben.",
+  "cs": "🎵 Hudba a zvuky pohromadě – sekce Hudba se přejmenovala na Hudba a zvuky a přepínač Zvuky aplikace se přesunul pod ni."
+ },
+ "🔔 Zvuky vrátane zvončeka – vypnutie zvukov aplikácie stlmí aj zvonček pri novej správe.": {
+  "en": "🔔 Sounds including the chime – turning app sounds off also mutes the new-message chime.",
+  "de": "🔔 Töne inklusive Glockenton – beim Ausschalten der App-Töne wird auch der Ton bei neuen Nachrichten stummgeschaltet.",
+  "cs": "🔔 Zvuky včetně zvonku – vypnutí zvuků aplikace ztlumí i zvonek při nové zprávě."
+ },
+ "🎧 Hudba a zvuky popri iných aplikáciách – Raritio už neberie audio fokus, takže podcast alebo iná hudba hraje ďalej súčasne s ním.": {
+  "en": "🎧 Music and sounds alongside other apps – Raritio no longer takes audio focus, so a podcast or other music keeps playing together with it.",
+  "de": "🎧 Musik und Töne neben anderen Apps – Raritio übernimmt keinen Audiofokus mehr, sodass ein Podcast oder andere Musik gleichzeitig weiterläuft.",
+  "cs": "🎧 Hudba a zvuky vedle jiných aplikací – Raritio už nepřebírá audio fokus, takže podcast nebo jiná hudba hraje dál současně s ním."
+ },
+ "🔉 Predvolená hlasitosť hudby 20 % – znížená z 25 % na 20 %; pôvodná hodnota 25 % (aj staršia 35 %) sa po aktualizácii automaticky zníži na 20 %.": {
+  "en": "🔉 Default music volume 20 % – lowered from 25 % to 20 %; an untouched 25 % (and the older 35 %) is automatically lowered to 20 % after the update.",
+  "de": "🔉 Standard-Musiklautstärke 20 % – von 25 % auf 20 % gesenkt; ein unveränderter Wert von 25 % (sowie der ältere Wert 35 %) wird nach dem Update automatisch auf 20 % gesenkt.",
+  "cs": "🔉 Výchozí hlasitost hudby 20 % – snížená z 25 % na 20 %; původní hodnota 25 % (i starších 35 %) se po aktualizaci automaticky sníží na 20 %."
+ },
+ "🖼️ Karty sa načítajú už počas splash screenu – úvodná obrazovka počká na viditeľné obrázky kariet, takže po štarte sa už nezobrazujú prázdne miesta.": {
+  "en": "🖼️ Cards load during the splash screen – the opening screen now waits for the visible card images, so no empty tiles appear after launch.",
+  "de": "🖼️ Karten laden bereits während des Splash-Screens – der Startbildschirm wartet jetzt auf die sichtbaren Kartenbilder, sodass nach dem Start keine leeren Kacheln mehr erscheinen.",
+  "cs": "🖼️ Karty se načítají už během splash screenu – úvodní obrazovka nyní počká na viditelné obrázky karet, takže se po startu už neobjevují prázdná místa."
  }
 }

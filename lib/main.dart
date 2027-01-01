@@ -131,7 +131,7 @@ class _RaritioAppState extends State<RaritioApp> with WidgetsBindingObserver {
       _maybeHideSplash();
     });
     _splashFailsafeTimer = Timer(
-      const Duration(seconds: 10),
+      const Duration(seconds: 12),
       () {
         _splashMinElapsed = true;
         _splashContentReady = true;
@@ -275,6 +275,9 @@ class _RaritioTCGState extends State<RaritioTCG>
   static const MethodChannel _performanceChannel = MethodChannel(
     'sk.zdenoiva.raritio/performance',
   );
+  static const MethodChannel _musicChannel = MethodChannel(
+    'sk.zdenoiva.raritio/audio',
+  );
   late final WebViewController _controller;
   final BridgeService _bridge = BridgeService();
   final PriceService _priceService = PriceService();
@@ -360,6 +363,20 @@ class _RaritioTCGState extends State<RaritioTCG>
     if (platformController is AndroidWebViewController) {
       unawaited(platformController.setMediaPlaybackRequiresUserGesture(false));
     }
+    _musicChannel.setMethodCallHandler((call) async {
+      if (call.method == 'nativeMusicFailed') {
+        unawaited(
+          _controller
+              .runJavaScript(
+                'window.RaritioMusic && RaritioMusic.nativeFailed && RaritioMusic.nativeFailed()',
+              )
+              .catchError((Object error) {
+                debugPrint('Native music fallback error: $error');
+              }),
+        );
+      }
+      return null;
+    });
     _security.addListener(_onSecurityChanged);
     WidgetsBinding.instance.addObserver(this);
     _onSecurityChanged();
@@ -392,8 +409,16 @@ class _RaritioTCGState extends State<RaritioTCG>
   }
 
   void _pushAppPausedToWeb() {
-    if (!_webViewLoaded) return;
     final paused = _appPaused || _security.locked;
+    // The native music engine pauses directly, independent of WebView JS.
+    unawaited(
+      _musicChannel
+          .invokeMethod('setMusicPaused', {'paused': paused})
+          .catchError((Object error) {
+            debugPrint('Native music pause error: $error');
+          }),
+    );
+    if (!_webViewLoaded) return;
     unawaited(
       _controller
           .runJavaScript('setAppPaused(${paused ? 'true' : 'false'})')
@@ -493,6 +518,8 @@ class _RaritioTCGState extends State<RaritioTCG>
       unawaited(_openNotificationsScreen());
     } else if (message.startsWith('notificationSound:')) {
       unawaited(_playNotificationSound());
+    } else if (message.startsWith('musicConfigure:')) {
+      unawaited(_handleMusicConfigure(message));
     } else if (message.startsWith('setAppLanguage:')) {
       final code = normalizeLanguageCode(
         message.substring('setAppLanguage:'.length),
@@ -634,9 +661,17 @@ class _RaritioTCGState extends State<RaritioTCG>
       print('State load error: $e');
       await _controller.runJavaScript('hydrateState(null, false, true)');
     }
+    // The Android app plays music through the native gapless AudioTrack
+    // engine, which does not take audio focus from podcasts or other apps.
+    // Arm it only after hydrateState(), so the saved theme starts directly.
+    try {
+      await _controller.runJavaScript(
+        'window.RaritioMusic && RaritioMusic.setNativeBackend && RaritioMusic.setNativeBackend()',
+      );
+    } catch (_) {}
     // Let the splash preload the currently visible binder thumbnails before
     // it reveals the app. JS answers with binderReady:; this fallback stops
-    // the splash from ever waiting more than ~5.2 s for images.
+    // the splash from ever waiting more than ~8.5 s for images.
     unawaited(
       _controller
           .runJavaScript('prepareSplashContent()')
@@ -647,7 +682,7 @@ class _RaritioTCGState extends State<RaritioTCG>
     );
     _splashReadyFallback?.cancel();
     _splashReadyFallback = Timer(
-      const Duration(milliseconds: 5200),
+      const Duration(milliseconds: 8500),
       _signalContentReady,
     );
     unawaited(_sendSecurityState());
@@ -671,6 +706,20 @@ class _RaritioTCGState extends State<RaritioTCG>
   Future<void> _playNotificationSound() async {
     if (!_appSounds) return;
     await _notificationSfx.playNotification();
+  }
+
+  Future<void> _handleMusicConfigure(String message) async {
+    try {
+      final data = jsonDecode(message.substring('musicConfigure:'.length));
+      if (data is! Map) return;
+      await _musicChannel.invokeMethod('configureMusic', {
+        'enabled': data['enabled'] != false,
+        'theme': (data['theme'] ?? 'classic').toString(),
+        'volume': double.tryParse((data['volume'] ?? 0.2).toString()) ?? 0.2,
+      });
+    } catch (error) {
+      debugPrint('Native music configure error: $error');
+    }
   }
 
   /// Raritio has no push service: while the app is open, new likes, interests

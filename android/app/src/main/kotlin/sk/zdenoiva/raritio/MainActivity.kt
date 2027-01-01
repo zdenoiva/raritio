@@ -8,21 +8,30 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.AssetManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -33,7 +42,9 @@ class MainActivity : FlutterActivity() {
     private val externalBrowserChannel = "sk.zdenoiva.raritio/external"
     private val sfxChannel = "sk.zdenoiva.raritio/sfx"
     private val performanceChannel = "sk.zdenoiva.raritio/performance"
+    private val audioChannel = "sk.zdenoiva.raritio/audio"
     private val storagePermissionRequest = 1002
+    private var musicEngine: NativeMusicEngine? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -158,6 +169,56 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
+
+        val musicChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            audioChannel,
+        )
+        musicChannel.setMethodCallHandler { call, result ->
+            val engine = musicEngine ?: NativeMusicEngine(assets) {
+                runOnUiThread {
+                    try {
+                        musicChannel.invokeMethod("nativeMusicFailed", null)
+                    } catch (_: Exception) {
+                    }
+                }
+            }.also { musicEngine = it }
+            val args = call.arguments as? Map<*, *> ?: emptyMap<Any?, Any?>()
+            when (call.method) {
+                "configureMusic" -> {
+                    val enabled = when (val value = args["enabled"]) {
+                        is Boolean -> value
+                        is Number -> value.toInt() != 0
+                        else -> true
+                    }
+                    val theme = args["theme"]?.toString() ?: "classic"
+                    val volume = when (val value = args["volume"]) {
+                        is Number -> value.toFloat()
+                        is String -> value.toFloatOrNull() ?: 0.18f
+                        else -> 0.18f
+                    }
+                    engine.configure(enabled, theme, volume)
+                    result.success(true)
+                }
+                "setMusicPaused" -> {
+                    val direct = call.arguments as? Boolean
+                    val paused = direct ?: when (val value = args["paused"]) {
+                        is Boolean -> value
+                        is Number -> value.toInt() != 0
+                        else -> false
+                    }
+                    engine.setPaused(paused)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        musicEngine?.release()
+        musicEngine = null
+        super.onDestroy()
     }
 
     private data class SfxNote(val freq: Double, val ms: Int, val amp: Double = 1.0)
@@ -428,6 +489,295 @@ class MainActivity : FlutterActivity() {
 
         while (files.size > maxBackups) {
             files.removeAt(0).delete()
+        }
+    }
+}
+
+/**
+ * Gapless theme music player backed by AudioTrack in MODE_STATIC.
+ *
+ * AudioTrack never requests audio focus by itself, so Raritio mixes with a
+ * podcast or another music app instead of pausing it. The decoded loop is
+ * repeated with setLoopPoints(), which is sample-exact and has no gap.
+ */
+private class NativeMusicEngine(
+    private val assets: AssetManager,
+    private val onFailure: () -> Unit,
+) {
+    private val executor = Executors.newSingleThreadExecutor()
+    private var enabled = true
+    private var paused = false
+    private var volume = 0.2f
+    private var track: AudioTrack? = null
+    private var trackTheme = ""
+    private var failureReported = false
+
+    private fun reportFailure() {
+        if (failureReported) return
+        failureReported = true
+        try {
+            onFailure()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun configure(enabled: Boolean, theme: String, volume: Float) {
+        executor.execute {
+            this.enabled = enabled
+            this.volume = volume.coerceIn(0f, 1f)
+            val wantedTheme = normalizeTheme(theme)
+            if (wantedTheme != trackTheme) {
+                releaseTrack()
+                if (this.enabled) loadTrack(wantedTheme)
+            }
+            syncPlayback()
+        }
+    }
+
+    fun setPaused(paused: Boolean) {
+        executor.execute {
+            this.paused = paused
+            syncPlayback()
+        }
+    }
+
+    fun release() {
+        try {
+            executor.execute { releaseTrack() }
+        } catch (_: Exception) {
+        }
+        executor.shutdown()
+    }
+
+    private fun normalizeTheme(theme: String): String {
+        return if (theme in setOf("classic", "poke", "magic", "stone", "glass")) {
+            theme
+        } else {
+            "classic"
+        }
+    }
+
+    private fun syncPlayback() {
+        val audioTrack = track ?: return
+        try {
+            audioTrack.setVolume(volume)
+        } catch (_: Exception) {
+        }
+        try {
+            if (enabled && !paused) {
+                if (audioTrack.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                    audioTrack.play()
+                }
+            } else if (audioTrack.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                audioTrack.pause()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseTrack() {
+        val audioTrack = track
+        track = null
+        trackTheme = ""
+        if (audioTrack != null) {
+            try {
+                audioTrack.pause()
+            } catch (_: Exception) {
+            }
+            try {
+                audioTrack.flush()
+            } catch (_: Exception) {
+            }
+            try {
+                audioTrack.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun loadTrack(theme: String) {
+        try {
+            val decoded = decodeOgg("flutter_assets/assets/web_assets/audio/$theme.ogg")
+            val bytes = decoded.bytes
+            val frameBytes = 2 * decoded.channels
+            val frames = bytes.size / frameBytes
+            if (frames <= 0) {
+                reportFailure()
+                return
+            }
+            val channelMask = when (decoded.channels) {
+                1 -> AudioFormat.CHANNEL_OUT_MONO
+                2 -> AudioFormat.CHANNEL_OUT_STEREO
+                else -> {
+                    reportFailure()
+                    return
+                }
+            }
+            val format = AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(decoded.sampleRate)
+                .setChannelMask(channelMask)
+                .build()
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            val audioTrack = AudioTrack.Builder()
+                .setAudioAttributes(attrs)
+                .setAudioFormat(format)
+                .setBufferSizeInBytes(bytes.size)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            if (audioTrack.state != AudioTrack.STATE_INITIALIZED) {
+                Log.w(
+                    "RaritioMusic",
+                    "AudioTrack init failed for $theme: state=${audioTrack.state}, " +
+                        "bytes=${bytes.size}, rate=${decoded.sampleRate}, ch=${decoded.channels}",
+                )
+                audioTrack.release()
+                reportFailure()
+                return
+            }
+            val written = audioTrack.write(bytes, 0, bytes.size)
+            if (written <= 0) {
+                Log.w("RaritioMusic", "AudioTrack write failed for $theme: $written")
+                audioTrack.release()
+                reportFailure()
+                return
+            }
+            if (audioTrack.setLoopPoints(0, frames, -1) != AudioTrack.SUCCESS) {
+                Log.w("RaritioMusic", "AudioTrack setLoopPoints failed for $theme")
+                audioTrack.release()
+                reportFailure()
+                return
+            }
+            track = audioTrack
+            trackTheme = theme
+            Log.i(
+                "RaritioMusic",
+                "Loaded $theme: $frames frames, ${decoded.sampleRate} Hz, ${decoded.channels} ch",
+            )
+        } catch (e: Exception) {
+            track = null
+            trackTheme = ""
+            Log.w("RaritioMusic", "Unable to load theme $theme", e)
+            reportFailure()
+        }
+    }
+
+    private data class DecodedPcm(
+        val bytes: ByteArray,
+        val sampleRate: Int,
+        val channels: Int,
+    )
+
+    private fun decodeOgg(assetPath: String): DecodedPcm {
+        val extractor = MediaExtractor()
+        assets.openFd(assetPath).use { afd ->
+            extractor.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+        }
+        try {
+            var trackIndex = -1
+            for (index in 0 until extractor.trackCount) {
+                val mime = extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)
+                if (mime != null && mime.startsWith("audio/")) {
+                    trackIndex = index
+                    break
+                }
+            }
+            if (trackIndex < 0) throw IllegalStateException("No audio track in $assetPath")
+            extractor.selectTrack(trackIndex)
+            val inputFormat = extractor.getTrackFormat(trackIndex)
+            val mime = inputFormat.getString(MediaFormat.KEY_MIME)
+                ?: throw IllegalStateException("No MIME type in $assetPath")
+            var sampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            var channels = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
+            val out = ByteArrayOutputStream()
+            val codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(inputFormat, null, null, 0)
+            codec.start()
+            val info = MediaCodec.BufferInfo()
+            var inputDone = false
+            var outputDone = false
+            try {
+                while (!outputDone) {
+                    if (!inputDone) {
+                        val inIndex = codec.dequeueInputBuffer(10_000L)
+                        if (inIndex >= 0) {
+                            val inputBuffer = codec.getInputBuffer(inIndex)
+                            if (inputBuffer != null) {
+                                val size = extractor.readSampleData(inputBuffer, 0)
+                                if (size < 0) {
+                                    codec.queueInputBuffer(
+                                        inIndex,
+                                        0,
+                                        0,
+                                        0L,
+                                        MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                                    )
+                                    inputDone = true
+                                } else {
+                                    codec.queueInputBuffer(
+                                        inIndex,
+                                        0,
+                                        size,
+                                        extractor.sampleTime,
+                                        0,
+                                    )
+                                    extractor.advance()
+                                }
+                            }
+                        }
+                    }
+                    val outIndex = codec.dequeueOutputBuffer(info, 10_000L)
+                    if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        val outputFormat = codec.outputFormat
+                        sampleRate = outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        channels = outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                        if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                            pcmEncoding = outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                        }
+                    } else if (outIndex >= 0) {
+                        val outputBuffer = codec.getOutputBuffer(outIndex)
+                        if (outputBuffer != null && info.size > 0) {
+                            val chunk = ByteArray(info.size)
+                            outputBuffer.position(info.offset)
+                            outputBuffer.limit(info.offset + info.size)
+                            outputBuffer.get(chunk)
+                            out.write(chunk)
+                        }
+                        codec.releaseOutputBuffer(outIndex, false)
+                        if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                            outputDone = true
+                        }
+                    }
+                }
+            } finally {
+                try {
+                    codec.stop()
+                } catch (_: Exception) {
+                }
+                codec.release()
+            }
+            var bytes = out.toByteArray()
+            if (pcmEncoding == AudioFormat.ENCODING_PCM_FLOAT) {
+                val floats = ByteBuffer.wrap(bytes)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                    .asFloatBuffer()
+                val count = floats.remaining()
+                val converted = ByteBuffer.allocate(count * 2)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                val shorts = converted.asShortBuffer()
+                for (index in 0 until count) {
+                    val value = floats.get().coerceIn(-1f, 1f)
+                    shorts.put((value * 32767f).toInt().toShort())
+                }
+                bytes = converted.array()
+            }
+            return DecodedPcm(bytes, sampleRate, channels)
+        } finally {
+            extractor.release()
         }
     }
 }

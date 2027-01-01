@@ -12,8 +12,8 @@ const BINDER_SORT_OPTIONS = [
     { value: 'set', label: 'Podľa edície', icon: '▤', description: 'Edícia a číslo karty.' }
 ];
 
-// Builds up to 1.2.1 shipped 35 % music volume as the default.
-const LEGACY_DEFAULT_MUSIC_VOLUME = 0.35;
+// Older builds shipped 35 % and later 25 % music volume as the default.
+const LEGACY_DEFAULT_MUSIC_VOLUMES = [0.35, 0.25];
 
 const DEFAULT_SETTINGS = {
     rarityFrames: true,
@@ -24,7 +24,7 @@ const DEFAULT_SETTINGS = {
     gameEffects: true,
     appSounds: true,
     musicEnabled: true,
-    musicVolume: 0.25,
+    musicVolume: 0.20,
     priceCharting: true,
     autoBackup: true,
     glowThreshold: 20,
@@ -414,9 +414,9 @@ function normalizeSettings(raw) {
             const value = Number(safe[key]);
             if (Number.isFinite(value)) {
                 const clamped = Math.min(1, Math.max(0, value));
-                // Move the untouched old 35 % default to the new 25 % default,
-                // while preserving every custom volume.
-                settings.musicVolume = Math.abs(clamped - LEGACY_DEFAULT_MUSIC_VOLUME) < 1e-9
+                // Move untouched legacy defaults (35 % / 25 %) to the new 20 %
+                // default, while preserving every custom volume.
+                settings.musicVolume = LEGACY_DEFAULT_MUSIC_VOLUMES.some(v => Math.abs(clamped - v) < 1e-9)
                     ? DEFAULT_SETTINGS.musicVolume
                     : clamped;
             }
@@ -1795,10 +1795,20 @@ function prepareSplashContent() {
     // The splash is held until the visible cards are loaded, but never
     // longer than this. Slower connections get more time so cards do not
     // pop in one by one after the splash is gone.
-    const splashImageTimeout = setTimeout(signalSplashBinderReady, 4800);
+    const splashImageTimeout = setTimeout(signalSplashBinderReady, 8000);
     pending.forEach(img => {
-        if (img.dataset.loaded === '1' && img.complete) {
-            finished(img);
+        // The IntersectionObserver may already have started this image before
+        // the splash preload runs. loadLazyCardImage() removes data-src, so an
+        // in-flight image has data-loaded="1", no data-src and complete=false:
+        // wait for its load/error event instead of counting it as finished.
+        if (img.dataset.loaded === '1') {
+            if (img.complete) {
+                finished(img);
+                return;
+            }
+            img.addEventListener('load', () => finished(img), { once: true });
+            img.addEventListener('error', () => finished(img), { once: true });
+            if (img.complete) finished(img);
             return;
         }
         if (!img.dataset.src) {
@@ -1808,7 +1818,7 @@ function prepareSplashContent() {
         img.addEventListener('load', () => finished(img), { once: true });
         img.addEventListener('error', () => finished(img), { once: true });
         loadLazyCardImage(img);
-        if (img.complete && img.naturalWidth > 0) finished(img);
+        if (img.complete) finished(img);
     });
     if (pending.size === 0) {
         clearTimeout(splashImageTimeout);
@@ -2445,7 +2455,7 @@ function syncAppMusic() {
     if (!window.RaritioMusic) return;
     window.RaritioMusic.configure({
         enabled: settings.musicEnabled !== false,
-        volume: Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.25))),
+        volume: Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.20))),
         theme: settings.theme || 'classic'
     });
 }
@@ -9149,7 +9159,7 @@ function syncSettingsUI() {
         if (key === 'glowThreshold') {
             input.value = String(settings.glowThreshold || 20);
         } else if (key === 'musicVolume') {
-            const percent = Math.round(Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.25))) * 100);
+            const percent = Math.round(Math.min(1, Math.max(0, Number(settings.musicVolume ?? 0.20))) * 100);
             input.value = String(percent);
             const label = document.getElementById('music-volume-value');
             if (label) label.textContent = percent + ' %';

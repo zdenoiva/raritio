@@ -2,11 +2,12 @@
  * Raritio background music player.
  *
  * Each visual theme has its own original ambient/orchestral loop. The player
- * follows the selected theme and the Music toggle/volume in Settings. On the
- * real app it streams the loops from the local loopback server and plays them
- * through the Web Audio API (AudioBufferSourceNode.loop = true), which makes
- * the loop truly gapless. If Web Audio or the loopback server is unavailable
- * (e.g. browser preview), it falls back to a looping <audio> element.
+ * follows the selected theme and the Music toggle/volume in Settings. In the
+ * Android app the loops are handed to a native AudioTrack engine that loops
+ * gaplessly without requesting audio focus, so podcasts and other apps keep
+ * playing alongside Raritio. In a plain browser preview the same player uses
+ * Web Audio (AudioBufferSourceNode.loop = true) and falls back to a looping
+ * <audio> element when needed.
  *
  * Playback pauses while the app is in the background or behind the native
  * app lock, and resumes when it is safe to do so.
@@ -24,10 +25,12 @@
   var VOLUME_SCALE = 0.9;
   var FADE_MS = 500;
 
-  var config = { enabled: true, volume: 0.25, theme: 'classic' };
+  var config = { enabled: true, volume: 0.20, theme: 'classic' };
   var pausedByApp = false;
   var audioBase = '';
   var gestureArmed = false;
+  var nativeBackend = false;
+  var nativeArmed = false;
 
   // ---- Web Audio (gapless loop) -------------------------------------------
   var ctx = null;
@@ -57,6 +60,38 @@
 
   function targetVolume() {
     return clamp(config.volume, 0, 1) * VOLUME_SCALE;
+  }
+
+  function sendNativeConfigure() {
+    if (!nativeBackend || !nativeArmed || !window.flutterBridge || typeof window.flutterBridge.postMessage !== 'function') return;
+    try {
+      window.flutterBridge.postMessage('musicConfigure:' + JSON.stringify({
+        enabled: config.enabled,
+        volume: targetVolume(),
+        theme: config.theme
+      }));
+    } catch (_) {}
+  }
+
+  function setNativeBackend() {
+    if (nativeArmed) return;
+    nativeBackend = true;
+    nativeArmed = true;
+    loadToken++;
+    stopWebSource(0);
+    stopHtmlAudio(0);
+    if (ctx) pauseWebAudio();
+    // Flutter calls this right after hydrateState(), so the saved theme and
+    // volume are already in config here; the pre-hydration default never plays.
+    sendNativeConfigure();
+  }
+
+  function nativeFailed() {
+    if (!nativeBackend) return;
+    nativeBackend = false;
+    nativeArmed = false;
+    // Native AudioTrack/decoder unavailable: fall back to the WebView engine.
+    configure({ enabled: config.enabled, volume: config.volume, theme: config.theme });
   }
 
   function trackUrl(theme) {
@@ -354,6 +389,11 @@
     config.volume = nextVolume;
     config.theme = nextTheme;
 
+    if (nativeBackend) {
+      sendNativeConfigure();
+      return;
+    }
+
     if (!config.enabled) {
       loadToken++;
       stopWebSource(0);
@@ -394,6 +434,7 @@
 
   function setPaused(paused) {
     pausedByApp = !!paused;
+    if (nativeBackend) return;
     if (pausedByApp) {
       if (shouldUseWebAudio()) pauseWebAudio();
       else pauseHtmlAudio();
@@ -413,6 +454,7 @@
   }
 
   function setBase(base) {
+    if (nativeBackend) return;
     var next = String(base || '').trim().replace(/\/+$/, '');
     if (next === audioBase) return;
     audioBase = next;
@@ -428,6 +470,7 @@
 
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', function () {
+      if (nativeBackend) return;
       if (document.hidden) {
         if (shouldUseWebAudio()) pauseWebAudio();
         else pauseHtmlAudio();
@@ -442,11 +485,37 @@
     });
   }
 
+  // In the Android app the Flutter channel already exists when this script
+  // runs. Keep the WebView silent from the first configure() (no competing
+  // HTML/Web Audio stream, no audio-focus request) and wait until Flutter arms
+  // the hydrated settings through setNativeBackend().
+  if (window.flutterBridge && typeof window.flutterBridge.postMessage === 'function') {
+    nativeBackend = true;
+  }
+
   window.RaritioMusic = {
     configure: configure,
     setPaused: setPaused,
     setBase: setBase,
+    setNativeBackend: setNativeBackend,
+    nativeFailed: nativeFailed,
     getState: function () {
+      if (nativeBackend) {
+        return {
+          enabled: config.enabled,
+          volume: config.volume,
+          theme: config.theme,
+          pausedByApp: pausedByApp,
+          shouldPlay: shouldPlay(),
+          engine: 'native',
+          activeTheme: config.enabled ? config.theme : null,
+          paused: !config.enabled || pausedByApp || !shouldPlay(),
+          loop: true,
+          contextState: 'native',
+          volumeNow: targetVolume(),
+          src: 'native:' + config.theme
+        };
+      }
       var web = shouldUseWebAudio();
       var activeTheme = web
         ? (currentSource ? currentSource.theme : null)

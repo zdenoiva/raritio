@@ -172,9 +172,10 @@ test('the splash gives cards enough time to load before it reveals the app', () 
         path.join(root, 'lib', 'widgets', 'glass_splash_screen.dart'),
         'utf8',
     );
-    assert.ok(js.includes('setTimeout(signalSplashBinderReady, 4800)'), 'image wait should be 4.8 s');
-    assert.ok(dart.includes('Duration(milliseconds: 5200)'), 'Flutter fallback should wait 5.2 s');
+    assert.ok(js.includes('setTimeout(signalSplashBinderReady, 8000)'), 'image wait should be 8 s');
+    assert.ok(dart.includes('Duration(milliseconds: 8500)'), 'Flutter fallback should wait 8.5 s');
     assert.ok(dart.includes('Duration(milliseconds: 900)'), 'splash minimum should be 0.9 s');
+    assert.ok(js.includes("if (img.dataset.loaded === '1')") && js.includes('loadLazyCardImage(img);'), 'splash must wait for in-flight card images');
     assert.ok(screen.includes("ValueKey('splash-star-gold')"), 'gold sparkle missing');
     assert.ok(screen.includes("ValueKey('splash-star-light')"), 'light sparkle missing');
 });
@@ -257,14 +258,34 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(js.includes('RaritioMusic.setBase('), 'music must receive the local server base URL');
     const cacheService = fs.readFileSync(path.join(root, 'lib', 'services', 'card_image_cache_service.dart'), 'utf8');
     assert.ok(cacheService.includes('_serveAudio(') && cacheService.includes("'audio/ogg'") && cacheService.includes('rootBundle.load'), 'loopback audio endpoint missing');
-    assert.ok(js.includes('function syncAppMusic(') && js.includes('function setMusicVolume(') && js.includes('musicVolume: 0.25'), 'music settings wiring missing');
-    assert.ok(js.includes('LEGACY_DEFAULT_MUSIC_VOLUME = 0.35') && js.includes('DEFAULT_SETTINGS.musicVolume'), 'legacy default music volume migration missing');
-    assert.ok(!js.includes('musicVolume: 0.35') && !js.includes('musicVolume ?? 0.35'), 'old 35 % music volume default left behind');
-    assert.ok(html.includes('data-setting="musicVolume" min="0" max="100" step="1" value="25"'), 'music volume slider default must be 25 %');
-    assert.ok(html.includes('<span id="music-volume-value" class="setting-range-value">25 %</span>'), 'music volume label default must be 25 %');
+    assert.ok(js.includes('function syncAppMusic(') && js.includes('function setMusicVolume(') && js.includes('musicVolume: 0.20'), 'music settings wiring missing');
+    assert.ok(js.includes('LEGACY_DEFAULT_MUSIC_VOLUMES = [0.35, 0.25]') && js.includes('DEFAULT_SETTINGS.musicVolume'), 'legacy default music volume migration missing');
+    assert.ok(!js.includes('musicVolume: 0.25') && !js.includes('musicVolume ?? 0.25') && !js.includes('musicVolume: 0.35') && !js.includes('musicVolume ?? 0.35'), 'old music volume default left behind');
+    assert.ok(html.includes('data-setting="musicVolume" min="0" max="100" step="1" value="20"'), 'music volume slider default must be 20 %');
+    assert.ok(html.includes('<span id="music-volume-value" class="setting-range-value">20 %</span>'), 'music volume label default must be 20 %');
     assert.ok(main.includes('_pushAppPausedToWeb') && main.includes('setAppPaused('), 'music pause bridge missing');
     assert.ok(main.includes('setMediaPlaybackRequiresUserGesture(false)') && main.includes('AndroidWebViewController'), 'WebView must allow music to autostart on launch');
-    assert.ok(music.includes('volume: 0.25'), 'music player default volume must be 25 %');
+    assert.ok(music.includes('volume: 0.20'), 'music player default volume must be 20 %');
+    // Music and sounds: app sounds toggle lives in the renamed section and its description names the notification chime.
+    const musicTitleAt = html.indexOf('<div class="settings-section-title">Hudba a zvuky</div>');
+    const nextSectionAt = html.indexOf('<div class="settings-section-title">', musicTitleAt + 10);
+    const musicSectionHtml = musicTitleAt >= 0 && nextSectionAt > musicTitleAt ? html.slice(musicTitleAt, nextSectionAt) : '';
+    assert.ok(musicSectionHtml.includes('data-setting="musicEnabled"') && musicSectionHtml.includes('data-setting="appSounds"'), 'app sounds toggle must live under Music and sounds');
+    assert.ok(html.includes('Vypnutím stlmíš aj zvonček upozornení.'), 'app sounds description must mention the notification chime');
+    assert.ok(js.includes("state.settings.appSounds !== false") && main.includes('if (!_appSounds) return;'), 'notification chime must respect the app sounds toggle');
+    // Performance mode description must not be a label that opens the native picker.
+    assert.ok(/<div class="settings-section-title">Výkon<\/div>\s*<div class="setting-row" style="display:block;">[\s\S]*?<select id="performance-mode-select"/.test(html), 'performance select must not be wrapped in a label');
+    assert.ok(!/<label class="setting-row"[^>]*>\s*<span class="setting-copy">\s*<strong>Režim výkonu<\/strong>/.test(html), 'performance row label must not open the native picker');
+    // Native Android music engine: gapless AudioTrack loop without audio focus takeover.
+    assert.ok(music.includes('setNativeBackend') && music.includes('musicConfigure:'), 'native music bridge missing in music.js');
+    assert.ok(main.includes('setNativeBackend') && main.includes('configureMusic') && main.includes('setMusicPaused'), 'native music bridge missing in main.dart');
+    const mainActivity = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main', 'kotlin', 'sk', 'zdenoiva', 'raritio', 'MainActivity.kt'), 'utf8');
+    assert.ok(mainActivity.includes('configureMusic') && mainActivity.includes('setLoopPoints') && mainActivity.includes('MODE_STATIC'), 'native gapless AudioTrack engine missing');
+    assert.ok(!mainActivity.includes('requestAudioFocus'), 'app music must not request audio focus');
+    assert.ok(main.includes('nativeMusicFailed') && music.includes('function nativeFailed()') && mainActivity.includes('reportFailure()'), 'native music failure fallback missing');
+    // Splash must wait for already-started (in-flight) card images.
+    assert.ok(js.includes("if (img.dataset.loaded === '1')") && js.includes('setTimeout(signalSplashBinderReady, 8000)'), 'splash preload must wait for in-flight images');
+    assert.ok(main.includes('const Duration(milliseconds: 8500)'), 'splash image fallback must allow slower loading');
     const splash = fs.readFileSync(path.join(root, 'lib', 'widgets', 'glass_splash_screen.dart'), 'utf8');
     assert.ok(splash.includes('_SplashWordmark') && !splash.includes('_WaveWordmark'), 'splash wordmark must be static');
     assert.ok(i18n.includes('NO_COMPOSITE_SELECTOR'), 'user-entered names must not be partially translated');
@@ -272,6 +293,8 @@ test('app and website are localized into English, German and Czech', () => {
     assert.ok(!html.includes('<strong>Jazyk aplikácie</strong>'), 'old language row label must be removed');
     assert.ok(!html.includes('Pri prvom spustení sa vyberie podľa jazyka telefónu.'), 'old language description must be removed');
     assert.ok(/<div class="setting-row"[^>]*>\s*<select id="language-select"/.test(html), 'language select must not be wrapped in a label');
+    assert.ok(html.includes('<div class="settings-section-title">Hudba a zvuky</div>'), 'music section title must be Hudba a zvuky');
+    assert.ok(!html.includes('<div class="settings-section-title">Hudba</div>'), 'old Hudba section title left behind');
     assert.ok(js.includes('runtimeFormat('), 'performance info must use the localized formatter');
     assert.ok(html.includes('class="close-icon"'), 'close buttons must use the centered SVG icon');
     assert.ok((html.match(/class="close-icon"/g) || []).length >= 20, 'all modal close buttons need the centered icon');
@@ -301,6 +324,10 @@ test('app and website are localized into English, German and Czech', () => {
     assert.equal(catalogs[0]['Hudba'], 'Music');
     assert.equal(catalogs[1]['Hudba v pozadí'], 'Hintergrundmusik');
     assert.equal(catalogs[2]['Hlasitosť hudby'], 'Hlasitost hudby');
+    assert.equal(catalogs[0]['Hudba a zvuky'], 'Music and sounds');
+    assert.equal(catalogs[1]['Hudba a zvuky'], 'Musik und Töne');
+    assert.equal(catalogs[2]['Hudba a zvuky'], 'Hudba a zvuky');
+    assert.ok(catalogs.every((catalog) => catalog['Zvuky aplikácie'] !== undefined), 'app sounds label translation missing');
     for (const marker of ['landov', 'hodnota', 'navrhnuté automatikou', 'Bez typu', 'Hudba', 'Hudba v pozadí', 'Hlasitosť hudby']) {
         assert.equal(catalogs[0][marker] !== undefined, true, `missing deck label ${marker}`);
     }
